@@ -45,5 +45,5 @@ None.
 - GitHub repository `trosinde/polarion-mcp`: settings and ruleset change; after the run, `main` only
   accepts squash-merged pull requests with green checks.
 - Two new repository secrets `SIGNING_PFX_BASE64`, `SIGNING_PFX_PASSWORD`.
-- A new certificate `CN=Polarion MCP Manager` in the owner's `Cert:\CurrentUser\My` (Windows).
+- A new certificate `CN=Polarion MCP Manager`; its private key exists only in the repository secrets.
 - No product code, no NuGet packages.

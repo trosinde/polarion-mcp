@@ -49,14 +49,19 @@ job prints `No solution yet – nothing to build` and ends successfully. Change 
 placeholder with restore, build and test. *Alternative:* add the required checks only in Change 1 –
 rejected, Change 1 would then be merged without the gate.
 
-### D4 – Signing step runs on Windows only
+### D4 – Signing certificate in memory, on every system
 
-`New-SelfSignedCertificate` and `Cert:\CurrentUser\My` exist only on Windows. On other systems the
-script applies and audits the GitHub part and skips the certificate with a clear message (exit code 2
-unless `-SkipSigning`). The PFX password is created with `RandomNumberGenerator` (32 bytes, Base64),
-kept in a `SecureString`/local variable, and handed to `gh secret set --body -` via stdin, never as a
-command-line argument. The temporary PFX is written to `$env:TEMP` with a random name and removed in a
-`finally` block.
+The certificate is built with `System.Security.Cryptography.X509Certificates.CertificateRequest`
+(RSA 3072, SHA-256, EKU code signing `1.3.6.1.5.5.7.3.3`, key usage digital signature, 3 years) and
+exported with `X509Certificate2.Export(Pkcs12, password)` into a byte array. This works the same in
+PowerShell 7 on Windows, Linux and macOS; no `New-SelfSignedCertificate`, no certificate store, no
+temp file. The password comes from `RandomNumberGenerator` (32 bytes, Base64). PFX (Base64) and
+password go to `gh secret set` via stdin; variables are cleared in a `finally` block. Only the public
+part is written, as DER, to `build/signing/PolarionMcp.cer`.
+*Decision (owner, 2026-12-08):* no local copy of the private key. Releases are signed by CI from the
+secrets; a local signed build is not needed. A lost secret means `-RenewCertificate`.
+*Why changed:* the first version required Windows (`New-SelfSignedCertificate`,
+`Cert:\CurrentUser\My`); the owner pointed out that the certificate can be created on Linux too.
 
 ### D5 – Ordering and the first pull request
 
@@ -65,10 +70,10 @@ maintainer and uses the admin bypass in mode `pull_request` (merge via pull requ
 push). Order:
 
 1. This change is opened as pull request and merged while no ruleset exists yet.
-2. The owner runs `./build/Setup-Repository.ps1` on Windows (all steps), or Claude Code runs it on
-   Linux with `-SkipSigning` and the owner runs `-SigningOnly` on Windows afterwards.
-3. The certificate thumbprint goes into `SECURITY.md` in a small follow-up pull request (needs the
-   certificate, which exists only after step 2).
+2. `./build/Setup-Repository.ps1` runs on any system with PowerShell 7 and `gh` (all steps, or
+   `-SkipSigning` first and `-SigningOnly` later).
+3. `build/signing/PolarionMcp.cer` and its thumbprint in `SECURITY.md` go into a small follow-up pull
+   request (they exist only after step 2).
 
 ### D6 – Script parameters
 
