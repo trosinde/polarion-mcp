@@ -88,6 +88,26 @@ public sealed class ServerProtocolTests : IAsyncDisposable
         });
     }
 
+    [Fact] // add-polarion-tools: the five read tools, history stays missing, a read call end to end
+    public async Task Tools_list_has_the_read_tools_and_get_requirements_answers()
+    {
+        _h.EditProject("POLARION", "XPR_FW", p => PolarionMcp.Core.Detection.RequirementMapping.ApplyTypes(p, [new("sysReq", "System Requirement")], [], DateTimeOffset.UtcNow));
+        _h.Polarion.Add("XPR_FW", "XPR-12", "sysReq", "Emergency stop", i => i.Description = "<p>Shall <b>stop</b></p>");
+        await Initialize();
+        var names = (await Request("tools/list"))["result"]!["tools"]!.AsArray().Select(t => t!["name"]!.GetValue<string>()).ToList();
+        Assert.Equal(["polarion_list_projects", "polarion_ping", "polarion_list_documents", "polarion_list_fields", "polarion_list_requirement_ids", "polarion_get_requirements", "polarion_get_links"], names);
+
+        var call = await Request("tools/call", new JsonObject
+        {
+            ["name"] = "polarion_get_requirements",
+            ["arguments"] = new JsonObject { ["project"] = "XPR_FW", ["ids"] = new JsonArray("XPR-12"), ["fields"] = new JsonArray("title", "description") },
+        });
+        Assert.NotEqual(true, call["result"]!["isError"]?.GetValue<bool>());
+        var answer = JsonNode.Parse(call["result"]!["content"]![0]!["text"]!.GetValue<string>())!;
+        Assert.Equal("""{"id":"XPR-12","title":"Emergency stop","description":"Shall stop"}""", answer["requirements"]![0]!.ToJsonString());
+        Assert.Equal(1, _h.Records().Single(r => r.Tool == "polarion_get_requirements").Items);
+    }
+
     [Fact]
     public async Task Call_uses_client_name_from_initialize()
     {
@@ -215,6 +235,20 @@ public sealed class ServerInstructionsTests : IDisposable
         Assert.Contains("XPR_FW", text);
         Assert.DoesNotContain("LAB", text);
         Assert.DoesNotContain("OLD", text);
+    }
+
+    [Fact] // Scenario: Requirement types named
+    public void Requirement_types_end_the_project_line_and_staged_reading_is_explained()
+    {
+        _h.AddConnection("POLARION", "XPR_FW", "LAB");
+        _h.EditProject("POLARION", "XPR_FW", p => PolarionMcp.Core.Detection.RequirementMapping.ApplyTypes(p,
+            [new("sysReq", "System Requirement"), new("softwareRequirement", "Software Requirement"), new("testcase", "Test Case")], [], DateTimeOffset.UtcNow));
+        var text = _h.Executor().Instructions();
+        Assert.Contains("- XPR_FW = XPR_FW name (POLARION) – requirement types: softwareRequirement, sysReq\n", text.ReplaceLineEndings("\n"));
+        Assert.Contains("- LAB = LAB name (POLARION) – no requirement types set (polarion-mcp project types POLARION/LAB --set <types>)", text);
+        Assert.Contains("polarion_list_requirement_ids", text);
+        Assert.Contains("polarion_get_requirements", text);
+        Assert.Contains("polarion_get_links", text);
     }
 
     [Fact]
