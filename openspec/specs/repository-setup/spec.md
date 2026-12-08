@@ -99,19 +99,24 @@ The ruleset `main protection` SHALL require the status checks `Build and test (W
 
 The workflow `.github/workflows/ci.yml` SHALL contain the jobs `Build and test (Windows)` (on
 `windows-latest`) and `OpenSpec validate` (on `ubuntu-latest`), run on push to `main`, on every pull
-request and manually, and grant the token only `contents: read`. While the repository contains no
-solution file, the build job SHALL log `No solution yet – nothing to build` and succeed.
+request and manually, and grant the token only `contents: read`. The build job SHALL restore, build
+(Release, warnings as errors) and test `PolarionMcp.sln` and fail when a test fails.
 
-#### Scenario: Pull request without solution
+#### Scenario: Pull request with a failing test
 
-- **WHEN** a pull request is opened before Change 1 adds `PolarionMcp.sln`
-- **THEN** both checks run and report success, and `OpenSpec validate` runs
-  `openspec validate --all --strict`
+- **WHEN** a pull request makes a test in `tests/PolarionMcp.Tests` fail
+- **THEN** the check `Build and test (Windows)` fails, names the failed test as annotation, and the
+  pull request cannot be merged
 
 #### Scenario: Pull request with an invalid spec
 
 - **WHEN** a pull request contains a change whose spec fails `openspec validate --all --strict`
 - **THEN** the check `OpenSpec validate` fails and the pull request cannot be merged
+
+#### Scenario: Pull request without solution
+
+- **WHEN** a pull request deletes or renames `PolarionMcp.sln`
+- **THEN** the check `Build and test (Windows)` fails with "PolarionMcp.sln not found"
 
 ### Requirement: Own code signing certificate and secrets
 
