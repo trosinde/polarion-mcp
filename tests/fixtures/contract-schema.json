@@ -1,0 +1,302 @@
+{
+  "info": {
+    "title": "Polarion REST API – contract subset used by Polarion MCP",
+    "polarionVersion": "2512",
+    "specificationDate": "2026-09-23",
+    "source": "Siemens Polarion REST API OpenAPI specification (developer.siemens.com/polarion/polarion-rest-apispec.json), version with getFieldsMetadata (Polarion 2512 and later), as reflected in the generated models of polarion-rest-api-client 2.3.3 (Apache-2.0, released 2026-09-23). Only the members the server reads; Polarion may send more.",
+    "update": "When the company instance (test stage 4) or a newer specification shows another shape, change this schema first, then the server, then the examples."
+  },
+  "endpoints": {
+    "/projects": {
+      "200": { "$ref": "#/$defs/projectList" },
+      "error": { "$ref": "#/$defs/errors" }
+    },
+    "/projects/{project}": {
+      "200": { "$ref": "#/$defs/projectSingle" },
+      "error": { "$ref": "#/$defs/errors" }
+    },
+    "/projects/{project}/workitems": {
+      "200": { "$ref": "#/$defs/workItemList" },
+      "error": { "$ref": "#/$defs/errors" }
+    },
+    "/projects/{project}/workitems/{workItem}": {
+      "200": { "$ref": "#/$defs/workItemSingle" },
+      "error": { "$ref": "#/$defs/errors" }
+    },
+    "/projects/{project}/workitems/{workItem}/linkedworkitems": {
+      "200": { "$ref": "#/$defs/linkedWorkItemList" },
+      "error": { "$ref": "#/$defs/errors" }
+    },
+    "/projects/{project}/workitems/fields/{field}/actions/getAvailableOptions": {
+      "200": { "$ref": "#/$defs/enumOptions" },
+      "error": { "$ref": "#/$defs/errors" }
+    },
+    "/projects/{project}/actions/getFieldsMetadata": {
+      "200": { "$ref": "#/$defs/fieldsMetadata" },
+      "error": { "$ref": "#/$defs/errors" }
+    },
+    "/actions/getFieldsMetadata": {
+      "200": { "$ref": "#/$defs/fieldsMetadata" },
+      "error": { "$ref": "#/$defs/errors" }
+    },
+    "/projects/{project}/documents": {
+      "200": { "$ref": "#/$defs/documentList" },
+      "error": { "$ref": "#/$defs/errors" }
+    },
+    "/projects/{project}/spaces/{space}/documents": {
+      "200": { "$ref": "#/$defs/documentList" },
+      "error": { "$ref": "#/$defs/errors" }
+    },
+    "/projects/{project}/spaces/{space}/documents/{document}/parts": {
+      "200": { "$ref": "#/$defs/documentPartList" },
+      "error": { "$ref": "#/$defs/errors" }
+    }
+  },
+  "$defs": {
+    "errors": {
+      "description": "JSON:API error document (model Errors).",
+      "type": "object",
+      "required": ["errors"],
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["status"],
+            "properties": {
+              "status": { "type": "string" },
+              "title": { "type": "string" },
+              "detail": { "type": "string" },
+              "source": { "type": ["object", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "listMeta": {
+      "type": "object",
+      "properties": { "totalCount": { "type": "integer" } }
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "resourceRef": {
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": { "type": { "type": "string" }, "id": { "type": "string" } }
+    },
+    "project": {
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "const": "projects" },
+        "id": { "type": "string" },
+        "attributes": {
+          "type": "object",
+          "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "active": { "type": "boolean" } }
+        },
+        "links": { "$ref": "#/$defs/links" }
+      }
+    },
+    "projectList": {
+      "type": "object",
+      "required": ["data"],
+      "properties": {
+        "data": { "type": "array", "items": { "$ref": "#/$defs/project" } },
+        "meta": { "$ref": "#/$defs/listMeta" },
+        "links": { "$ref": "#/$defs/links" }
+      }
+    },
+    "projectSingle": {
+      "type": "object",
+      "required": ["data"],
+      "properties": { "data": { "$ref": "#/$defs/project" } }
+    },
+    "richText": {
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": { "type": { "enum": ["text/html", "text/plain"] }, "value": { "type": "string" } }
+    },
+    "workItem": {
+      "description": "Work item resource; id is PROJECT/WORKITEM. Sparse fieldsets leave attributes and relationships out.",
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "const": "workitems" },
+        "id": { "type": "string" },
+        "revision": { "type": "string" },
+        "attributes": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string" },
+            "title": { "type": "string" },
+            "type": { "type": "string" },
+            "status": { "type": "string" },
+            "created": { "type": "string" },
+            "updated": { "type": "string" },
+            "description": { "$ref": "#/$defs/richText" }
+          }
+        },
+        "relationships": {
+          "type": "object",
+          "properties": {
+            "linkedWorkItems": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["type", "id"],
+                    "properties": { "type": { "const": "linkedworkitems" }, "id": { "type": "string" } }
+                  }
+                },
+                "meta": { "$ref": "#/$defs/listMeta" }
+              }
+            },
+            "author": {
+              "type": "object",
+              "properties": { "data": { "anyOf": [{ "$ref": "#/$defs/resourceRef" }, { "type": "null" }] } }
+            }
+          }
+        },
+        "links": { "$ref": "#/$defs/links" }
+      }
+    },
+    "workItemList": {
+      "type": "object",
+      "required": ["data"],
+      "properties": {
+        "data": { "type": "array", "items": { "$ref": "#/$defs/workItem" } },
+        "meta": { "$ref": "#/$defs/listMeta" },
+        "links": { "$ref": "#/$defs/links" }
+      }
+    },
+    "workItemSingle": {
+      "type": "object",
+      "required": ["data"],
+      "properties": { "data": { "$ref": "#/$defs/workItem" } }
+    },
+    "linkedWorkItem": {
+      "description": "id is PROJECT/WORKITEM/ROLE/TARGETPROJECT/TARGETWORKITEM.",
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "const": "linkedworkitems" },
+        "id": { "type": "string" },
+        "attributes": {
+          "type": "object",
+          "properties": { "role": { "type": "string" }, "suspect": { "type": "boolean" }, "revision": { "type": "string" } }
+        },
+        "relationships": {
+          "type": "object",
+          "properties": {
+            "workItem": { "type": "object", "properties": { "data": { "$ref": "#/$defs/resourceRef" } } }
+          }
+        }
+      }
+    },
+    "linkedWorkItemList": {
+      "type": "object",
+      "required": ["data"],
+      "properties": {
+        "data": { "type": "array", "items": { "$ref": "#/$defs/linkedWorkItem" } },
+        "meta": { "$ref": "#/$defs/listMeta" },
+        "links": { "$ref": "#/$defs/links" }
+      }
+    },
+    "enumOptions": {
+      "description": "getAvailableOptions (model EnumOptionsActionResponseBody): types for field type, link roles for linkedWorkItems.",
+      "type": "object",
+      "required": ["data"],
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "oppositeName": { "type": "string" } }
+          }
+        },
+        "meta": { "$ref": "#/$defs/listMeta" },
+        "links": { "$ref": "#/$defs/links" }
+      }
+    },
+    "fieldMetadata": {
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "type": { "type": "object", "required": ["kind"], "properties": { "kind": { "type": "string" } } }
+      }
+    },
+    "fieldsMetadata": {
+      "description": "getFieldsMetadata (model FieldsMetadataActionResponseBody): attributes and relationships map field IDs to label and type.",
+      "type": "object",
+      "required": ["data"],
+      "properties": {
+        "data": {
+          "type": "object",
+          "required": ["attributes"],
+          "properties": {
+            "type": { "type": "string" },
+            "attributes": { "type": "object", "additionalProperties": { "$ref": "#/$defs/fieldMetadata" } },
+            "relationships": { "type": "object", "additionalProperties": { "$ref": "#/$defs/fieldMetadata" } }
+          }
+        }
+      }
+    },
+    "document": {
+      "description": "id is PROJECT/SPACE/DOCUMENT.",
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "const": "documents" },
+        "id": { "type": "string" },
+        "attributes": {
+          "type": "object",
+          "properties": { "title": { "type": "string" }, "moduleName": { "type": "string" }, "type": { "type": "string" } }
+        },
+        "links": { "$ref": "#/$defs/links" }
+      }
+    },
+    "documentList": {
+      "type": "object",
+      "required": ["data"],
+      "properties": {
+        "data": { "type": "array", "items": { "$ref": "#/$defs/document" } },
+        "meta": { "$ref": "#/$defs/listMeta" },
+        "links": { "$ref": "#/$defs/links" }
+      }
+    },
+    "documentPart": {
+      "description": "Parts of a document; work item parts carry relationships.workItem.",
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "const": "document_parts" },
+        "id": { "type": "string" },
+        "attributes": {
+          "type": "object",
+          "properties": { "id": { "type": "string" }, "type": { "type": "string" }, "level": { "type": "integer" }, "content": { "type": "string" } }
+        },
+        "relationships": {
+          "type": "object",
+          "properties": {
+            "workItem": { "type": "object", "properties": { "data": { "$ref": "#/$defs/resourceRef" } } }
+          }
+        }
+      }
+    },
+    "documentPartList": {
+      "type": "object",
+      "required": ["data"],
+      "properties": {
+        "data": { "type": "array", "items": { "$ref": "#/$defs/documentPart" } },
+        "meta": { "$ref": "#/$defs/listMeta" },
+        "links": { "$ref": "#/$defs/links" }
+      }
+    }
+  }
+}

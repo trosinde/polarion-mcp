@@ -1,0 +1,51 @@
+{
+  "status": 200,
+  "path": "/projects/{project}/workitems/{workItem}?fields%5Bworkitems%5D=%40all",
+  "headers": {
+    "X-Polarion-Version": "2512",
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "data": {
+      "type": "workitems",
+      "id": "PROJ-X/PX-1",
+      "attributes": {
+        "id": "PX-1",
+        "title": "Brake signal timeout",
+        "type": "sysReq",
+        "status": "approved",
+        "priority": "high",
+        "created": "2026-08-01T08:00:00.000Z",
+        "updated": "2026-09-01T08:00:00.000Z",
+        "description": {
+          "type": "text/html",
+          "value": "<p>The system <b>shall</b> raise an alarm.</p>"
+        },
+        "asil": "B",
+        "safetyRelevant": true
+      },
+      "relationships": {
+        "author": {
+          "data": {
+            "type": "users",
+            "id": "mmuster"
+          }
+        },
+        "linkedWorkItems": {
+          "data": [
+            {
+              "type": "linkedworkitems",
+              "id": "PROJ-X/PX-1/parent/PROJ-X/PX-2"
+            }
+          ],
+          "meta": {
+            "totalCount": 1
+          }
+        }
+      },
+      "links": {
+        "self": "https://polarion.example.local/polarion/rest/v1/projects/PROJ-X/workitems/PX-1"
+      }
+    }
+  }
+}

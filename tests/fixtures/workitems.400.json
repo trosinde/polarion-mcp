@@ -1,0 +1,17 @@
+{
+  "status": 400,
+  "path": "/projects/{project}/workitems?query={id query}",
+  "headers": {
+    "X-Polarion-Version": "2512",
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "errors": [
+      {
+        "status": "400",
+        "title": "Bad Request",
+        "detail": "Invalid query"
+      }
+    ]
+  }
+}

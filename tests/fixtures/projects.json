@@ -1,0 +1,38 @@
+{
+  "status": 200,
+  "path": "/projects?page%5Bsize%5D=5",
+  "headers": {
+    "X-Polarion-Version": "2512",
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "meta": {
+      "totalCount": 2
+    },
+    "data": [
+      {
+        "type": "projects",
+        "id": "PROJ-X",
+        "attributes": {
+          "id": "PROJ-X",
+          "name": "Project X",
+          "active": true
+        },
+        "links": {
+          "self": "https://polarion.example.local/polarion/rest/v1/projects/PROJ-X"
+        }
+      },
+      {
+        "type": "projects",
+        "id": "PROJ-Y",
+        "attributes": {
+          "id": "PROJ-Y",
+          "name": "Project Y"
+        }
+      }
+    ],
+    "links": {
+      "self": "https://polarion.example.local/polarion/rest/v1/projects?page%5Bsize%5D=5&page%5Bnumber%5D=1"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "status": 200,
+  "path": "/projects/{project}",
+  "headers": {
+    "X-Polarion-Version": "2512",
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "data": {
+      "type": "projects",
+      "id": "PROJ-X",
+      "attributes": {
+        "id": "PROJ-X",
+        "name": "Project X",
+        "active": true
+      }
+    }
+  }
+}

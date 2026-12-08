@@ -2,16 +2,16 @@
 
 ## 1. Projects and shared test code
 
-- [ ] 1.1 Create `tests/PolarionSimulator` (`Microsoft.NET.Sdk.Web`, net10.0, Exe, no package references) and `tests/PolarionMcp.IntegrationTests` (xUnit v3, references the simulator, Core and Server), and add both to `PolarionMcp.sln` – verify: `dotnet build PolarionMcp.sln -c Release` passes with warnings as errors and `Directory.Packages.props` is unchanged
-- [ ] 1.2 Move the JSON-RPC stdio client from `StdioSmokeTests` into `tests/Shared/StdioClient.cs` (linked into both test projects). It fails on any non-JSON stdout line and collects stderr – verify: `StdioSmokeTests` pass unchanged on top of it
+- [x] 1.1 Create `tests/PolarionSimulator` (`Microsoft.NET.Sdk.Web`, net10.0, Exe, no package references) and `tests/PolarionMcp.IntegrationTests` (xUnit v3, references the simulator, Core and Server), and add both to `PolarionMcp.sln` – verify: `dotnet build PolarionMcp.sln -c Release` passes with warnings as errors and `Directory.Packages.props` is unchanged
+- [x] 1.2 Move the JSON-RPC stdio client from `StdioSmokeTests` into `tests/Shared/StdioClient.cs` (linked into both test projects). It fails on any non-JSON stdout line and collects stderr – verify: `StdioSmokeTests` pass unchanged on top of it
 
 ## 2. Contract schema and examples (stage 2)
 
-- [ ] 2.1 Write the validator `tests/Shared/ContractSchema.cs` for the keywords in design Decision 3; an unknown keyword fails – verify: unit tests `ContractSchemaTests` for each keyword, for an unknown keyword, and for error messages that name the JSON path
-- [ ] 2.2 Write `tests/fixtures/contract-schema.json` with one entry per endpoint template the server calls (200 and error bodies), and a header with the Polarion version and specification date – verify: test `Every_called_endpoint_has_a_schema` enumerates the templates from `PolarionPaths`, the detection and the probe steps (history excluded) and passes
-- [ ] 2.3 Write examples in probe format `{status, path, headers, body}` for every schema entry, using placeholders only – verify: test `Every_example_matches_the_schema` passes, and a deliberately broken copy fails with file and JSON path
-- [ ] 2.4 Add a fixture-backed `HttpMessageHandler` that serves the examples to `PolarionClient`, the detection and each read tool – verify: test `Examples_are_read_by_client_and_tools` (one case per endpoint) passes
-- [ ] 2.5 Make sure a copied probe file is picked up with no code change – verify: test `Probe_output_is_a_valid_example` runs the anonymiser on a recorded body, writes the file into a temporary fixtures folder and validates it
+- [x] 2.1 Write the validator `tests/Shared/ContractSchema.cs` for the keywords in design Decision 3; an unknown keyword fails – verify: unit tests `ContractSchemaTests` for each keyword, for an unknown keyword, and for error messages that name the JSON path
+- [x] 2.2 Write `tests/fixtures/contract-schema.json` with one entry per endpoint template the server calls (200 and error bodies), and a header with the Polarion version and specification date – verify: test `Every_called_endpoint_has_a_schema` enumerates the templates from `PolarionPaths`, the detection and the probe steps (history excluded) and passes
+- [x] 2.3 Write examples in probe format `{status, path, headers, body}` for every schema entry, using placeholders only – verify: test `Every_example_matches_the_schema` passes, and a deliberately broken copy fails with file and JSON path
+- [x] 2.4 Add a fixture-backed `HttpMessageHandler` that serves the examples to `PolarionClient`, the detection and each read tool – verify: test `Examples_are_read_by_client_and_tools` (one case per endpoint) passes
+- [x] 2.5 Make sure a copied probe file is picked up with no code change – verify: test `Probe_output_is_a_valid_example` runs the anonymiser on a recorded body, writes the file into a temporary fixtures folder and validates it
 
 ## 3. Polarion simulator
 

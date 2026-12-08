@@ -19,14 +19,15 @@ internal sealed class Harness : IDisposable
     public const string Token = "pat-SECRET-0123456789abcdef";
     public const string Url = "https://polarion.example.local/polarion";
 
-    public Harness()
+    /// <param name="handler">Answers the REST calls instead of <see cref="Polarion"/> (contract tests).</param>
+    public Harness(HttpMessageHandler? handler = null)
     {
         Root = Path.Combine(Path.GetTempPath(), "polarion-mcp-tests", Guid.NewGuid().ToString("N"));
         Paths = new AppPaths(Root);
         Store = new ConnectionStore(Paths, Protector);
         Audit = new AuditLog(Paths);
         Permissions = new PermissionStore(Paths);
-        Clients = new PolarionClientFactory(Observer, () => Polarion);
+        Clients = new PolarionClientFactory(Observer, () => handler ?? Polarion);
     }
 
     public string Root { get; }

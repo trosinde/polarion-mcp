@@ -1,0 +1,31 @@
+{
+  "status": 200,
+  "path": "/projects/{project}/workitems/fields/type/actions/getAvailableOptions?page%5Bsize%5D=50",
+  "headers": {
+    "X-Polarion-Version": "2512",
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "meta": {
+      "totalCount": 4
+    },
+    "data": [
+      {
+        "id": "sysReq",
+        "name": "System Requirement"
+      },
+      {
+        "id": "softwareRequirement",
+        "name": "Software Requirement"
+      },
+      {
+        "id": "testCase",
+        "name": "Test Case"
+      },
+      {
+        "id": "changeRequest",
+        "name": "Change Request"
+      }
+    ]
+  }
+}

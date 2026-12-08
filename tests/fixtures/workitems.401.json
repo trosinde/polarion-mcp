@@ -1,0 +1,16 @@
+{
+  "status": 401,
+  "path": "/projects/{project}/workitems?page%5Bsize%5D=2",
+  "headers": {
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "errors": [
+      {
+        "status": "401",
+        "title": "Unauthorized",
+        "detail": "Token expired or invalid"
+      }
+    ]
+  }
+}

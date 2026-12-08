@@ -1,0 +1,17 @@
+{
+  "status": 404,
+  "path": "/projects/{project}/spaces/_default/documents?page%5Bsize%5D=5",
+  "headers": {
+    "X-Polarion-Version": "2512",
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "errors": [
+      {
+        "status": "404",
+        "title": "Not Found",
+        "detail": "Resource not found"
+      }
+    ]
+  }
+}
