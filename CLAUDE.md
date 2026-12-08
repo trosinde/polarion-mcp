@@ -20,7 +20,7 @@ Phase 1 reads requirements, phase 2 writes field values.
 - Only the Polarion REST API (Siemens OpenAPI spec); no SOAP web services.
 - Development and tests need no real Polarion: tests use the in-process fake in
   `tests/PolarionMcp.Tests/TestSupport.cs`; end-to-end tests use the simulator in
-  `tests/PolarionSimulator` (from Change 3).
+  `tests/PolarionSimulator`.
 - The server is stateless: no cache, no local index.
 - Read tools call only read endpoints; only write tools (phase 2) call write endpoints.
 - No new NuGet packages in `PolarionMcp.Core`, `PolarionMcp.Server`, `PolarionMcp.Manager.Core`
@@ -44,10 +44,13 @@ owner approved the proposal (`/opsx:apply`), then pull request, then `/opsx:arch
 | `src/PolarionMcp.Server` | `polarion-mcp.exe --stdio`, MCP SDK glue (net10.0) |
 | `src/PolarionMcp.Manager.Core` | view models, pipe host, client setup (net10.0, testable) |
 | `src/PolarionMcp.Manager` | WPF tray app (net10.0-windows), from Change 4 |
-| `tests/PolarionMcp.Tests` | xUnit v3 |
-| `tests/PolarionSimulator` | ASP.NET minimal API that simulates the Polarion REST API, from Change 3 |
+| `tests/PolarionMcp.Tests` | xUnit v3: unit and contract tests |
+| `tests/PolarionMcp.IntegrationTests` | xUnit v3: simulator and end-to-end tests over stdio |
+| `tests/PolarionSimulator` | ASP.NET minimal API that simulates the Polarion REST API |
+| `tests/fixtures` | contract schema and example answers |
 | `openspec/` | specs and changes; read before changing behaviour |
 | `build/` | `Setup-Repository.ps1` / `Test-RepositorySetup.ps1` (GitHub settings), later release scripts |
+| `docs/manual/` | user manual, one file per chapter |
 | `docs/konzept/` | concept and UI proposal (German, historical once implemented) |
 
 ## Commands
@@ -57,6 +60,9 @@ Details in `docs/developer.md`.
 ```powershell
 dotnet build PolarionMcp.sln -c Release           # warnings are errors
 dotnet run --project tests/PolarionMcp.Tests -c Release
+dotnet run --project tests/PolarionMcp.IntegrationTests -c Release -- -trait- "Set=Full"   # fast set
+dotnet dev-certs https --trust                     # once, for the stdio integration tests
+dotnet run --project tests/PolarionSimulator -- --port 8443   # simulator on its own
 openspec validate --all --strict
 $env:POLARIONMCP_DATA = "$env:TEMP\polarion-mcp-try"   # keep a test setup apart from real data
 dotnet run --project src/PolarionMcp.Server -- connection add POLARION --url https://polarion.example.local/polarion

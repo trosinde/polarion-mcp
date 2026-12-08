@@ -1,0 +1,62 @@
+{
+  "status": 200,
+  "path": "/projects/{project}/workitems?query={id query}&fields%5Bworkitems%5D=title,status,description,linkedWorkItems",
+  "headers": {
+    "X-Polarion-Version": "2512",
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "meta": {
+      "totalCount": 2
+    },
+    "data": [
+      {
+        "type": "workitems",
+        "id": "PROJ-X/PX-1",
+        "attributes": {
+          "title": "Brake signal timeout",
+          "status": "approved",
+          "description": {
+            "type": "text/html",
+            "value": "<p>The system <b>shall</b> raise an alarm.</p>"
+          }
+        },
+        "relationships": {
+          "linkedWorkItems": {
+            "data": [
+              {
+                "type": "linkedworkitems",
+                "id": "PROJ-X/PX-1/parent/PROJ-X/PX-2"
+              }
+            ],
+            "meta": {
+              "totalCount": 1
+            }
+          }
+        },
+        "links": {
+          "self": "https://polarion.example.local/polarion/rest/v1/projects/PROJ-X/workitems/PX-1"
+        }
+      },
+      {
+        "type": "workitems",
+        "id": "PROJ-X/PX-2",
+        "attributes": {
+          "title": "Display update rate",
+          "status": "draft"
+        },
+        "relationships": {
+          "linkedWorkItems": {
+            "data": [],
+            "meta": {
+              "totalCount": 0
+            }
+          }
+        },
+        "links": {
+          "self": "https://polarion.example.local/polarion/rest/v1/projects/PROJ-X/workitems/PX-2"
+        }
+      }
+    ]
+  }
+}

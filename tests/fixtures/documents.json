@@ -1,0 +1,24 @@
+{
+  "status": 200,
+  "path": "/projects/{project}/spaces/_default/documents?page%5Bsize%5D=5",
+  "headers": {
+    "X-Polarion-Version": "2512",
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "meta": {
+      "totalCount": 1
+    },
+    "data": [
+      {
+        "type": "documents",
+        "id": "PROJ-X/_default/SystemSpecification",
+        "attributes": {
+          "moduleName": "SystemSpecification",
+          "title": "System Specification",
+          "type": "req_specification"
+        }
+      }
+    ]
+  }
+}

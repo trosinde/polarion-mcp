@@ -1,0 +1,17 @@
+{
+  "status": 403,
+  "path": "/projects/{project}",
+  "headers": {
+    "X-Polarion-Version": "2512",
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "errors": [
+      {
+        "status": "403",
+        "title": "Forbidden",
+        "detail": "You do not have permission to read this project"
+      }
+    ]
+  }
+}

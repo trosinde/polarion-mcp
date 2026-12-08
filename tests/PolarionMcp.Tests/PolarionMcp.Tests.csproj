@@ -9,6 +9,10 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
+    <None Include="..\fixtures\**\*.json" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\PolarionMcp.Core\PolarionMcp.Core.csproj" />
     <ProjectReference Include="..\..\src\PolarionMcp.Server\PolarionMcp.Server.csproj" />
     <ProjectReference Include="..\..\src\PolarionMcp.Manager.Core\PolarionMcp.Manager.Core.csproj" />

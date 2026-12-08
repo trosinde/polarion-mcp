@@ -1,0 +1,58 @@
+{
+  "status": 200,
+  "path": "/projects/{project}/actions/getFieldsMetadata?resourceType=workitems&targetType={type}",
+  "headers": {
+    "X-Polarion-Version": "2512",
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "data": {
+      "type": "fieldsmetadata",
+      "attributes": {
+        "title": {
+          "label": "Title",
+          "type": {
+            "kind": "string"
+          }
+        },
+        "status": {
+          "label": "Status",
+          "type": {
+            "kind": "enum",
+            "enumName": "status"
+          }
+        },
+        "description": {
+          "label": "Description",
+          "type": {
+            "kind": "text-html"
+          }
+        },
+        "updated": {
+          "label": "Updated",
+          "type": {
+            "kind": "date-time"
+          }
+        },
+        "asil": {
+          "label": "ASIL",
+          "type": {
+            "kind": "enum",
+            "enumName": "asil"
+          }
+        }
+      },
+      "relationships": {
+        "author": {
+          "label": "Author",
+          "type": {
+            "kind": "relationship",
+            "targetResourceTypes": [
+              "users"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

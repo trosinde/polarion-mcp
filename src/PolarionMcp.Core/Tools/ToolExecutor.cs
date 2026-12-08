@@ -206,9 +206,12 @@ public sealed class ToolExecutor
             return Finish(AuditOutcome.Blocked, effective.Message ?? "Tool blocked", "blocked");
         }
 
-        if (project?.Connection.Detection is { RestAvailable: false })
+        if (project?.Connection.Detection is { RestAvailable: false } failed)
         {
-            return Finish(AuditOutcome.Error, $"Not supported by {project.Connection.ShortName}: {CapabilityDetector.NotAvailable}");
+            // No good detection yet: say why (e.g. "401 Token expired or invalid"), not "not available".
+            return Finish(AuditOutcome.Error, failed.Error is { } why && why != CapabilityDetector.NotAvailable
+                ? $"{project.Connection.ShortName}: {why}"
+                : $"Not supported by {project.Connection.ShortName}: {CapabilityDetector.NotAvailable}");
         }
 
         if (project is not null && tool.RequiredFeature is { } feature && project.Connection.Detection is { } detection && !detection.Offers(feature))

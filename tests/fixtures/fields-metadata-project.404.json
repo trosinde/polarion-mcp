@@ -1,0 +1,17 @@
+{
+  "status": 404,
+  "path": "/projects/{project}/actions/getFieldsMetadata?resourceType=workitems&targetType={type}",
+  "headers": {
+    "X-Polarion-Version": "2410",
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "errors": [
+      {
+        "status": "404",
+        "title": "Not Found",
+        "detail": "Resource not found"
+      }
+    ]
+  }
+}

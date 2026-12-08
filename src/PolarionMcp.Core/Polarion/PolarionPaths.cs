@@ -30,17 +30,21 @@ public static class PolarionPaths
     public static string FieldsMetadata(string scope, string project, string type) =>
         FieldsMetadata(project, type).FirstOrDefault(c => c.Scope == scope).Path ?? FieldsMetadata(project, type).First().Path;
 
-    public static string Spaces(string project) => $"/projects/{E(project)}/spaces";
-
     public static string Documents(string project, string space) => $"/projects/{E(project)}/spaces/{E(space)}/documents";
 
     public static string DocumentParts(string project, string space, string document) =>
         $"/projects/{E(project)}/spaces/{E(space)}/documents/{E(document)}/parts";
 
-    /// <summary>Candidates for the document list: all spaces, or only the default space.</summary>
+    /// <summary>All documents of a project, across spaces (Siemens specification: getDocuments).</summary>
+    public static string ProjectDocuments(string project) => $"/projects/{E(project)}/documents";
+
+    /// <summary>
+    /// Candidates for the document list: all documents of the project, or only the default space. The
+    /// specification has no endpoint that lists the spaces of a project.
+    /// </summary>
     public static IEnumerable<(string Scope, string Path)> DocumentListProbes(string project)
     {
-        yield return ("spaces", Spaces(project) + "?page%5Bsize%5D=1");
+        yield return ("project", ProjectDocuments(project) + "?page%5Bsize%5D=1");
         yield return ("default-space", Documents(project, DefaultSpace) + "?page%5Bsize%5D=1");
     }
 }

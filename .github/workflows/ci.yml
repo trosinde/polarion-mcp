@@ -49,10 +49,28 @@ jobs:
         run: dotnet restore PolarionMcp.sln
 
       - name: Build
+        id: build
         run: dotnet build PolarionMcp.sln -c Release --no-restore
 
       - name: Test
         run: dotnet run --project tests/PolarionMcp.Tests -c Release --no-build -- -result-trx TestResults/PolarionMcp.Tests.trx
+
+      # The stdio tests reach the simulator over HTTPS with the default certificate check.
+      # CI only: the runner may change the machine store; the product never needs admin rights.
+      - name: Trust the development certificate
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        shell: pwsh
+        run: ./build/Trust-DevCertificate.ps1
+
+      - name: Integration tests (fast set)
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        run: dotnet run --project tests/PolarionMcp.IntegrationTests -c Release --no-build -- -trait- "Set=Full" -result-trx TestResults/PolarionMcp.IntegrationTests.trx
+
+      # A skipped stdio test here means a broken setup (certificate, DPAPI), not a green run.
+      - name: Check that no integration test was skipped
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        shell: pwsh
+        run: ./build/Assert-NoSkippedTests.ps1 TestResults
 
       # Failed tests as annotations: readable on the run page and via the public API, without log access.
       - name: Annotate failed tests

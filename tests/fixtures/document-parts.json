@@ -1,0 +1,57 @@
+{
+  "status": 200,
+  "path": "/projects/{project}/spaces/{space}/documents/{document}/parts?page%5Bsize%5D=5",
+  "headers": {
+    "X-Polarion-Version": "2512",
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "meta": {
+      "totalCount": 3
+    },
+    "data": [
+      {
+        "type": "document_parts",
+        "id": "PROJ-X/_default/SystemSpecification/heading_1",
+        "attributes": {
+          "id": "heading_1",
+          "type": "heading",
+          "level": 1,
+          "content": "<h1>System Specification</h1>"
+        }
+      },
+      {
+        "type": "document_parts",
+        "id": "PROJ-X/_default/SystemSpecification/workitem_PX-1",
+        "attributes": {
+          "id": "workitem_PX-1",
+          "type": "workitem"
+        },
+        "relationships": {
+          "workItem": {
+            "data": {
+              "type": "workitems",
+              "id": "PROJ-X/PX-1"
+            }
+          }
+        }
+      },
+      {
+        "type": "document_parts",
+        "id": "PROJ-X/_default/SystemSpecification/workitem_PX-2",
+        "attributes": {
+          "id": "workitem_PX-2",
+          "type": "workitem"
+        },
+        "relationships": {
+          "workItem": {
+            "data": {
+              "type": "workitems",
+              "id": "PROJ-X/PX-2"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

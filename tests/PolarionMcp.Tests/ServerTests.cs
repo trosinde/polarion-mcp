@@ -8,6 +8,8 @@ using PolarionMcp.Core.Audit;
 using PolarionMcp.Core.Tools;
 using PolarionMcp.Server;
 
+using PolarionMcp.TestShared;
+
 namespace PolarionMcp.Tests;
 
 /// <summary>Talks raw JSON-RPC to the server over in-memory streams, like a client over stdio.</summary>
@@ -383,72 +385,25 @@ public sealed class StdioSmokeTests : IDisposable
 
     public void Dispose() => _h.Dispose();
 
-    private Process Start(params string[] args)
+    private Dictionary<string, string> Environment() => new()
     {
-        var dll = Path.Combine(AppContext.BaseDirectory, "polarion-mcp.dll");
-        var psi = new ProcessStartInfo(DotnetHost(), ["exec", dll, .. args])
-        {
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            StandardOutputEncoding = Encoding.UTF8,
-        };
-        psi.Environment["POLARIONMCP_DATA"] = _h.Root;
-        psi.Environment["POLARIONMCP_PIPE"] = "PolarionMcp-smoke-" + Guid.NewGuid().ToString("N");
-        return Process.Start(psi)!;
-    }
+        ["POLARIONMCP_DATA"] = _h.Root,
+        ["POLARIONMCP_PIPE"] = "PolarionMcp-smoke-" + Guid.NewGuid().ToString("N"),
+    };
 
-    private static string DotnetHost() =>
-        Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } host ? host
-        : Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "dotnet" ? Environment.ProcessPath!
-        : "dotnet";
+    private Process Start(params string[] args) => Process.Start(StdioClient.StartInfo(Environment(), args))!;
 
     [Fact] // Scenario: Initialize handshake, No stdout noise
     public async Task Exe_answers_initialize_and_tools_call_with_json_rpc_only()
     {
         _h.AddConnection("POLARION", "XPR_FW");
-        using var p = Start("--stdio");
         var ct = TestContext.Current.CancellationToken;
-        try
+        await using (var client = StdioClient.Start(Environment(), "--stdio"))
         {
-            async Task<JsonNode> Ask(int id, string method, JsonObject @params)
-            {
-                await p.StandardInput.WriteLineAsync(new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id, ["method"] = method, ["params"] = @params }.ToJsonString());
-                await p.StandardInput.FlushAsync(ct);
-                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                timeout.CancelAfter(TimeSpan.FromSeconds(30));
-                while (true)
-                {
-                    var line = await p.StandardOutput.ReadLineAsync(timeout.Token) ?? throw new EndOfStreamException(await p.StandardError.ReadToEndAsync(ct));
-                    var msg = JsonNode.Parse(line)!; // throws on any non-JSON stdout noise
-                    Assert.Equal("2.0", msg["jsonrpc"]!.GetValue<string>());
-                    if (msg["id"]?.GetValue<int>() == id)
-                    {
-                        return msg;
-                    }
-                }
-            }
-
-            var init = await Ask(1, "initialize", new JsonObject
-            {
-                ["protocolVersion"] = "2025-06-18",
-                ["capabilities"] = new JsonObject(),
-                ["clientInfo"] = new JsonObject { ["name"] = "smoke", ["version"] = "1" },
-            });
-            Assert.Equal("polarion-mcp", init["result"]!["serverInfo"]!["name"]!.GetValue<string>());
-            await p.StandardInput.WriteLineAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
-
-            var call = await Ask(2, "tools/call", new JsonObject { ["name"] = "polarion_list_projects", ["arguments"] = new JsonObject() });
-            Assert.Contains("XPR_FW", call["result"]!["content"]![0]!["text"]!.GetValue<string>());
-        }
-        finally
-        {
-            p.StandardInput.Close();
-            if (!p.WaitForExit(10_000))
-            {
-                p.Kill(entireProcessTree: true);
-            }
+            var init = await client.InitializeAsync("smoke", ct);
+            Assert.Equal("polarion-mcp", init["serverInfo"]!["name"]!.GetValue<string>());
+            var call = await client.CallToolAsync("polarion_list_projects", null, ct);
+            Assert.Contains("XPR_FW", call.Text);
         }
 
         Assert.Contains(new AuditLog(_h.Paths).Read(new AuditFilter()), r => r.Tool == "polarion_list_projects" && r.Client == "smoke");

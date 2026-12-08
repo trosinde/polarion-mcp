@@ -1,0 +1,25 @@
+{
+  "status": 200,
+  "path": "/projects/{project}/workitems/fields/linkedWorkItems/actions/getAvailableOptions?page%5Bsize%5D=50",
+  "headers": {
+    "X-Polarion-Version": "2512",
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "meta": {
+      "totalCount": 2
+    },
+    "data": [
+      {
+        "id": "parent",
+        "name": "has parent",
+        "oppositeName": "is parent of"
+      },
+      {
+        "id": "verifies",
+        "name": "verifies",
+        "oppositeName": "is verified by"
+      }
+    ]
+  }
+}

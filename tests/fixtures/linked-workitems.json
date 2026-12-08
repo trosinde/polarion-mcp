@@ -1,0 +1,47 @@
+{
+  "status": 200,
+  "path": "/projects/{project}/workitems/{workItem}/linkedworkitems?page%5Bsize%5D=5",
+  "headers": {
+    "X-Polarion-Version": "2512",
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "meta": {
+      "totalCount": 2
+    },
+    "data": [
+      {
+        "type": "linkedworkitems",
+        "id": "PROJ-X/PX-1/parent/PROJ-X/PX-2",
+        "attributes": {
+          "role": "parent",
+          "suspect": false
+        },
+        "relationships": {
+          "workItem": {
+            "data": {
+              "type": "workitems",
+              "id": "PROJ-X/PX-2"
+            }
+          }
+        }
+      },
+      {
+        "type": "linkedworkitems",
+        "id": "PROJ-X/PX-1/relates_to/PROJ-Y/PY-7",
+        "attributes": {
+          "role": "relates_to",
+          "suspect": true
+        },
+        "relationships": {
+          "workItem": {
+            "data": {
+              "type": "workitems",
+              "id": "PROJ-Y/PY-7"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

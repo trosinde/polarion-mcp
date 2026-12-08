@@ -1,0 +1,47 @@
+{
+  "status": 200,
+  "path": "/projects/{project}/workitems?page%5Bsize%5D=2&fields%5Bworkitems%5D=%40basic",
+  "headers": {
+    "X-Polarion-Version": "2512",
+    "Content-Type": "<present>"
+  },
+  "body": {
+    "meta": {
+      "totalCount": 120
+    },
+    "data": [
+      {
+        "type": "workitems",
+        "id": "PROJ-X/PX-1",
+        "attributes": {
+          "id": "PX-1",
+          "title": "Brake signal timeout",
+          "type": "sysReq",
+          "status": "approved",
+          "updated": "2026-09-01T08:00:00.000Z"
+        },
+        "links": {
+          "self": "https://polarion.example.local/polarion/rest/v1/projects/PROJ-X/workitems/PX-1"
+        }
+      },
+      {
+        "type": "workitems",
+        "id": "PROJ-X/PX-2",
+        "attributes": {
+          "id": "PX-2",
+          "title": "Display update rate",
+          "type": "softwareRequirement",
+          "status": "draft",
+          "updated": "2026-09-02T08:00:00.000Z"
+        },
+        "links": {
+          "self": "https://polarion.example.local/polarion/rest/v1/projects/PROJ-X/workitems/PX-2"
+        }
+      }
+    ],
+    "links": {
+      "self": "https://polarion.example.local/polarion/rest/v1/projects/PROJ-X/workitems?page%5Bsize%5D=2&page%5Bnumber%5D=1",
+      "next": "https://polarion.example.local/polarion/rest/v1/projects/PROJ-X/workitems?page%5Bsize%5D=2&page%5Bnumber%5D=2"
+    }
+  }
+}
