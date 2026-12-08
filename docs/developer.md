@@ -1,7 +1,8 @@
 # Developer guide
 
 How to build, test and try out Polarion MCP from a source checkout. The behaviour is specified under
-`openspec/specs/` (after a change is archived) and `openspec/changes/` (work in progress).
+`openspec/specs/` (after a change is archived) and `openspec/changes/` (work in progress). The user
+manual is in [docs/manual](manual/README.md).
 
 ## Prerequisites
 
@@ -15,15 +16,67 @@ How to build, test and try out Polarion MCP from a source checkout. The behaviou
 dotnet build PolarionMcp.sln -c Release          # warnings are errors
 dotnet run --project tests/PolarionMcp.Tests -c Release
 dotnet run --project tests/PolarionMcp.Tests -c Release -- -method "*ApprovalFlowTests*"   # a subset
+dotnet run --project tests/PolarionMcp.IntegrationTests -c Release -- -trait- "Set=Full"   # fast set
+dotnet run --project tests/PolarionMcp.IntegrationTests -c Release                         # full set
 openspec validate --all --strict
 ```
 
-The tests need no Polarion. They use an in-process fake of the REST API (`FakePolarion` in
-`tests/PolarionMcp.Tests/TestSupport.cs`) and a temporary data folder per test. A Polarion simulator
-for end-to-end tests follows in a later change.
+No test needs a real Polarion. The tests come in stages:
 
-CI (`.github/workflows/ci.yml`) runs the same build and tests on `windows-latest` and reports failed
-tests as annotations; `OpenSpec validate` runs on Linux. Both checks are required for a merge.
+| Stage | Where | What |
+|---|---|---|
+| 1 Unit | `tests/PolarionMcp.Tests` | in-process fake of the REST API (`FakePolarion` in `TestSupport.cs`), a temporary data folder per test |
+| 2 Contract | `tests/PolarionMcp.Tests/ContractTests.cs`, `tests/fixtures/` | the server's REST calls against a hand-written schema of the Polarion REST API, and example answers read by the client and every tool |
+| 3 End to end | `tests/PolarionMcp.IntegrationTests` | the Polarion simulator, and `polarion-mcp --stdio` called as an AI client calls it |
+| 4 Real instance | `probe` | anonymised answers of a real Polarion, copied into `tests/fixtures/` as examples |
+
+The end-to-end tests over stdio need Windows (the token is stored with DPAPI) and a trusted
+development certificate (the simulator serves HTTPS on `127.0.0.1`). Once per machine:
+
+```powershell
+dotnet dev-certs https --trust
+```
+
+Without it the stdio tests are skipped with "Run 'dotnet dev-certs https --trust' once to run the
+integration tests"; off Windows they are skipped as well. The simulator tests run everywhere.
+
+The full set (`[Trait("Set", "Full")]`) adds `SIM_LARGE` with 10 000 requirements, every tool in
+every variant and an answer after 35 seconds; it takes about a minute more.
+
+CI (`.github/workflows/ci.yml`) runs the build, the unit tests and the fast set of the integration
+tests on `windows-latest`, reports failed tests as annotations and fails when a stdio test was
+skipped; `OpenSpec validate` runs on Linux. Both checks are required for a merge.
+`.github/workflows/integration.yml` runs the full set every night at 03:17 UTC and on manual start;
+it is not a required check.
+
+## Polarion simulator
+
+`tests/PolarionSimulator` is an ASP.NET Core minimal API that answers like the Polarion REST API
+with generated data. The integration tests start it in-process; you can also start it on its own:
+
+```powershell
+dotnet run --project tests/PolarionSimulator -- --port 8443
+dotnet run --project tests/PolarionSimulator -- --port 8443 --variant version=2410 --variant bulkRead=off
+```
+
+It prints its URL (`https://127.0.0.1:8443/polarion`), the tokens and the control key. Try the server
+against it in a test data folder:
+
+```powershell
+$env:POLARIONMCP_DATA = "$env:TEMP\polarion-mcp-sim"
+"sim-token-read" | dotnet run --project src/PolarionMcp.Server -- connection add SIM --url https://127.0.0.1:8443/polarion
+```
+
+| Item | Values |
+|---|---|
+| Projects | `SIM_SMALL` (50 requirements), `SIM_MEDIUM` (2 000), `SIM_LARGE` (10 000, built on first use), `SIM_HIDDEN` (20) |
+| Tokens | `sim-token-read` (all projects), `sim-token-restricted` (all but `SIM_HIDDEN`) |
+| Variants | `version=2410` (no fields metadata), `bulkRead=off`, `documentList=off`, `expiredToken=on` |
+| Options | `--port` (default: a free port), `--seed` (default 4711, same seed same data), `--control-key` |
+| Control | `/_sim/faults` (status, `Retry-After`, delay, dropped connection), `/_sim/requests` (request log without the token), header `X-Sim-Control-Key` |
+
+The data has planted cases: a link cycle `SIMS-1` → `SIMS-2` → `SIMS-3` → `SIMS-1`, a link into
+`SIM_HIDDEN`, a link to the deleted `SIMS-999` and a link into `SIM_MEDIUM`.
 
 ## Data folder
 
@@ -117,8 +170,22 @@ Check the files before you share them.
 
 Some REST paths are assumptions from the Siemens docs until the probe confirms them at a real
 instance: incoming links (`linkedWorkItems:<ID>` query), link roles (options of `linkedWorkItems`),
-fields metadata (project and global path), spaces, documents and document parts. Each has a fallback
-or turns the feature off; a wrong path hides a tool or parameter but never breaks other tools.
+fields metadata (project and global path, answered as a map of field ID to label and type), the
+document list of a project (`/projects/{id}/documents`; there is no list of spaces) and document
+parts. Each has a fallback or turns the feature off; a wrong path hides a tool or parameter but never
+breaks other tools.
+
+The simulator and the contract schema (`tests/fixtures/contract-schema.json`) follow the Siemens
+OpenAPI specification where it is explicit. Where it is not, they follow `FakePolarion`, and these
+points are unconfirmed until a probe of a real instance:
+
+- error texts in `errors[].detail`;
+- `meta.totalCount` together with `query`;
+- paging limits: the simulator cuts pages above 1 000 items silently. The page size detection asks
+  for 1 000 projects and counts what comes back, so a silent cap is only seen when the token can
+  read more projects than the cap;
+- the sort order of lists without `sort`;
+- which fields `@basic` contains.
 
 ## Running the server
 
@@ -139,4 +206,8 @@ possible"); "Allowed" calls work.
 | `src/PolarionMcp.Core` | connections, secrets, REST client, detection, permissions, settings, tools, audit log |
 | `src/PolarionMcp.Server` | `polarion-mcp` executable: stdio host, `connection`, `project` and `probe` commands |
 | `src/PolarionMcp.Manager.Core` | pipe host for Polarion MCP Manager (approvals, instances, pause/reload) |
-| `tests/PolarionMcp.Tests` | xUnit v3, run as an executable |
+| `tests/PolarionMcp.Tests` | xUnit v3, run as an executable: unit and contract tests |
+| `tests/PolarionMcp.IntegrationTests` | xUnit v3: simulator tests and end-to-end tests over stdio |
+| `tests/PolarionSimulator` | the Polarion simulator |
+| `tests/Shared` | stdio client and contract schema validator, linked into both test projects |
+| `tests/fixtures` | contract schema and example answers |

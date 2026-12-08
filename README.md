@@ -1,8 +1,87 @@
-# Polarion MCP Server
+# Polarion MCP
 
-MCP server and Windows tray manager that give AI clients (Claude Code, OpenCode, VS Code/Copilot) controlled,
-read-only access to Polarion requirements – with per-tool approvals, audit log and no admin rights needed.
+Polarion MCP lets AI clients such as Claude Code, Claude Desktop, OpenCode and VS Code read
+requirements from Siemens Polarion – under your control: you decide which projects and tools the AI
+may use, every call is logged, and nothing needs admin rights.
 
-Status: concept. Implementation follows spec-driven with OpenSpec, see
-[docs/konzept/polarion-mcp-konzept.md](docs/konzept/polarion-mcp-konzept.md) (German) and the
-[UI proposal](docs/konzept/ui-proposal/README.md).
+## What it does
+
+- Reads requirements from one or more Polarion servers through the Polarion REST API: project list,
+  documents, fields, requirement IDs, requirement fields and links.
+- Returns only requirements – work items whose type is a requirement type of the project – in
+  compact answers that fit the AI's context, page by page.
+- Detects what each Polarion instance and token support and offers only the tools that work there.
+- Keeps the token encrypted for your Windows user and never shows it to the AI.
+- Writes an activity log with metadata only: who called which tool on which project, when, and with
+  what result.
+
+Writing field values to Polarion is planned for a later phase. Today the server only reads.
+
+## What it needs
+
+- Windows 10 or 11. No admin rights.
+- The .NET 10 SDK (a per-user install is enough) until the installer is available.
+- A Polarion server with the REST API enabled, and a personal access token with read access to the
+  projects you want to use.
+- An MCP client: Claude Code, Claude Desktop, OpenCode or VS Code with Copilot.
+
+## Quick start
+
+```powershell
+# 1. Build the server into your user profile
+dotnet publish src/PolarionMcp.Server -c Release -o "$env:LOCALAPPDATA\PolarionMcp\bin"
+$mcp = "$env:LOCALAPPDATA\PolarionMcp\bin\polarion-mcp.exe"
+
+# 2. Add a connection; the token is asked for without echo and tested before it is saved
+& $mcp connection add POLARION --url https://polarion.example.local/polarion
+
+# 3. Check the requirement types the detection proposed for a project
+& $mcp project types POLARION/PROJ-X
+
+# 4. Register the server with your MCP client, for example Claude Code
+claude mcp add --scope user polarion -- "$mcp" --stdio
+```
+
+Then ask the AI, for example: "List the requirement IDs in PROJ-X and summarise the ones with status
+draft." The manual explains each step: [docs/manual](docs/manual/README.md).
+
+## Tools
+
+| Tool | Permission group | Purpose |
+|---|---|---|
+| `polarion_list_projects` | System | Connections and the projects the AI may use, with rights and token status |
+| `polarion_ping` | System | Whether the servers answer, with interface, version and detected features |
+| `polarion_list_documents` | Read structure | Documents (LiveDocs) of a project with space, ID and title |
+| `polarion_list_fields` | Read structure | Fields of a requirement type with data type and allowed values, plus requirement types and link roles |
+| `polarion_list_requirement_ids` | Read requirements | Only requirement IDs plus the total, page by page, with filters |
+| `polarion_get_requirements` | Read requirements | Up to 200 requirements per call with exactly the chosen fields |
+| `polarion_get_links` | Read requirements | Linked work items per requirement with role, direction, type and title |
+
+A tool is offered only where the Polarion instance supports it.
+
+## Safety
+
+- **Read only.** The read tools send only HTTP GET requests. Tests check this for every tool.
+- **Your permissions.** Each tool group, tool, connection and project can be Allowed, Ask or
+  Blocked. Read groups start as Allowed; write tools will start as Ask.
+- **Token protection.** The token is encrypted with Windows DPAPI for your user and is never
+  written in plain text, logged, or shown in a tool result.
+- **No copy of your data.** The server keeps no cache and no index; every answer comes fresh from
+  Polarion.
+- **Activity log.** Every call is logged with metadata only: no field values, no texts.
+
+Report a vulnerability as described in [SECURITY.md](SECURITY.md).
+
+## Status
+
+The MCP server and its command line work: connections and tokens, requirement types, all read tools,
+permissions, the activity log and the probe. The Windows tray app Polarion MCP Manager (connections,
+permissions, approvals and client setup with a user interface) and the installer follow. Until the
+Manager is available, calls whose permission is Ask are refused.
+
+## More
+
+- [User manual](docs/manual/README.md)
+- [Developer guide](docs/developer.md): build, tests, simulator
+- [Security policy](SECURITY.md)
+- [Concept](docs/konzept/polarion-mcp-konzept.md) (German, historical)
