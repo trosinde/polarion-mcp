@@ -108,52 +108,57 @@ solution file, the build job SHALL log `No solution yet – nothing to build` an
 ### Requirement: Own code signing certificate and secrets
 
 The setup script SHALL create a new self-signed code signing certificate `CN=Polarion MCP Manager`
-(RSA 3072, valid 3 years) in `Cert:\CurrentUser\My`, independent of the AzDO MCP certificate, store
-its PFX (Base64) and a random PFX password as repository secrets `SIGNING_PFX_BASE64` and
-`SIGNING_PFX_PASSWORD`, and write the public part to `build/signing/PolarionMcp.cer`.
+(RSA 3072, SHA-256, valid 3 years), independent of the AzDO MCP certificate, on any system with
+PowerShell 7. It SHALL store its PFX (Base64) and a random
+PFX password as repository secrets `SIGNING_PFX_BASE64` and `SIGNING_PFX_PASSWORD` and write the public
+part to `build/signing/PolarionMcp.cer`.
 
 #### Scenario: First run creates certificate and secrets
 
-- **WHEN** the owner runs the setup script on Windows and no certificate `CN=Polarion MCP Manager`
-  exists
-- **THEN** the certificate exists in `Cert:\CurrentUser\My` with the code signing EKU
-- **AND** `gh secret list -R trosinde/polarion-mcp` lists `SIGNING_PFX_BASE64` and
+- **WHEN** the owner runs the setup script and the signing secrets are not set
+- **THEN** `gh secret list -R trosinde/polarion-mcp` lists `SIGNING_PFX_BASE64` and
   `SIGNING_PFX_PASSWORD`
-- **AND** `build/signing/PolarionMcp.cer` contains the public certificate and no temporary `.pfx`
-  file is left on disk
+- **AND** `build/signing/PolarionMcp.cer` contains a certificate with subject
+  `CN=Polarion MCP Manager`, the code signing EKU and a validity of 3 years
+- **AND** the PFX from the secret, opened with the password from the secret, holds the private key
+  that belongs to `build/signing/PolarionMcp.cer`
+
+#### Scenario: Same result on Linux and Windows
+
+- **WHEN** the setup script runs on Linux
+- **THEN** it creates certificate and secrets exactly as on Windows and writes nothing to a
+  certificate store
 
 ### Requirement: Signing secrets stay secret
 
-The PFX password SHALL exist only in memory, secrets SHALL reach `gh secret set` via stdin only, and
-every temporary PFX file SHALL be deleted, also when a step fails.
+The PFX and its password SHALL exist only in memory and reach `gh secret set` via stdin only. The
+script SHALL leave no private key on the machine: no certificate store entry, no PFX file and no
+password on disk, also when a step fails.
 
 #### Scenario: Secrets never appear in output
 
 - **WHEN** the setup script runs with `-Verbose`
 - **THEN** neither the console output, the transcript nor the command lines of child processes
-  contain the PFX password or the PFX content (secrets are passed to `gh secret set` via stdin)
+  contain the PFX password or the PFX content
+- **AND** no `.pfx` file exists in the repository or the temp folder afterwards
 
 ### Requirement: Existing certificate is reused
 
-If a certificate `CN=Polarion MCP Manager` exists and both signing secrets are set, the setup script
-SHALL reuse it and change nothing, unless the owner passes `-RenewCertificate`.
+If both signing secrets are set and `build/signing/PolarionMcp.cer` exists and is still valid, the
+setup script SHALL change nothing, unless the owner passes `-RenewCertificate`.
 
 #### Scenario: Second run keeps the certificate
 
 - **WHEN** the setup script runs again without `-RenewCertificate`
-- **THEN** no new certificate is created and the secrets are not overwritten
+- **THEN** no new certificate is created, the secrets and `build/signing/PolarionMcp.cer` are
+  unchanged, and the script prints `Signing certificate: reused <thumbprint>`
 
-### Requirement: Signing step only on Windows
+#### Scenario: Secrets set but public certificate missing
 
-On systems other than Windows the setup script SHALL apply and audit all GitHub settings and skip the
-certificate step.
-
-#### Scenario: Signing step on a non-Windows machine
-
-- **WHEN** the setup script runs on Linux or macOS
-- **THEN** it applies and audits all GitHub settings, skips the certificate step with the message
-  `Signing certificate: skipped (Windows only) – run on Windows or pass -SkipSigning`, and exits
-  with code 2 unless `-SkipSigning` was passed
+- **WHEN** both secrets are set but `build/signing/PolarionMcp.cer` is missing
+- **THEN** the script stops the signing step with
+  `Signing secrets exist but build/signing/PolarionMcp.cer is missing – pass -RenewCertificate`
+  and exits with code 1, because the public part cannot be derived without the private key
 
 ### Requirement: Setup reports deviations
 
