@@ -86,8 +86,8 @@ replaced by placeholders into the output folder.
 - **WHEN** the probe runs against an instance with projects, work items and documents
 - **THEN** it calls version, projects, the work item list with `fields[workitems]=@basic`, the
   "changed since" query on `updated`, linked work items, the incoming links query, the field options
-  of `type`, `status` and `linkedWorkItems`, fields metadata, spaces, documents, document parts and
-  revisions
+  of `type`, `status` and `linkedWorkItems`, fields metadata, the document list of the project,
+  the documents of the default space, document parts and revisions
 
 #### Scenario: Probe against the company instance
 
