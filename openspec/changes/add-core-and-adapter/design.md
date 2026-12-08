@@ -30,7 +30,7 @@ instance; the company instance is reached only through the probe command at the 
 |---|---|---|
 | `src/PolarionMcp.Core` | net10.0 | connections store, `ISecretProtector` + DPAPI, `PolarionClient`, detection, permissions, audit log, tool catalogue, tool runtime (guardrail pipeline) |
 | `src/PolarionMcp.Server` | net10.0 | `polarion-mcp.exe`: `--stdio`, `connection …`, `probe …`; MCP SDK glue only |
-| `src/PolarionMcp.Manager.Core` | net10.0 | pipe host: registrations, approval queue (`IApprovalPrompt`), pause/resume/reload |
+| `src/PolarionMcp.Manager.Core` | net10.0 | pipe host (`ManagerHost`): registrations, approval queue, pause/resume/reload |
 | `tests/PolarionMcp.Tests` | net10.0 | xUnit v3, runs as executable (`dotnet run --project`) |
 
 The server is `net10.0` (not `-windows`) so that its tests run on Linux; Windows-only parts
@@ -85,7 +85,7 @@ it finishes the last stored result is used). GET calls:
 
 The exact paths for version, field options and the "changed since" syntax are confirmed by the probe
 (open points of the concept); the table is the starting assumption, kept in one class
-(`CapabilityProbe`) so that the probe result changes only that class.
+(`CapabilityDetector`) so that the probe result changes only that class.
 
 ### D6 – Tool catalogue now, tools later
 
@@ -95,11 +95,13 @@ permission model, the filtered listing and its tests cover the real groups from 
 
 ### D7 – Approval transport
 
-One pipe `\\.\pipe\PolarionMcp-<SID>` with `PipeSecurity` granting only the current user; messages
-are length-prefixed UTF-8 JSON (`register`, `heartbeat`, `approval-request`, `approval-result`,
-`withdraw`, `pause`, `resume`, `reload`). The server keeps one client connection with reconnect every
-5 s. `PolarionMcp.Manager.Core` contains `PipeHost` and an `IApprovalPrompt` that the WPF window
-implements in Change 4; tests use a scripted prompt. Same message set as AzDO MCP.
+One pipe `\\.\pipe\PolarionMcp-<SID>` created with `PipeOptions.CurrentUserOnly`, so only the
+current user can connect; messages are length-prefixed UTF-8 JSON (`register`, `heartbeat`,
+`approve-request`, `approve-response`, `approve-cancel`, `pause`, `resume`, `reload`, `state`, `show`,
+`exit`). The server keeps one client connection with reconnect every 5 s. `PolarionMcp.Manager.Core`
+contains `ManagerHost`: it raises `ApprovalRequested`/`ApprovalClosed` and takes the answer through
+`RespondAsync`, which the WPF window wires up in Change 4; tests answer through `RespondAsync`
+directly. Same message set as AzDO MCP.
 
 ### D8 – Secret scrubbing
 
