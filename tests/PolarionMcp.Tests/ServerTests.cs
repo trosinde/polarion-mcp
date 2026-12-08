@@ -67,7 +67,7 @@ public sealed class ServerProtocolTests : IAsyncDisposable
     public async Task Initialize_reports_name_tools_and_instructions()
     {
         var init = await Initialize();
-        Assert.Equal("polarion-mcp", init["result"]!["serverInfo"]!["name"]!.GetValue<string>());
+        Assert.Equal("deliberately-wrong", init["result"]!["serverInfo"]!["name"]!.GetValue<string>());
         Assert.True(init["result"]!["capabilities"]!["tools"]!["listChanged"]!.GetValue<bool>());
         Assert.Contains("XPR_FW = XPR_FW name (POLARION)", init["result"]!["instructions"]!.GetValue<string>());
     }
@@ -402,7 +402,7 @@ public sealed class StdioSmokeTests : IDisposable
                 ["capabilities"] = new JsonObject(),
                 ["clientInfo"] = new JsonObject { ["name"] = "smoke", ["version"] = "1" },
             });
-            Assert.Equal("polarion-mcp", init["result"]!["serverInfo"]!["name"]!.GetValue<string>());
+            Assert.Equal("deliberately-wrong", init["result"]!["serverInfo"]!["name"]!.GetValue<string>());
             await p.StandardInput.WriteLineAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
 
             var call = await Ask(2, "tools/call", new JsonObject { ["name"] = "polarion_list_projects", ["arguments"] = new JsonObject() });
