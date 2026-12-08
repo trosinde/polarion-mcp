@@ -47,4 +47,4 @@
 - [x] 8.1 Smoke test: start `polarion-mcp --stdio` with a prepared data folder (`polarion_list_projects` needs no HTTP call, so no fake HTTPS server), send initialize and `polarion_list_projects`; unknown argument → exit 2. Verify: `StdioSmokeTests` in CI; tools/list is covered by `ServerProtocolTests`. Verify: `StdioSmokeTests` in CI.
 - [x] 8.2 Update `CLAUDE.md` commands and `docs/developer.md` (build, test, `POLARIONMCP_DATA`, connection command, probe). Verify: review in the pull request.
 - [ ] 8.3 Manual: owner runs `connection add` and `probe` against the company instance and hands over the anonymised output. Verify: owner confirms; findings recorded as a note in this change (not blocking the archive).
-- [ ] 8.4 `openspec validate --all --strict`, pull request green, merge, archive. Verify: command output; change under `openspec/changes/archive/`.
+- [x] 8.4 `openspec validate --all --strict`, pull request green, merge, archive. Verify: command output; change under `openspec/changes/archive/`.
