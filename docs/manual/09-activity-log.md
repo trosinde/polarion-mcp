@@ -1,7 +1,18 @@
-# 8. Activity log
+# 9. Activity log
 
-Every tool call is recorded, whatever its result: allowed, denied, blocked, waiting for approval or
-failed.
+The activity log answers the question "what did the AI do in Polarion on my behalf?". Every tool
+call is recorded, whatever its result: allowed, denied, blocked, waiting for approval or failed.
+Use it to check what an AI session read, or to see why a call failed.
+
+## An example
+
+Each line is one call. The first line below is a successful read of links in `PROJ-X`, the second a
+connection check, the third a call that the permissions blocked:
+
+![The last three lines of the activity log: polarion_get_links Ok, polarion_ping Ok and polarion_list_requirement_ids Blocked for PROJ-Y](images/cli-audit-log.svg)
+
+The command in the screenshot shows the last three entries of a day's file; use the date of the day
+you are interested in.
 
 ## Where
 
@@ -13,7 +24,7 @@ Files older than 30 days are deleted.
 | Field | Example |
 |---|---|
 | time | 2026-12-08T09:14:03+01:00 |
-| client | Claude Code |
+| client | the name the AI client reports, for example `claude-code` |
 | tool | `polarion_get_requirements` |
 | connection, project | `POLARION`, `PROJ-X` |
 | duration | 412 ms |

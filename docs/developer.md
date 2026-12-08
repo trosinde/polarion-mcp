@@ -78,6 +78,33 @@ $env:POLARIONMCP_DATA = "$env:TEMP\polarion-mcp-sim"
 The data has planted cases: a link cycle `SIMS-1` → `SIMS-2` → `SIMS-3` → `SIMS-1`, a link into
 `SIM_HIDDEN`, a link to the deleted `SIMS-999` and a link into `SIM_MEDIUM`.
 
+## Manual screenshots
+
+The screenshots in `docs/manual/images/` are SVG files drawn from real runs of `polarion-mcp`
+against the simulator: command-line output as a terminal window, MCP tool calls and results as a
+neutral chat view. Simulator names are replaced by the manual's placeholders (`SIM_SMALL` → `PROJ-X`,
+`SIMS-5` → `PX-5`, the simulator URL → `https://polarion.example.local/polarion`), and values that
+change from run to run (durations, dates) are fixed. The mapping and the list of values that must
+never appear in the manual are in `tests/Shared/ManualPlaceholders.cs`.
+
+Regenerate all of them (Windows, development certificate trusted):
+
+```powershell
+$env:POLARIONMCP_WRITE_SCREENSHOTS = "1"
+dotnet run --project tests/PolarionMcp.IntegrationTests -c Release -- -class "*ManualScreenshots"
+Remove-Item Env:POLARIONMCP_WRITE_SCREENSHOTS
+```
+
+Without the variable the same test compares instead of writing, and fails with the names of stale
+screenshots. It belongs to the full set (`Set=Full`), so the nightly integration run catches output
+changes that were not followed by a regeneration. The questions and AI answers in the chat views are
+fixed texts in `ManualScreenshots.cs`; only the tool calls and results come from the run.
+
+`DocumentationTests` check that every image a chapter references exists, that every image is
+referenced, that each has alternative text, that each chat view is followed by its illustration
+caption, and that no chapter or image contains simulator names, local addresses, tokens or local
+paths.
+
 ## Data folder
 
 All user data lives in `%LOCALAPPDATA%\PolarionMcpData\`:

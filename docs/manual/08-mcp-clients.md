@@ -1,11 +1,28 @@
-# 7. MCP clients
+# 8. MCP clients
 
-An MCP client starts `polarion-mcp.exe --stdio` itself and talks to it through stdin and stdout. Use
-the full path of the program; in the examples it is
-`C:\Users\max.muster\AppData\Local\PolarionMcp\bin\polarion-mcp.exe`.
+You do not start Polarion MCP yourself. The AI client starts `polarion-mcp.exe --stdio` when it
+needs it and talks to it through stdin and stdout. You only register the program once per client:
+where it is and that it takes `--stdio`.
+
+Use the full path of the program. In the examples it is
+`C:\Users\max.muster\AppData\Local\PolarionMcp\bin\polarion-mcp.exe`; replace `max.muster` with
+your Windows user name, or run `"$env:LOCALAPPDATA\PolarionMcp\bin\polarion-mcp.exe"` in PowerShell
+to see your path.
 
 Each client starts its own server process. All of them use the same connections, permissions and
-activity log.
+activity log. The client configuration never contains a token.
+
+## Check that it works
+
+In every client, the quickest check is to ask the AI whether the connection works. It calls
+`polarion_ping`, which is always allowed:
+
+![A chat in which the user asks whether the Polarion connection works; the AI calls polarion_ping and gets state OK with the detected features](images/chat-ping.svg)
+
+*Illustration: real tool call and result against a test server; the AI's wording varies.*
+
+If the AI says it has no Polarion tools, see
+[chapter 10](10-troubleshooting.md#the-ai-client-shows-no-polarion-tools).
 
 ## Claude Code
 
@@ -14,9 +31,15 @@ claude mcp add --scope user polarion -- "$env:LOCALAPPDATA\PolarionMcp\bin\polar
 claude mcp list
 ```
 
+`--scope user` makes the server available in all your projects. `claude mcp list` shows `polarion`
+and whether Claude Code could start it. Start a new Claude Code session afterwards; inside a session,
+`/mcp` lists the servers and their tools.
+
 ## Claude Desktop
 
-Add the server to `%APPDATA%\Claude\claude_desktop_config.json` and restart Claude Desktop:
+Claude Desktop reads its servers from `%APPDATA%\Claude\claude_desktop_config.json`. Open the file
+(create it if it does not exist), add the server, and quit and restart Claude Desktop – closing the
+window is not enough, it keeps running in the tray:
 
 ```json
 {
@@ -31,7 +54,9 @@ Add the server to `%APPDATA%\Claude\claude_desktop_config.json` and restart Clau
 
 ## VS Code with Copilot
 
-Add the server to the user or workspace file `mcp.json`:
+VS Code reads MCP servers from `mcp.json`: for all workspaces from your user profile (command
+palette: "MCP: Open User Configuration"), or for one workspace from `.vscode\mcp.json`. Add the
+server:
 
 ```json
 {
@@ -45,9 +70,13 @@ Add the server to the user or workspace file `mcp.json`:
 }
 ```
 
+Then start the server from the command palette with "MCP: List Servers", and use Copilot Chat in
+agent mode: the Polarion tools appear in its tool list.
+
 ## OpenCode
 
-Add the server to `opencode.json`:
+OpenCode reads MCP servers from `opencode.json`, in your project or in your user configuration
+folder. Add the server:
 
 ```json
 {

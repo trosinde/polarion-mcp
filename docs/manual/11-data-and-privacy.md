@@ -1,4 +1,10 @@
-# 10. Data and privacy
+# 11. Data and privacy
+
+Polarion MCP handles two kinds of sensitive data: your Polarion token and your requirements. In
+short: the token is stored encrypted for your Windows user and never leaves your computer except
+towards Polarion; requirements are not stored at all, they pass straight from Polarion to the AI
+client that asked. This chapter shows the details, so you can answer the questions of your IT or
+data protection officer.
 
 ## What is stored where
 

@@ -1,9 +1,86 @@
-# 4. Projects and requirement types
+# 5. Projects and requirement types
+
+Polarion stores requirements, test cases, change requests and more as **work items**, each with a
+type. The AI should get your requirements, not every work item, so Polarion MCP keeps for each
+project a list of **requirement types**. The tools return only work items of these types; other work
+items appear only as link targets, for example the test case that verifies a requirement.
+
+Polarion MCP proposes the requirement types itself. You look at them once per project you use, and
+correct them when your project names its types differently.
+
+## Check a project
+
+```powershell
+polarion-mcp project types POLARION/PROJ-X
+```
+
+![The project types command lists the work item types, link roles and the requirement types sysReq and softwareRequirement of PROJ-X](images/cli-project-types.svg)
+
+| Line | Meaning |
+|---|---|
+| Work item types | every type of the project, as ID and name; `--set` takes the IDs |
+| Link roles | how work items can be linked, for example "verifies"; the AI sees them in `polarion_get_links` |
+| Requirement types | the types the tools treat as requirements, and whether they were chosen automatically or by you |
+| Detected | when the types were last read from Polarion |
+
+In this example the detection chose `sysReq` and `softwareRequirement`, and left out `testCase` and
+`changeRequest`. That is right for this project, so there is nothing to do.
+
+## How the automatic choice works
+
+A type counts as a requirement type when its ID or name, split into words at camelCase, `_`, `-`
+and spaces, contains the word `req` or a word starting with `requirement`.
+
+| Type | Requirement type? | Why |
+|---|---|---|
+| `sysReq` "System Requirement" | yes | the word `req` |
+| `softwareRequirement` | yes | a word starting with `requirement` |
+| `changeRequest` | no | `request` is not `req` |
+| `testCase` | no | neither word |
+| `stakeholderNeed` "Stakeholder Need" | no | neither word – set it by hand if it holds requirements |
+
+## Correct the mapping
+
+Say the AI should see only the system requirements of `PROJ-X`, not the software requirements. Set
+the list by hand with the type IDs from the "Work item types" line; `--auto` returns to the
+automatic choice:
+
+```powershell
+polarion-mcp project types POLARION/PROJ-X --set sysReq
+polarion-mcp project types POLARION/PROJ-X --auto
+```
+
+![The project types command with --set sysReq shows Requirement types sysReq (manual); with --auto it shows sysReq, softwareRequirement (automatic) again](images/cli-project-types-set.svg)
+
+- `--set` takes one or more type IDs, separated by commas: `--set sysReq,stakeholderNeed`.
+  Unknown types are refused with the list of known ones.
+- A manual mapping is never overwritten by the detection.
+- Running AI clients notice the change and update their tool list without a restart.
+
+## When requirements come back empty
+
+If a project names its requirement types in a way the automatic choice does not recognise, the
+project has no requirement types, and the AI gets no requirements from it. `connection test` tells
+you which projects are affected:
+
+```text
+Requirement types set for 3 of 4 projects
+  none in: PROJ-Y – set them with: polarion-mcp project types POLARION/<project> --set <types>
+```
+
+Look up the types of that project and set the right ones:
+
+```powershell
+polarion-mcp project types POLARION/PROJ-Y
+polarion-mcp project types POLARION/PROJ-Y --set stakeholderNeed
+```
+
+The server also tells the AI how to recognise this case, so the AI may point you here itself.
 
 ## Projects
 
 Every project your token can read appears automatically after `connection add` or
-`connection test`, with these defaults:
+`connection test`, with these settings:
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -15,49 +92,9 @@ A project the token can no longer read keeps its settings and gets read "no"; th
 `polarion_list_projects` shows the AI exactly the projects it may use.
 
 Hiding single projects follows with the tray Manager (Change 4). Until then you can block the
-tools for a project in `permissions.json` ([chapter 5](05-tools-and-permissions.md)).
+tools for a project in `permissions.json` ([chapter 6](06-tools-and-permissions.md)).
 
-## Requirement types
-
-Polarion stores requirements, test cases, change requests and more as work items. The tools return
-only requirements: work items whose type is a requirement type of the project. Other work items
-appear only as link targets.
-
-The detection proposes the requirement types per project. A type counts as a requirement type when
-its ID or name, split into words at camelCase, `_`, `-` and spaces, contains the word `req` or a word
-starting with `requirement`. Examples: `sysReq`, `softwareRequirement`, "System Requirement" are
-requirement types; `changeRequest` and `testCase` are not.
-
-### Show the mapping
-
-```powershell
-polarion-mcp project types POLARION/PROJ-X
-```
-
-```text
-Project           POLARION/PROJ-X (Project X)
-Work item types   sysReq (System Requirement), testCase (Test Case), changeRequest (Change Request)
-Link roles        parent (has parent), verifies (verifies)
-Requirement types sysReq (automatic)
-Detected          2026-12-08 09:14
-```
-
-### Correct the mapping
-
-```powershell
-polarion-mcp project types POLARION/PROJ-X --set sysReq,specItem   # manual
-polarion-mcp project types POLARION/PROJ-X --auto                  # back to automatic
-```
-
-- `--set` takes the type IDs from the "Work item types" line. Unknown types are refused.
-- A manual mapping is never overwritten by the detection.
-- A project without requirement types returns no requirements; the server instructions tell the AI
-  how to fix it.
-
-Running servers notice the change and tell the MCP client that the tool list changed, so the AI sees
-the new types without a restart.
-
-### Refresh
+## Refresh
 
 The types and link roles are read again by `connection add`, `connection test` and
 `connection set-token`, and in the background at server start for projects whose types are missing

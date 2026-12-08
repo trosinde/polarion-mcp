@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="780" height="456" viewBox="0 0 780 456" role="img">
+  <title>Reading in stages – step 1: the IDs</title>
+  <style>
+    .m { font: 13px Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace; white-space: pre; }
+    .o { fill: #d6dde5; } .c { fill: #ffffff; } .p { fill: #7ee787; } .e { fill: #ff9b8f; } .i { fill: #9aa4af; }
+    .t { font: 12px 'Segoe UI', Arial, sans-serif; fill: #c9d1d9; }
+    .h { font: bold 14px 'Segoe UI', Arial, sans-serif; fill: #24292f; }
+    .l { font: bold 12px 'Segoe UI', Arial, sans-serif; fill: #57606a; }
+    .s { font: 14px 'Segoe UI', Arial, sans-serif; fill: #24292f; white-space: pre; }
+    .k { font: 12px Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace; fill: #24292f; white-space: pre; }
+    .f { font: italic 12px 'Segoe UI', Arial, sans-serif; fill: #57606a; }
+  </style>
+  <rect width="780" height="456" rx="8" fill="#f6f7f9" stroke="#d0d5dc"/>
+  <text x="16" y="26" class="h">Reading in stages – step 1: the IDs</text>
+  <line x1="0" y1="36" x2="780" y2="36" stroke="#d0d5dc"/>
+  <rect x="325" y="46" width="439" height="50" rx="10" fill="#dbe9ff" stroke="#b6d1f7"/>
+  <text x="339" y="64" class="l">You</text>
+  <text x="339" y="84" class="s">Which system requirements of PROJ-X are still in draft?</text>
+  <rect x="16" y="108" width="748" height="110" rx="10" fill="#eef0f3" stroke="#d0d5dc"/>
+  <text x="30" y="126" class="l">Tool call · polarion_list_requirement_ids</text>
+  <text x="30" y="144" class="k">{</text>
+  <text x="30" y="160" class="k">  "project": "PROJ-X",</text>
+  <text x="30" y="176" class="k">  "type": "sysReq",</text>
+  <text x="30" y="192" class="k">  "status": "draft"</text>
+  <text x="30" y="208" class="k">}</text>
+  <rect x="16" y="230" width="748" height="126" rx="10" fill="#eef0f3" stroke="#d0d5dc"/>
+  <text x="30" y="248" class="l">Tool result · polarion_list_requirement_ids</text>
+  <text x="30" y="266" class="k">{</text>
+  <text x="30" y="282" class="k">  "summary": "Requirement IDs 1–4 of 4 in PROJ-X.",</text>
+  <text x="30" y="298" class="k">  "total": 4,</text>
+  <text x="30" y="314" class="k">  "more": false,</text>
+  <text x="30" y="330" class="k">  "ids": ["PX-5", "PX-15", "PX-19", "PX-29"]</text>
+  <text x="30" y="346" class="k">}</text>
+  <rect x="16" y="368" width="584" height="50" rx="10" fill="#ffffff" stroke="#d0d5dc"/>
+  <text x="30" y="386" class="l">AI</text>
+  <text x="30" y="406" class="s">4 system requirements of PROJ-X are in draft. I'll read their titles next.</text>
+  <text x="16" y="444" class="f">Illustration: real tool call and result against a test server; the AI's wording varies.</text>
+</svg>
