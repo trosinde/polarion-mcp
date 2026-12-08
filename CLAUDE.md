@@ -1,0 +1,63 @@
+# Polarion MCP Manager
+
+MCP server for Siemens Polarion in .NET 10 plus a WPF tray app that manages connections/tokens,
+tool permissions and approvals. Windows only. Same foundation as AzDO MCP v2
+(`trosinde/AzDO-mcp`): when in doubt, look there first.
+
+Concept (German): `docs/konzept/polarion-mcp-konzept.md`. UI design: `docs/konzept/ui-proposal/`.
+Phase 1 reads requirements, phase 2 writes field values.
+
+## Hard rules
+
+- No admin rights, no UAC. Never write outside the user profile
+  (`%LOCALAPPDATA%`, `%APPDATA%`, `%USERPROFILE%`, `HKCU`).
+- User data lives in `%LOCALAPPDATA%\PolarionMcpData\` – never in the program folder
+  (`%LOCALAPPDATA%\PolarionMcp\` is the installer root and is deleted on uninstall).
+- Tokens only DPAPI-encrypted (CurrentUser). Never in plain text on disk, in logs, in tool
+  results, in client configs, in tests or in commits.
+- No real tokens, server URLs, names or customer data in code, tests, docs or commits.
+  Use placeholders: `https://polarion.example.local/polarion`, "Max Muster", project `PROJ-X`.
+- Only the Polarion REST API (Siemens OpenAPI spec); no SOAP web services.
+- Development and tests need no real Polarion: use the simulator in `tests/PolarionSimulator`.
+- The server is stateless: no cache, no local index.
+- Read tools call only read endpoints; only write tools (phase 2) call write endpoints.
+- No new NuGet packages in `PolarionMcp.Core`, `PolarionMcp.Server`, `PolarionMcp.Manager.Core`
+  without asking the owner. Versions are pinned centrally in `Directory.Packages.props`.
+  No dependency under GPL or AGPL.
+- stdout of `polarion-mcp.exe` belongs to the MCP transport – diagnostics only to stderr.
+- Audit log: metadata only (requirement IDs and field IDs allowed, no field values or texts).
+- If a rule here conflicts with a spec under `openspec/`: stop and ask.
+
+## Workflow
+
+Spec-driven with OpenSpec: every change starts with `/opsx:propose`, implementation only after the
+owner approved the proposal (`/opsx:apply`), then pull request, then `/opsx:archive`.
+`main` accepts only squash-merged pull requests with green checks.
+
+## Layout (planned, see the concept)
+
+| Path | What |
+|---|---|
+| `src/PolarionMcp.Core` | connections, DPAPI secrets, REST client, tools, audit log (net10.0) |
+| `src/PolarionMcp.Server` | `polarion-mcp.exe --stdio`, MCP SDK glue (net10.0) |
+| `src/PolarionMcp.Manager.Core` | view models, pipe host, client setup (net10.0, testable) |
+| `src/PolarionMcp.Manager` | WPF tray app (net10.0-windows) |
+| `tests/PolarionMcp.Tests` | xUnit v3 |
+| `tests/PolarionSimulator` | ASP.NET minimal API that simulates the Polarion REST API |
+| `openspec/` | specs and changes; read before changing behaviour |
+| `build/` | `Setup-Repository.ps1` / `Test-RepositorySetup.ps1` (GitHub settings), later release scripts |
+| `docs/konzept/` | concept and UI proposal (German, historical once implemented) |
+
+## Commands
+
+```powershell
+openspec validate --all --strict
+pwsh ./build/Test-RepositorySetup.ps1             # audit GitHub settings (read-only)
+pwsh ./build/Setup-Repository.ps1 -WhatIf         # show what the setup would change
+```
+
+## Conventions
+
+- C# latest, nullable on, warnings are errors.
+- Everything in English: user-facing strings, server messages, docs, code and commits.
+- Small thematic commits, English messages.
