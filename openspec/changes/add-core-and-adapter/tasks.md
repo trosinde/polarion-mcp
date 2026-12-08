@@ -3,7 +3,7 @@
 ## 1. Solution and CI
 
 - [x] 1.1 Install .NET 10 SDK per user on the dev machine; create `PolarionMcp.sln`, `src/PolarionMcp.Core`, `src/PolarionMcp.Server` (AssemblyName `polarion-mcp`), `src/PolarionMcp.Manager.Core`, `tests/PolarionMcp.Tests` (xUnit v3); pin the three packages in `Directory.Packages.props`. Verify: `dotnet build PolarionMcp.sln -c Release` without warnings; `dotnet run --project tests/PolarionMcp.Tests` runs.
-- [ ] 1.2 Replace the placeholder in `ci.yml` with restore, build, test, failed-test annotations and the "PolarionMcp.sln not found" check. Verify: both checks green on this change's pull request; scenario "Pull request with a failing test" checked once on a throwaway branch.
+- [x] 1.2 Replace the placeholder in `ci.yml` with restore, build, test, failed-test annotations and the "PolarionMcp.sln not found" check. Verify: both checks green on this change's pull request; scenario "Pull request with a failing test" checked once on a throwaway branch (draft PR #5: check failed, failed tests annotated, merge blocked).
 
 ## 2. Connections and secrets
 
