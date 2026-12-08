@@ -95,8 +95,9 @@ permission model, the filtered listing and its tests cover the real groups from 
 
 ### D7 – Approval transport
 
-One pipe `\\.\pipe\PolarionMcp-<SID>` created with `PipeOptions.CurrentUserOnly`, so only the
-current user can connect; messages are length-prefixed UTF-8 JSON (`register`, `heartbeat`,
+One pipe `\\.\pipe\PolarionMcp-<SID>` whose ACL grants access to the current user's SID only
+(an explicit `PipeSecurity`: `PipeOptions.CurrentUserOnly` would grant the token owner, which in an
+elevated process is the Administrators group); messages are length-prefixed UTF-8 JSON (`register`, `heartbeat`,
 `approve-request`, `approve-response`, `approve-cancel`, `pause`, `resume`, `reload`, `state`, `show`,
 `exit`). The server keeps one client connection with reconnect every 5 s. `PolarionMcp.Manager.Core`
 contains `ManagerHost`: it raises `ApprovalRequested`/`ApprovalClosed` and takes the answer through

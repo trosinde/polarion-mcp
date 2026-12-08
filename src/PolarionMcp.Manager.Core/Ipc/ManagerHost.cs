@@ -11,8 +11,9 @@ public interface IPipeServerTransport
 }
 
 /// <summary>
-/// Named pipe for the current user only (<see cref="PipeOptions.CurrentUserOnly"/> makes .NET set an
-/// ACL that admits only the creating user).
+/// Named pipe for the current user only. On Windows the ACL grants access to the user's SID alone:
+/// <see cref="PipeOptions.CurrentUserOnly"/> would grant the token owner, which in an elevated process
+/// is the Administrators group. Elsewhere CurrentUserOnly restricts the socket file to the user.
 /// </summary>
 public sealed class NamedPipeServerTransport(string pipeName) : IPipeServerTransport
 {
@@ -23,8 +24,10 @@ public sealed class NamedPipeServerTransport(string pipeName) : IPipeServerTrans
 
     public async Task<Stream> AcceptAsync(CancellationToken ct)
     {
-        var server = new NamedPipeServerStream(PipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
-            PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly, BufferSize, BufferSize);
+        var server = OperatingSystem.IsWindows()
+            ? CreateWindows()
+            : new NamedPipeServerStream(PipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
+                PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly, BufferSize, BufferSize);
         try
         {
             await server.WaitForConnectionAsync(ct).ConfigureAwait(false);
@@ -35,6 +38,18 @@ public sealed class NamedPipeServerTransport(string pipeName) : IPipeServerTrans
             await server.DisposeAsync().ConfigureAwait(false);
             throw;
         }
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private NamedPipeServerStream CreateWindows()
+    {
+        var user = System.Security.Principal.WindowsIdentity.GetCurrent().User
+            ?? throw new InvalidOperationException("Current Windows user has no SID.");
+        var security = new PipeSecurity();
+        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        security.AddAccessRule(new PipeAccessRule(user, PipeAccessRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+        return NamedPipeServerStreamAcl.Create(PipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
+            PipeTransmissionMode.Byte, PipeOptions.Asynchronous, BufferSize, BufferSize, security);
     }
 }
 
