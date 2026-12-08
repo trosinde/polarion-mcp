@@ -6,6 +6,8 @@ on:
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
+  push:
+    branches: [claude/docs-and-integration-tests-1796758397]  # TEMPORARY: first run before merge
 
 permissions:
   contents: read
