@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Polarion MCP Manager – Installation and first start</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#005FB8}
+.win{background:#FFFFFF;border:1px solid #CFCFCF;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.12);overflow:hidden;display:flex;flex-direction:column}
+.tb{height:32px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#F3F3F3;font-size:12px;flex-shrink:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 16px;border-radius:4px;border:1px solid #D1D1D1;background:#FBFBFB;color:#1B1B1B;font:400 14px 'Segoe UI Variable','Segoe UI',sans-serif;cursor:pointer;white-space:nowrap}
+.btnp{background:#005FB8;border-color:#005FB8;color:#FFFFFF}
+.inp{height:32px;box-sizing:border-box;border:1px solid #D1D1D1;border-bottom-color:#8A8A8A;border-radius:4px;padding:0 10px;font:400 14px 'Segoe UI Variable','Segoe UI',sans-serif;width:100%}
+.lbl{font-size:12.5px;color:#5C5C5C}
+.pill{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.g{background:#DFF6DD;color:#0E5C0E}.n{background:#F0F0F0;color:#4D4D4D}
+.step{display:flex;align-items:center;gap:8px;font-size:13px;color:#5C5C5C}
+.num{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;background:#F0F0F0;color:#4D4D4D}
+</style>
+</helmet>
+<div style="width: 1120px; height: 740px; box-sizing: border-box; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; color: #1B1B1B; background: #E9EDF2; border-radius: 8px; padding: 32px; display: flex; gap: 28px">
+  <div style="width: 360px; flex-shrink: 0; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 600">Installation</h1>
+      <span style="font-size: 13px; color: #3A4A5C; line-height: 1.5">One setup file, no questions, no admin rights. Installs per user to %LOCALAPPDATA%\PolarionMcp and starts the tray app.</span>
+    </div>
+    <section class="win" aria-label="Setup window">
+      <div class="tb"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5" fill="#005FB8"/><path d="M7 7L17 12M7 7v10M7 17L17 12" stroke="#FFFFFF" stroke-width="1.8" stroke-opacity=".7"/><rect x="4.5" y="4.5" width="5" height="5" rx="1" fill="#FFFFFF"/><rect x="4.5" y="14.5" width="5" height="5" rx="1" fill="#FFFFFF" fill-opacity=".8"/><circle cx="17" cy="12" r="3" fill="#FFFFFF"/></svg>PolarionMcp-Setup.exe</div>
+      <div style="padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
+        <svg width="56" height="56" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5" fill="#005FB8"/><path d="M7 7L17 12M7 7v10M7 17L17 12" stroke="#FFFFFF" stroke-width="1.6" stroke-opacity=".7"/><rect x="4.5" y="4.5" width="5" height="5" rx="1" fill="#FFFFFF"/><rect x="4.5" y="14.5" width="5" height="5" rx="1" fill="#FFFFFF" fill-opacity=".8"/><circle cx="17" cy="12" r="3" fill="#FFFFFF"/></svg>
+        <strong style="font-size: 15px">Installing Polarion MCP Manager 1.0.0</strong>
+        <div style="width: 100%; height: 4px; border-radius: 2px; background: #F0F0F0; overflow: hidden"><div style="width: 64%; height: 100%; background: #005FB8"></div></div>
+        <span style="font-size: 12px; color: #5C5C5C">For this user only · no admin rights needed</span>
+      </div>
+    </section>
+    <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #3A4A5C; line-height: 1.5">
+      <span><strong>Updates:</strong> automatic from GitHub Releases; the manager warns before restarting running servers.</span>
+      <span><strong>Portable ZIP:</strong> unpack anywhere, start PolarionMcp.Manager.exe – same first start.</span>
+      <span><strong>Signed</strong> with the project’s own code-signing certificate.</span>
+    </div>
+  </div>
+  <section class="win" aria-label="First start wizard" style="flex: 1 1 auto; min-width: 0">
+    <div class="tb"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5" fill="#005FB8"/><path d="M7 7L17 12M7 7v10M7 17L17 12" stroke="#FFFFFF" stroke-width="1.8" stroke-opacity=".7"/><rect x="4.5" y="4.5" width="5" height="5" rx="1" fill="#FFFFFF"/><rect x="4.5" y="14.5" width="5" height="5" rx="1" fill="#FFFFFF" fill-opacity=".8"/><circle cx="17" cy="12" r="3" fill="#FFFFFF"/></svg>Polarion MCP Manager – First start</div>
+    <div style="padding: 22px 26px; display: flex; flex-direction: column; gap: 18px; flex: 1 1 auto">
+      <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap">
+        <span class="step" style="color: #1B1B1B; font-weight: 600"><span class="num" style="background: #005FB8; color: #FFFFFF">1</span>Connection</span>
+        <span style="width: 28px; height: 1px; background: #D1D1D1"></span>
+        <span class="step"><span class="num">2</span>MCP clients</span>
+        <span style="width: 28px; height: 1px; background: #D1D1D1"></span>
+        <span class="step"><span class="num">3</span>Done</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h2 style="margin: 0; font-size: 20px; font-weight: 600">Connect your Polarion</h2>
+        <span style="font-size: 13px; color: #5C5C5C; line-height: 1.45">Create a personal access token in your Polarion user settings. Read access to the projects is enough for Phase 1. Everything else – version, features, projects, fields, link types – is detected.</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px">
+        <label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Server URL</span><input class="inp" value="https://polarion.example.local/polarion"></label>
+        <label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Short name</span><input class="inp" value="POLARION"></label>
+        <label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Personal access token</span><input class="inp" type="password" value="xxxxxxxxxxxxxxxxxxxx"></label>
+        <label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Token expires (optional)</span><input class="inp" value="2027-02-07"></label>
+      </div>
+      <div style="border: 1px solid #E5E5E5; border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; justify-content: space-between"><strong style="font-size: 14px">Connection test</strong><span class="pill g">passed</span></div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; font-size: 12.5px; align-items: center"><span>REST API v1 ·</span><span class="pill g">Bulk read</span><span class="pill g">Changed since</span><span class="pill g">Links</span><span class="pill g">Field list</span><span class="pill n">History</span><span>· 12 projects readable</span></div>
+        <span style="font-size: 12px; color: #5C5C5C">The token is stored encrypted for this Windows user and cannot be shown again. New projects start with read tools allowed and writing off.</span>
+      </div>
+      <div style="flex-grow: 1"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <a href="Main.dc.html" style="font-size: 13px">Skip, set up later</a>
+        <div style="display: flex; gap: 8px"><button class="btn" type="button">Test connection</button><a class="btn btnp" href="Clients.dc.html" style="text-decoration: none">Next: MCP clients</a></div>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":740}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

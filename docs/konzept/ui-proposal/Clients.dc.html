@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Polarion MCP Manager – MCP clients</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#005FB8}a:hover{color:#003E92}
+.nav{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:6px;color:#1B1B1B;text-decoration:none;font-size:14px;position:relative}
+.navon{background:rgba(0,0,0,.06);font-weight:600}
+.bar{position:absolute;left:0;top:12px;width:3px;height:16px;border-radius:2px;background:#005FB8}
+.card{background:#FFFFFF;border:1px solid #E5E5E5;border-radius:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border-radius:4px;border:1px solid #D1D1D1;background:#FBFBFB;color:#1B1B1B;font:400 14px 'Segoe UI Variable','Segoe UI',sans-serif;cursor:pointer;white-space:nowrap}
+.btnp{background:#005FB8;border-color:#005FB8;color:#FFFFFF}
+.pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.g{background:#DFF6DD;color:#0E5C0E}.y{background:#FFF4CE;color:#6B4E00}.n{background:#F0F0F0;color:#4D4D4D}
+.cap{width:46px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;color:#1B1B1B}
+.code{font-family:'Cascadia Mono',Consolas,ui-monospace,monospace;font-size:11.5px;background:#F5F5F5;border:1px solid #E5E5E5;border-radius:4px;padding:8px 10px;white-space:pre-wrap;word-break:break-all;color:#1B1B1B;margin:0}
+</style>
+</helmet>
+<div style="width: 1120px; height: 740px; box-sizing: border-box; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; color: #1B1B1B; background: #F3F3F3; border: 1px solid #CFCFCF; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column">
+  <div style="height: 32px; display: flex; align-items: center; gap: 10px; padding-left: 14px; flex-shrink: 0">
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5" fill="#005FB8"/><path d="M7 7L17 12M7 7v10M7 17L17 12" stroke="#FFFFFF" stroke-width="1.6" stroke-opacity=".7"/><rect x="4.5" y="4.5" width="5" height="5" rx="1" fill="#FFFFFF"/><rect x="4.5" y="14.5" width="5" height="5" rx="1" fill="#FFFFFF" fill-opacity=".8"/><circle cx="17" cy="12" r="3" fill="#FFFFFF"/></svg>
+    <span style="font-size: 12px">Polarion MCP Manager</span>
+    <div style="flex-grow: 1"></div>
+    <button class="cap" type="button" aria-label="Minimize"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor"/></svg></button>
+    <button class="cap" type="button" aria-label="Maximize"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+    <button class="cap" type="button" aria-label="Close to tray"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></button>
+  </div>
+  <div style="flex: 1 1 auto; display: flex; min-height: 0">
+    <nav aria-label="Navigation" style="width: 232px; flex-shrink: 0; padding: 6px 8px 12px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box">
+      <a class="nav" href="Main.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Overview</a>
+      <a class="nav" href="Connections.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>Connections &amp; tokens</a>
+      <a class="nav" href="Projects.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Projects &amp; fields</a>
+      <a class="nav" href="Tools.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg>Tools &amp; permissions</a>
+      <a class="nav navon" href="Clients.dc.html" aria-current="page"><span class="bar"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/></svg>MCP clients</a>
+      <a class="nav" href="Log.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Log</a>
+      <div style="flex-grow: 1"></div>
+      <div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #5C5C5C"><span>User installation · no admin</span><span>v1.0.0 · Updates: up to date</span></div>
+    </nav>
+    <main style="flex: 1 1 auto; min-width: 0; background: #F9F9F9; border-top: 1px solid #E5E5E5; border-left: 1px solid #E5E5E5; border-top-left-radius: 8px; padding: 22px 28px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+      <header style="display: flex; flex-direction: column; gap: 4px">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 600">MCP clients</h1>
+        <span style="font-size: 13px; color: #5C5C5C">Each client starts its own <span style="font-family: 'Cascadia Mono', Consolas, monospace">polarion-mcp.exe --stdio</span>. Client configs hold only the program path – never a token.</span>
+      </header>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <section class="card" aria-label="Claude Code" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 9px">
+          <div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Claude Code</h2><span class="pill g">active · 1 session</span></div>
+          <pre class="code">claude mcp add --scope user polarion -- "%LOCALAPPDATA%\PolarionMcp\current\polarion-mcp.exe" --stdio</pre>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn" type="button">Copy command</button><button class="btn" type="button">Copy setup prompt</button><button class="btn" type="button">Remove</button></div>
+        </section>
+        <section class="card" aria-label="OpenCode" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 9px">
+          <div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 15px; font-weight: 600">OpenCode (WSL)</h2><span class="pill g">set up</span></div>
+          <pre class="code">"mcp": { "polarion": { "type": "local", "command": ["/mnt/c/Users/[user]/AppData/Local/PolarionMcp/current/polarion-mcp.exe", "--stdio"] } }</pre>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn" type="button">Copy</button><button class="btn" type="button">Copy setup prompt</button><button class="btn" type="button">Remove</button></div>
+        </section>
+        <section class="card" aria-label="Claude Desktop" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 9px">
+          <div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Claude Desktop</h2><span class="pill n">not set up</span></div>
+          <span style="font-size: 13px; color: #5C5C5C">Adds the server to <span style="font-family: 'Cascadia Mono', Consolas, monospace; font-size: 12px">claude_desktop_config.json</span> of this user. A backup is kept.</span>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn btnp" type="button">Write to config</button><button class="btn" type="button">Copy JSON</button></div>
+        </section>
+        <section class="card" aria-label="VS Code" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 9px">
+          <div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 15px; font-weight: 600">VS Code / Copilot</h2><span class="pill n">not set up</span></div>
+          <span style="font-size: 13px; color: #5C5C5C">Adds the server to the user <span style="font-family: 'Cascadia Mono', Consolas, monospace; font-size: 12px">mcp.json</span> of VS Code. A backup is kept.</span>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn btnp" type="button">Write to config</button><button class="btn" type="button">Copy JSON</button></div>
+        </section>
+      </div>
+      <section class="card" aria-label="Test question" style="padding: 12px 16px; display: flex; flex-direction: column; gap: 6px">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600">Try it</h2>
+        <span style="font-size: 13px; color: #5C5C5C">Ask your AI client one of these after setup:</span>
+        <ul style="margin: 0; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 3px">
+          <li>“Which requirements in project XPR_FW have no linked test case?”</li>
+          <li>“Show all requirements that depend on XPR_FW-123, two levels deep.”</li>
+          <li>“Which requirements in XPR_FW changed since 1 October, and which requirements depending on them did not?”</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":740}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Polarion MCP Manager – Tools and permissions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#005FB8}a:hover{color:#003E92}
+.nav{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:6px;color:#1B1B1B;text-decoration:none;font-size:14px;position:relative}
+.navon{background:rgba(0,0,0,.06);font-weight:600}
+.bar{position:absolute;left:0;top:12px;width:3px;height:16px;border-radius:2px;background:#005FB8}
+.card{background:#FFFFFF;border:1px solid #E5E5E5;border-radius:8px}
+.th{font-size:12px;font-weight:600;color:#5C5C5C;text-align:left;padding:8px 12px;border-bottom:1px solid #E5E5E5;white-space:nowrap}
+.td{font-size:13px;color:#1B1B1B;padding:4px 12px;border-bottom:1px solid #F0F0F0;vertical-align:middle}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border-radius:4px;border:1px solid #D1D1D1;background:#FBFBFB;color:#1B1B1B;font:400 14px 'Segoe UI Variable','Segoe UI',sans-serif;cursor:pointer;white-space:nowrap}
+.btnp{background:#005FB8;border-color:#005FB8;color:#FFFFFF}
+.pill{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.g{background:#DFF6DD;color:#0E5C0E}.y{background:#FFF4CE;color:#6B4E00}.r{background:#FDE7E9;color:#A4262C}.n{background:#F0F0F0;color:#4D4D4D}
+.cap{width:46px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;color:#1B1B1B}
+.seg{display:inline-flex;border:1px solid #D1D1D1;border-radius:4px;overflow:hidden}
+.sb{height:26px;padding:0 10px;border:none;border-right:1px solid #E5E5E5;background:#FBFBFB;font:400 12.5px 'Segoe UI Variable','Segoe UI',sans-serif;color:#1B1B1B;cursor:pointer}
+.sg{background:#DFF6DD;color:#0E5C0E;font-weight:600}.sy{background:#FFF4CE;color:#6B4E00;font-weight:600}.sr{background:#FDE7E9;color:#A4262C;font-weight:600}
+.inh{opacity:.5}
+.lvl{display:inline-block;min-width:66px;font-size:11px;color:#5C5C5C;text-transform:uppercase;letter-spacing:.04em}
+.mono{font-family:'Cascadia Mono',Consolas,ui-monospace,monospace;font-size:12.5px}
+</style>
+</helmet>
+<div style="width: 1120px; height: 740px; box-sizing: border-box; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; color: #1B1B1B; background: #F3F3F3; border: 1px solid #CFCFCF; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column">
+  <div style="height: 32px; display: flex; align-items: center; gap: 10px; padding-left: 14px; flex-shrink: 0">
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5" fill="#005FB8"/><path d="M7 7L17 12M7 7v10M7 17L17 12" stroke="#FFFFFF" stroke-width="1.6" stroke-opacity=".7"/><rect x="4.5" y="4.5" width="5" height="5" rx="1" fill="#FFFFFF"/><rect x="4.5" y="14.5" width="5" height="5" rx="1" fill="#FFFFFF" fill-opacity=".8"/><circle cx="17" cy="12" r="3" fill="#FFFFFF"/></svg>
+    <span style="font-size: 12px">Polarion MCP Manager</span>
+    <div style="flex-grow: 1"></div>
+    <button class="cap" type="button" aria-label="Minimize"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor"/></svg></button>
+    <button class="cap" type="button" aria-label="Maximize"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+    <button class="cap" type="button" aria-label="Close to tray"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></button>
+  </div>
+  <div style="flex: 1 1 auto; display: flex; min-height: 0">
+    <nav aria-label="Navigation" style="width: 232px; flex-shrink: 0; padding: 6px 8px 12px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box">
+      <a class="nav" href="Main.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Overview</a>
+      <a class="nav" href="Connections.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>Connections &amp; tokens</a>
+      <a class="nav" href="Projects.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Projects &amp; fields</a>
+      <a class="nav navon" href="Tools.dc.html" aria-current="page"><span class="bar"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg>Tools &amp; permissions</a>
+      <a class="nav" href="Clients.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/></svg>MCP clients</a>
+      <a class="nav" href="Log.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Log</a>
+      <div style="flex-grow: 1"></div>
+      <div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #5C5C5C"><span>User installation · no admin</span><span>v1.0.0 · Updates: up to date</span></div>
+    </nav>
+    <main style="flex: 1 1 auto; min-width: 0; background: #F9F9F9; border-top: 1px solid #E5E5E5; border-left: 1px solid #E5E5E5; border-top-left-radius: 8px; padding: 22px 28px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+      <header style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h1 style="margin: 0; font-size: 28px; font-weight: 600">Tools &amp; permissions</h1>
+          <span style="font-size: 13px; color: #5C5C5C">Group → tool → connection → project, as in the AzDO MCP. The deepest level with a mode wins; the most restrictive limit always applies.</span>
+        </div>
+        <button class="btn btnp" type="button">Save</button>
+      </header>
+      <section class="card" aria-label="Permission tree" style="overflow: hidden">
+        <table style="width: 100%; border-collapse: collapse">
+          <thead><tr><th class="th">Level · name</th><th class="th">Mode¹</th><th class="th">Effective right²</th><th class="th">Scope</th></tr></thead>
+          <tbody>
+            <tr style="background: #FAFAFA"><td class="td"><span class="lvl">Group</span><strong>System</strong> <span class="mono" style="color: #5C5C5C">list_projects, ping</span></td><td class="td"><span class="pill g">always allowed</span></td><td class="td"></td><td class="td" style="color: #5C5C5C">not configurable</td></tr>
+            <tr><td class="td"><span class="lvl">Group</span><strong>Read structure</strong></td><td class="td"><div class="seg" role="group" aria-label="Mode Read structure"><button class="sb sg" type="button" aria-pressed="true">Allowed</button><button class="sb" type="button">Ask</button><button class="sb" type="button" style="border-right: none">Blocked</button></div></td><td class="td"><span class="pill g">read</span></td><td class="td" style="color: #5C5C5C">list_documents, list_fields</td></tr>
+            <tr><td class="td"><span class="lvl">Group</span><strong>Read requirements</strong></td><td class="td"><div class="seg" role="group" aria-label="Mode Read requirements"><button class="sb sg" type="button" aria-pressed="true">Allowed</button><button class="sb" type="button">Ask</button><button class="sb" type="button" style="border-right: none">Blocked</button></div></td><td class="td"><span class="pill g">read</span></td><td class="td" style="color: #5C5C5C">3 tools</td></tr>
+            <tr><td class="td" style="padding-left: 30px"><span class="lvl">Tool</span><span class="mono">polarion_list_requirement_ids</span></td><td class="td"><div class="seg inh" role="group" aria-label="Mode list_requirement_ids"><button class="sb sg" type="button" aria-pressed="true">Allowed</button><button class="sb" type="button">Ask</button><button class="sb" type="button" style="border-right: none">Blocked</button></div></td><td class="td"></td><td class="td" style="color: #5C5C5C">as group</td></tr>
+            <tr><td class="td" style="padding-left: 30px"><span class="lvl">Tool</span><span class="mono">polarion_get_requirements</span></td><td class="td"><div class="seg inh" role="group" aria-label="Mode get_requirements"><button class="sb sg" type="button" aria-pressed="true">Allowed</button><button class="sb" type="button">Ask</button><button class="sb" type="button" style="border-right: none">Blocked</button></div></td><td class="td"></td><td class="td" style="color: #5C5C5C">as group</td></tr>
+            <tr><td class="td" style="padding-left: 54px"><span class="lvl">Project</span>XPR_FW</td><td class="td"><div class="seg" role="group" aria-label="Mode project XPR_FW"><button class="sb" type="button">Allowed</button><button class="sb sy" type="button" aria-pressed="true">Ask</button><button class="sb" type="button" style="border-right: none">Blocked</button></div></td><td class="td"><span class="pill g">read</span></td><td class="td" style="color: #6B4E00; font-weight: 600">exception · full texts leave Polarion ↺</td></tr>
+            <tr><td class="td" style="padding-left: 30px"><span class="lvl">Tool</span><span class="mono">polarion_get_links</span></td><td class="td"><div class="seg inh" role="group" aria-label="Mode get_links"><button class="sb sg" type="button" aria-pressed="true">Allowed</button><button class="sb" type="button">Ask</button><button class="sb" type="button" style="border-right: none">Blocked</button></div></td><td class="td"><span class="pill y">test cases: no read</span></td><td class="td" style="color: #5C5C5C">left out, named in notes</td></tr>
+            <tr style="color: #8A8A8A"><td class="td" style="color: #8A8A8A"><span class="lvl">Group</span><strong>Read history</strong> <span class="pill n">postponed</span></td><td class="td"><span class="pill n">Allowed (default)</span></td><td class="td"></td><td class="td" style="color: #8A8A8A">polarion_get_history · when the REST API offers history</td></tr>
+            <tr style="color: #8A8A8A"><td class="td" style="color: #8A8A8A"><span class="lvl">Group</span><strong>Write requirements</strong> <span class="pill n">Phase 2</span></td><td class="td"><span class="pill y">Ask (default)</span></td><td class="td"><span class="pill n">token decides</span></td><td class="td" style="color: #8A8A8A">update_fields · set_links (maybe)</td></tr>
+            <tr style="color: #8A8A8A"><td class="td" style="color: #8A8A8A; padding-left: 30px; border-bottom: none"><span class="lvl">Project</span>write switch</td><td class="td" style="border-bottom: none"><span class="pill n">off for new projects</span></td><td class="td" style="border-bottom: none"></td><td class="td" style="color: #8A8A8A; border-bottom: none">off = all write tools blocked in that project</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <div style="font-size: 11.5px; color: #5C5C5C; line-height: 1.5">
+        ¹ <strong style="color: #0E5C0E">Allowed</strong> = runs at once · <strong style="color: #6B4E00">Ask</strong> = approval window, denied after 2 min without answer or when the Manager is not running · <strong style="color: #A4262C">Blocked</strong> = rejected; blocked everywhere = not offered to the AI. Faded mode = inherited from the level above; ↺ removes an override.<br>
+        ² Effective right of the token, checked at the connection test: <strong style="color: #0E5C0E">read</strong> or <strong style="color: #A4262C">no access</strong>. A mode can only restrict it, never extend it. Linked items without read right are left out and named in the answer.
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":740}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

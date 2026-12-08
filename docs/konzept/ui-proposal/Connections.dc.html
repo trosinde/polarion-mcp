@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Polarion MCP Manager – Connections and tokens</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#005FB8}a:hover{color:#003E92}
+.nav{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:6px;color:#1B1B1B;text-decoration:none;font-size:14px;position:relative}
+.navon{background:rgba(0,0,0,.06);font-weight:600}
+.bar{position:absolute;left:0;top:12px;width:3px;height:16px;border-radius:2px;background:#005FB8}
+.card{background:#FFFFFF;border:1px solid #E5E5E5;border-radius:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border-radius:4px;border:1px solid #D1D1D1;background:#FBFBFB;color:#1B1B1B;font:400 14px 'Segoe UI Variable','Segoe UI',sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btnp{background:#005FB8;border-color:#005FB8;color:#FFFFFF}
+.pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.g{background:#DFF6DD;color:#0E5C0E}.y{background:#FFF4CE;color:#6B4E00}.r{background:#FDE7E9;color:#A4262C}.n{background:#F0F0F0;color:#4D4D4D}
+.cap{width:46px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;color:#1B1B1B}
+.lbl{font-size:12.5px;color:#5C5C5C}
+.inp{height:32px;box-sizing:border-box;border:1px solid #D1D1D1;border-bottom-color:#8A8A8A;border-radius:4px;padding:0 10px;font:400 14px 'Segoe UI Variable','Segoe UI',sans-serif;background:#FFFFFF;color:#1B1B1B;width:100%}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px solid #F0F0F0}
+</style>
+</helmet>
+<div style="width: 1120px; height: 740px; box-sizing: border-box; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; color: #1B1B1B; background: #F3F3F3; border: 1px solid #CFCFCF; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column">
+  <div style="height: 32px; display: flex; align-items: center; gap: 10px; padding-left: 14px; flex-shrink: 0">
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5" fill="#005FB8"/><path d="M7 7L17 12M7 7v10M7 17L17 12" stroke="#FFFFFF" stroke-width="1.6" stroke-opacity=".7"/><rect x="4.5" y="4.5" width="5" height="5" rx="1" fill="#FFFFFF"/><rect x="4.5" y="14.5" width="5" height="5" rx="1" fill="#FFFFFF" fill-opacity=".8"/><circle cx="17" cy="12" r="3" fill="#FFFFFF"/></svg>
+    <span style="font-size: 12px">Polarion MCP Manager</span>
+    <div style="flex-grow: 1"></div>
+    <button class="cap" type="button" aria-label="Minimize"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor"/></svg></button>
+    <button class="cap" type="button" aria-label="Maximize"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+    <button class="cap" type="button" aria-label="Close to tray"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></button>
+  </div>
+  <div style="flex: 1 1 auto; display: flex; min-height: 0">
+    <nav aria-label="Navigation" style="width: 232px; flex-shrink: 0; padding: 6px 8px 12px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box">
+      <a class="nav" href="Main.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Overview</a>
+      <a class="nav navon" href="Connections.dc.html" aria-current="page"><span class="bar"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>Connections &amp; tokens</a>
+      <a class="nav" href="Projects.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Projects &amp; fields</a>
+      <a class="nav" href="Tools.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg>Tools &amp; permissions</a>
+      <a class="nav" href="Clients.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/></svg>MCP clients</a>
+      <a class="nav" href="Log.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Log</a>
+      <div style="flex-grow: 1"></div>
+      <div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #5C5C5C"><span>User installation · no admin</span><span>v1.0.0 · Updates: up to date</span></div>
+    </nav>
+    <main style="flex: 1 1 auto; min-width: 0; background: #F9F9F9; border-top: 1px solid #E5E5E5; border-left: 1px solid #E5E5E5; border-top-left-radius: 8px; padding: 24px 28px; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
+      <header style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h1 style="margin: 0; font-size: 28px; font-weight: 600">Connections &amp; tokens</h1>
+          <span style="font-size: 13px; color: #5C5C5C">Only URL and token are entered. Version, features, projects, types, fields and link types are detected.</span>
+        </div>
+        <button class="btn btnp" type="button">+ Connection</button>
+      </header>
+      <div style="display: flex; gap: 14px; min-height: 0; align-items: flex-start">
+        <section class="card" aria-label="Connection list" style="width: 220px; flex-shrink: 0; padding: 8px; display: flex; flex-direction: column; gap: 4px">
+          <button type="button" style="text-align: left; border: none; border-radius: 6px; background: #EAF2FB; padding: 10px; display: flex; flex-direction: column; gap: 4px; font-family: inherit; cursor: pointer">
+            <span style="font-size: 14px; font-weight: 600; color: #1B1B1B">POLARION</span>
+            <span style="font-size: 12px; color: #5C5C5C">REST v1 · 12 projects</span>
+            <span class="pill g" style="align-self: flex-start">OK</span>
+          </button>
+        </section>
+        <section class="card" aria-label="Connection details" style="flex: 1 1 auto; min-width: 0; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px">
+            <label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Short name</span><input class="inp" value="POLARION"></label>
+            <label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Server URL</span><input class="inp" value="https://polarion.example.local/polarion"></label>
+            <div style="display: flex; flex-direction: column; gap: 5px">
+              <label class="lbl" for="tok">Personal access token (stored encrypted, cannot be shown again)</label>
+              <div style="display: flex; gap: 8px"><input id="tok" class="inp" type="password" value="xxxxxxxxxxxxxxxxxxxx" readonly><button class="btn" type="button">Replace</button></div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+              <label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Token expires</span><input class="inp" value="2027-02-07"></label>
+              <label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Remind me before</span><input class="inp" value="7 days"></label>
+            </div>
+          </div>
+          <div style="display: flex; gap: 14px">
+            <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Connection test</h2><button class="btn" type="button">Test again</button></div>
+              <div class="row"><span>Server</span><span class="pill g">reachable · 0.4 s</span></div>
+              <div class="row"><span>Polarion version</span><span>[read from instance]</span></div>
+              <div class="row"><span>Interface</span><span>REST API v1</span></div>
+              <div class="row"><span>Signed in as</span><span>[user name]</span></div>
+              <div class="row"><span>Page size (max.)</span><span>100 per call</span></div>
+              <div class="row" style="border-bottom: none"><span>Token</span><span class="pill g">expires in 61 days</span></div>
+            </div>
+            <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <h2 style="margin: 0 0 8px; font-size: 15px; font-weight: 600">Features detected¹</h2>
+              <div class="row"><span>Read requirements in bulk</span><span class="pill g">yes</span></div>
+              <div class="row"><span>Filter «changed since»</span><span class="pill g">yes</span></div>
+              <div class="row"><span>Links &amp; link types</span><span class="pill g">yes</span></div>
+              <div class="row"><span>Field list &amp; allowed values</span><span class="pill g">yes</span></div>
+              <div class="row"><span>Change history</span><span class="pill n">not in REST API · postponed</span></div>
+              <div class="row"><span>Projects readable with token</span><span>12 · <a href="Projects.dc.html">show</a></span></div>
+              <div class="row" style="border-bottom: none"><span>Write right</span><span class="pill n">Phase 2</span></div>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; border-top: 1px solid #F0F0F0">
+            <span style="font-size: 11.5px; color: #5C5C5C; line-height: 1.45">¹ Tested with harmless read calls at every start and every test. Tools and parameters the instance cannot serve are hidden from the AI; if this changes, the AI gets the new tool list automatically.</span>
+            <div style="display: flex; gap: 8px"><button class="btn" type="button">Remove</button><button class="btn btnp" type="button">Save</button></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":740}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

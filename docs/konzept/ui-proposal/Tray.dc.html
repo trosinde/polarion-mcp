@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Polarion MCP Manager – Tray menu and approval window</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.mi{display:flex;align-items:center;gap:10px;height:34px;padding:0 12px;border:none;background:transparent;border-radius:4px;font:400 13.5px 'Segoe UI Variable','Segoe UI',sans-serif;color:#1B1B1B;text-align:left;width:100%;cursor:pointer}
+.pill{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.g{background:#DFF6DD;color:#0E5C0E}.n{background:#F0F0F0;color:#4D4D4D}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 16px;border-radius:4px;border:1px solid #D1D1D1;background:#FBFBFB;color:#1B1B1B;font:400 14px 'Segoe UI Variable','Segoe UI',sans-serif;cursor:pointer}
+.kv{display:grid;grid-template-columns:84px minmax(0,1fr);gap:5px 10px;font-size:13px}
+.k{color:#5C5C5C}
+.ch{font-size:12px;padding:4px 6px;border-bottom:1px solid #F0F0F0;text-align:left}
+</style>
+</helmet>
+<div style="width: 880px; height: 600px; box-sizing: border-box; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; color: #1B1B1B; background: #DCE4EE; border-radius: 8px; overflow: hidden; position: relative">
+  <div style="position: absolute; left: 24px; top: 20px; font-size: 13px; color: #3A4A5C">Windows desktop · notification area (bottom right)</div>
+  <section aria-label="Tray menu" style="position: absolute; left: 24px; top: 150px; width: 290px; background: #F9F9F9; border: 1px solid #D6D6D6; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 6px; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px 10px">
+      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5" fill="#005FB8"/><path d="M7 7L17 12M7 7v10M7 17L17 12" stroke="#FFFFFF" stroke-width="1.6" stroke-opacity=".7"/><rect x="4.5" y="4.5" width="5" height="5" rx="1" fill="#FFFFFF"/><rect x="4.5" y="14.5" width="5" height="5" rx="1" fill="#FFFFFF" fill-opacity=".8"/><circle cx="17" cy="12" r="3" fill="#FFFFFF"/></svg>
+      <div style="display: flex; flex-direction: column"><strong style="font-size: 14px">Polarion MCP Manager</strong><span style="font-size: 12px; color: #5C5C5C">1 client active · 1 approval open</span></div>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 4px 12px 8px; font-size: 13px; border-bottom: 1px solid #E5E5E5"><span>POLARION</span><span class="pill g"><span class="dot" style="background: #107C10"></span>OK</span></div>
+    <button class="mi" type="button" style="font-weight: 600">Open manager</button>
+    <button class="mi" type="button">Show open approval (1)</button>
+    <button class="mi" type="button">Stop all server instances</button>
+    <button class="mi" type="button" style="justify-content: space-between">Start with Windows <span style="width: 36px; height: 18px; border-radius: 9px; background: #005FB8; display: inline-flex; align-items: center; justify-content: flex-end; padding: 0 3px; box-sizing: border-box"><span style="width: 12px; height: 12px; border-radius: 50%; background: #FFFFFF"></span></span></button>
+    <div style="border-top: 1px solid #E5E5E5; margin-top: 2px; padding-top: 2px"><button class="mi" type="button">Exit</button></div>
+  </section>
+  <section aria-label="Approval window" style="position: absolute; right: 24px; top: 44px; width: 500px; background: #FFFFFF; border: 1px solid #D6D6D6; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 16px 18px; display: flex; flex-direction: column; gap: 11px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B4E00" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M12 9v4M12 16h.01"/></svg>
+      <strong style="font-size: 15px; line-height: 1.3">Claude Code wants to change 12 requirements in XPR_FW</strong>
+      <span class="pill n" style="margin-left: auto">Phase 2</span>
+    </div>
+    <div class="kv">
+      <span class="k">Tool</span><span style="font-family: 'Cascadia Mono', Consolas, monospace; font-size: 12.5px">polarion_update_fields</span>
+      <span class="k">Connection</span><span>POLARION · write switch on for XPR_FW</span>
+      <span class="k">Why asked</span><span>Write requirements is set to Ask</span>
+    </div>
+    <table style="width: 100%; border-collapse: collapse">
+      <thead><tr><th class="ch" style="color: #5C5C5C">Requirement</th><th class="ch" style="color: #5C5C5C">Field</th><th class="ch" style="color: #5C5C5C">Old → new</th></tr></thead>
+      <tbody>
+        <tr><td class="ch">XPR_FW-1042</td><td class="ch">verificationMethod</td><td class="ch"><span style="color: #A4262C; text-decoration: line-through">review</span> → <span style="color: #0E5C0E; font-weight: 600">test</span></td></tr>
+        <tr><td class="ch">XPR_FW-1043</td><td class="ch">verificationMethod</td><td class="ch"><span style="color: #A4262C; text-decoration: line-through">review</span> → <span style="color: #0E5C0E; font-weight: 600">test</span></td></tr>
+        <tr><td class="ch">XPR_FW-1107</td><td class="ch">craRelevant</td><td class="ch"><span style="color: #A4262C; text-decoration: line-through">no</span> → <span style="color: #0E5C0E; font-weight: 600">yes</span></td></tr>
+        <tr><td class="ch">XPR_FW-1108</td><td class="ch">status</td><td class="ch"><span style="color: #A4262C; text-decoration: line-through">draft</span> → <span style="color: #0E5C0E; font-weight: 600">in review</span></td></tr>
+        <tr><td class="ch" colspan="3" style="color: #5C5C5C; border-bottom: none">+ 8 more · 1 skipped: XPR_FW-1110 changed in Polarion since the AI read it</td></tr>
+      </tbody>
+    </table>
+    <div style="height: 4px; border-radius: 2px; background: #F0F0F0; overflow: hidden"><div style="width: 70%; height: 100%; background: #E3B100"></div></div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+      <span style="font-size: 12px; color: #5C5C5C">Denied automatically in 1:24 · undo in Log</span>
+      <div style="display: flex; gap: 8px"><button class="btn" type="button">Deny</button><button class="btn" type="button" style="background: #005FB8; border-color: #005FB8; color: #FFFFFF">Allow</button></div>
+    </div>
+  </section>
+  <div style="position: absolute; right: 24px; top: 478px; width: 500px; font-size: 12px; color: #3A4A5C; line-height: 1.5">Phase 1 uses the same window for read tools set to Ask, e.g. “Claude Code wants to read 200 requirements in XPR_FW (full texts)”. Field values appear only here, never in the log.</div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 48px; background: #E8ECF1; border-top: 1px solid #C9D1DB; display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 0 18px">
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h3l5-4v14l-5-4H3z" fill="#3A4A5C"/></svg>
+    <span style="position: relative; display: inline-flex; padding: 4px; border-radius: 4px; background: rgba(0,0,0,.08)">
+      <svg width="18" height="18" viewBox="0 0 24 24" role="img" aria-label="Polarion MCP tray icon, approval waiting"><rect x="1" y="1" width="22" height="22" rx="5" fill="#005FB8"/><path d="M7 7L17 12M7 7v10M7 17L17 12" stroke="#FFFFFF" stroke-width="1.8" stroke-opacity=".7"/><rect x="4.5" y="4.5" width="5" height="5" rx="1" fill="#FFFFFF"/><rect x="4.5" y="14.5" width="5" height="5" rx="1" fill="#FFFFFF" fill-opacity=".8"/><circle cx="17" cy="12" r="3" fill="#FFFFFF"/></svg>
+      <span style="position: absolute; right: 1px; top: 1px; width: 8px; height: 8px; border-radius: 50%; background: #E3B100; border: 1.5px solid #E8ECF1"></span>
+    </span>
+    <span style="font-size: 12px; color: #1B1B1B; text-align: right; line-height: 1.2">14:32<br>08.12.2026</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":600}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

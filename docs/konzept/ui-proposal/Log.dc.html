@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Polarion MCP Manager – Log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#005FB8}a:hover{color:#003E92}
+.nav{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:6px;color:#1B1B1B;text-decoration:none;font-size:14px;position:relative}
+.navon{background:rgba(0,0,0,.06);font-weight:600}
+.bar{position:absolute;left:0;top:12px;width:3px;height:16px;border-radius:2px;background:#005FB8}
+.card{background:#FFFFFF;border:1px solid #E5E5E5;border-radius:8px}
+.th{font-size:12px;font-weight:600;color:#5C5C5C;text-align:left;padding:8px 12px;border-bottom:1px solid #E5E5E5;white-space:nowrap}
+.td{font-size:13px;color:#1B1B1B;padding:8px 10px;border-bottom:1px solid #F0F0F0;vertical-align:middle;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border-radius:4px;border:1px solid #D1D1D1;background:#FBFBFB;color:#1B1B1B;font:400 14px 'Segoe UI Variable','Segoe UI',sans-serif;cursor:pointer;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.g{background:#DFF6DD;color:#0E5C0E}.y{background:#FFF4CE;color:#6B4E00}.r{background:#FDE7E9;color:#A4262C}.n{background:#F0F0F0;color:#4D4D4D}
+.cap{width:46px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;color:#1B1B1B}
+.sel{height:30px;border:1px solid #D1D1D1;border-radius:4px;padding:0 8px;font:400 13px 'Segoe UI Variable','Segoe UI',sans-serif;background:#FFFFFF}
+.mono{font-family:'Cascadia Mono',Consolas,ui-monospace,monospace;font-size:12.5px}
+</style>
+</helmet>
+<div style="width: 1120px; height: 740px; box-sizing: border-box; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; color: #1B1B1B; background: #F3F3F3; border: 1px solid #CFCFCF; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column">
+  <div style="height: 32px; display: flex; align-items: center; gap: 10px; padding-left: 14px; flex-shrink: 0">
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5" fill="#005FB8"/><path d="M7 7L17 12M7 7v10M7 17L17 12" stroke="#FFFFFF" stroke-width="1.6" stroke-opacity=".7"/><rect x="4.5" y="4.5" width="5" height="5" rx="1" fill="#FFFFFF"/><rect x="4.5" y="14.5" width="5" height="5" rx="1" fill="#FFFFFF" fill-opacity=".8"/><circle cx="17" cy="12" r="3" fill="#FFFFFF"/></svg>
+    <span style="font-size: 12px">Polarion MCP Manager</span>
+    <div style="flex-grow: 1"></div>
+    <button class="cap" type="button" aria-label="Minimize"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor"/></svg></button>
+    <button class="cap" type="button" aria-label="Maximize"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+    <button class="cap" type="button" aria-label="Close to tray"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></button>
+  </div>
+  <div style="flex: 1 1 auto; display: flex; min-height: 0">
+    <nav aria-label="Navigation" style="width: 232px; flex-shrink: 0; padding: 6px 8px 12px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box">
+      <a class="nav" href="Main.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Overview</a>
+      <a class="nav" href="Connections.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>Connections &amp; tokens</a>
+      <a class="nav" href="Projects.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Projects &amp; fields</a>
+      <a class="nav" href="Tools.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg>Tools &amp; permissions</a>
+      <a class="nav" href="Clients.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/></svg>MCP clients</a>
+      <a class="nav navon" href="Log.dc.html" aria-current="page"><span class="bar"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Log</a>
+      <div style="flex-grow: 1"></div>
+      <div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #5C5C5C"><span>User installation · no admin</span><span>v1.0.0 · Updates: up to date</span></div>
+    </nav>
+    <main style="flex: 1 1 auto; min-width: 0; background: #F9F9F9; border-top: 1px solid #E5E5E5; border-left: 1px solid #E5E5E5; border-top-left-radius: 8px; padding: 22px 28px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+      <header style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h1 style="margin: 0; font-size: 28px; font-weight: 600">Log</h1>
+          <span style="font-size: 13px; color: #5C5C5C">Every tool call, kept 30 days. Requirement and field IDs only – no tokens, no field contents.</span>
+        </div>
+        <div style="display: flex; gap: 8px"><button class="btn" type="button">Export CSV</button><button class="btn" type="button">Open folder</button></div>
+      </header>
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+        <select class="sel" aria-label="Period"><option>Today</option><option>7 days</option><option>30 days</option></select>
+        <select class="sel" aria-label="Client"><option>All clients</option><option>Claude Code</option><option>OpenCode</option></select>
+        <select class="sel" aria-label="Project"><option>All projects</option><option>XPR_FW</option><option>MA_HX</option><option>DEMO</option></select>
+        <select class="sel" aria-label="Result"><option>All results</option><option>Errors</option><option>Denied / blocked</option><option>Waiting</option></select>
+        <span style="font-size: 12.5px; color: #5C5C5C; margin-left: auto">54 calls · 2 418 requirements read · avg. 0.7 s</span>
+      </div>
+      <section class="card" aria-label="Log entries" style="overflow: hidden">
+        <table style="width: 100%; border-collapse: collapse">
+          <thead><tr><th class="th">Time</th><th class="th">Client</th><th class="th">Tool</th><th class="th">Project</th><th class="th">Items</th><th class="th">Duration</th><th class="th">Result</th></tr></thead>
+          <tbody>
+            <tr><td class="td">14:32:08</td><td class="td">Claude Code</td><td class="td"><span class="mono">polarion_get_links</span></td><td class="td">POLARION · XPR_FW</td><td class="td">200</td><td class="td">1.1 s</td><td class="td"><span class="pill y">OK · tests left out</span></td></tr>
+            <tr><td class="td">14:31:50</td><td class="td">Claude Code</td><td class="td"><span class="mono">polarion_get_requirements</span></td><td class="td">POLARION · XPR_FW</td><td class="td">200</td><td class="td">1.4 s</td><td class="td"><span class="pill g">OK</span></td></tr>
+            <tr><td class="td">14:31:12</td><td class="td">Claude Code</td><td class="td"><span class="mono">polarion_list_requirement_ids</span></td><td class="td">POLARION · XPR_FW</td><td class="td">2 004</td><td class="td">0.9 s</td><td class="td"><span class="pill g">OK · 1 page</span></td></tr>
+            <tr><td class="td">14:30:58</td><td class="td">Claude Code</td><td class="td"><span class="mono">polarion_list_fields</span></td><td class="td">POLARION · XPR_FW</td><td class="td">10</td><td class="td">0.3 s</td><td class="td"><span class="pill g">OK</span></td></tr>
+            <tr><td class="td">13:58:03</td><td class="td">OpenCode</td><td class="td"><span class="mono">polarion_list_requirement_ids</span></td><td class="td">POLARION · MA_HX</td><td class="td">37</td><td class="td">0.5 s</td><td class="td"><span class="pill g">OK · since 01.10.</span></td></tr>
+            <tr><td class="td">13:41:20</td><td class="td">OpenCode</td><td class="td"><span class="mono">polarion_get_requirements</span></td><td class="td">POLARION · XPR_FW</td><td class="td">120</td><td class="td">–</td><td class="td"><span class="pill r">denied</span></td></tr>
+            <tr><td class="td">11:02:47</td><td class="td">Claude Code</td><td class="td"><span class="mono">polarion_get_requirements</span></td><td class="td">POLARION · DEMO</td><td class="td">–</td><td class="td">0.1 s</td><td class="td"><span class="pill r">unknown field «asil»</span></td></tr>
+            <tr><td class="td">10:15:30</td><td class="td">Claude Code</td><td class="td"><span class="mono">polarion_get_history</span></td><td class="td">POLARION · XPR_FW</td><td class="td">–</td><td class="td">–</td><td class="td"><span class="pill n">not available</span></td></tr>
+            <tr><td class="td" style="border-bottom: none">09:47:02</td><td class="td" style="border-bottom: none">Claude Code</td><td class="td" style="border-bottom: none"><span class="mono">polarion_list_documents</span></td><td class="td" style="border-bottom: none">POLARION · PC_CONN</td><td class="td" style="border-bottom: none">3</td><td class="td" style="border-bottom: none">0.2 s</td><td class="td" style="border-bottom: none"><span class="pill g">OK</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":740}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

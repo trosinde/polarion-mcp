@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Polarion MCP Manager – Projects and fields</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#005FB8}a:hover{color:#003E92}
+.nav{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:6px;color:#1B1B1B;text-decoration:none;font-size:14px;position:relative}
+.navon{background:rgba(0,0,0,.06);font-weight:600}
+.bar{position:absolute;left:0;top:12px;width:3px;height:16px;border-radius:2px;background:#005FB8}
+.card{background:#FFFFFF;border:1px solid #E5E5E5;border-radius:8px}
+.th{font-size:12px;font-weight:600;color:#5C5C5C;text-align:left;padding:7px 12px;border-bottom:1px solid #E5E5E5;white-space:nowrap}
+.td{font-size:13px;color:#1B1B1B;padding:6px 12px;border-bottom:1px solid #F0F0F0;vertical-align:middle}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border-radius:4px;border:1px solid #D1D1D1;background:#FBFBFB;color:#1B1B1B;font:400 14px 'Segoe UI Variable','Segoe UI',sans-serif;cursor:pointer;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.g{background:#DFF6DD;color:#0E5C0E}.y{background:#FFF4CE;color:#6B4E00}.r{background:#FDE7E9;color:#A4262C}.n{background:#F0F0F0;color:#4D4D4D}.b{background:#EAF2FB;color:#003E92}
+.cap{width:46px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;color:#1B1B1B}
+.mono{font-family:'Cascadia Mono',Consolas,ui-monospace,monospace;font-size:12.5px}
+</style>
+</helmet>
+<div style="width: 1120px; height: 740px; box-sizing: border-box; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; color: #1B1B1B; background: #F3F3F3; border: 1px solid #CFCFCF; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column">
+  <div style="height: 32px; display: flex; align-items: center; gap: 10px; padding-left: 14px; flex-shrink: 0">
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5" fill="#005FB8"/><path d="M7 7L17 12M7 7v10M7 17L17 12" stroke="#FFFFFF" stroke-width="1.6" stroke-opacity=".7"/><rect x="4.5" y="4.5" width="5" height="5" rx="1" fill="#FFFFFF"/><rect x="4.5" y="14.5" width="5" height="5" rx="1" fill="#FFFFFF" fill-opacity=".8"/><circle cx="17" cy="12" r="3" fill="#FFFFFF"/></svg>
+    <span style="font-size: 12px">Polarion MCP Manager</span>
+    <div style="flex-grow: 1"></div>
+    <button class="cap" type="button" aria-label="Minimize"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor"/></svg></button>
+    <button class="cap" type="button" aria-label="Maximize"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+    <button class="cap" type="button" aria-label="Close to tray"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></button>
+  </div>
+  <div style="flex: 1 1 auto; display: flex; min-height: 0">
+    <nav aria-label="Navigation" style="width: 232px; flex-shrink: 0; padding: 6px 8px 12px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box">
+      <a class="nav" href="Main.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Overview</a>
+      <a class="nav" href="Connections.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>Connections &amp; tokens</a>
+      <a class="nav navon" href="Projects.dc.html" aria-current="page"><span class="bar"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Projects &amp; fields</a>
+      <a class="nav" href="Tools.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg>Tools &amp; permissions</a>
+      <a class="nav" href="Clients.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/></svg>MCP clients</a>
+      <a class="nav" href="Log.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Log</a>
+      <div style="flex-grow: 1"></div>
+      <div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #5C5C5C"><span>User installation · no admin</span><span>v1.0.0 · Updates: up to date</span></div>
+    </nav>
+    <main style="flex: 1 1 auto; min-width: 0; background: #F9F9F9; border-top: 1px solid #E5E5E5; border-left: 1px solid #E5E5E5; border-top-left-radius: 8px; padding: 22px 28px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+      <header style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h1 style="margin: 0; font-size: 28px; font-weight: 600">Projects &amp; fields</h1>
+          <span style="font-size: 13px; color: #5C5C5C">What the AI sees through polarion_list_fields – read live from Polarion, nothing configured here.</span>
+        </div>
+        <button class="btn" type="button">Refresh</button>
+      </header>
+      <div style="display: flex; gap: 14px; min-height: 0; flex: 1 1 auto">
+        <section class="card" aria-label="Project list" style="width: 250px; flex-shrink: 0; overflow: hidden; display: flex; flex-direction: column">
+          <div style="padding: 10px 12px; border-bottom: 1px solid #E5E5E5"><input aria-label="Filter projects" placeholder="Filter projects" style="width: 100%; box-sizing: border-box; height: 30px; border: 1px solid #D1D1D1; border-radius: 4px; padding: 0 10px; font: 400 13px 'Segoe UI Variable','Segoe UI',sans-serif"></div>
+          <sc-for list="{{ projects }}" as="p" hint-placeholder-count="6">
+            <button type="button" onClick="{{ p.pick }}" style="{{ p.rowStyle }}">
+              <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13.5px; font-weight: 600; color: #1B1B1B">{{ p.name }}</span><span style="font-size: 12px; color: #5C5C5C">{{ p.meta }}</span></span>
+              <span class="pill n">{{ p.reqs }}</span>
+            </button>
+          </sc-for>
+          <div style="padding: 8px 12px; font-size: 11.5px; color: #5C5C5C">12 projects readable · number = requirements</div>
+        </section>
+        <section class="card" aria-label="Fields" style="flex: 1 1 auto; min-width: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+            <div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 16px; font-weight: 600">{{ sel.name }}</h2><span style="font-size: 12px; color: #5C5C5C">{{ sel.key }} · {{ sel.meta }}</span></div>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px">Work item type <select style="height: 30px; border: 1px solid #D1D1D1; border-radius: 4px; padding: 0 8px; font: 400 13px 'Segoe UI Variable','Segoe UI',sans-serif"><option>Requirement</option><option>System requirement</option><option>Software requirement</option><option>Test case</option></select></label>
+          </div>
+          <table style="width: 100%; border-collapse: collapse">
+            <thead><tr><th class="th">Field ID</th><th class="th">Data type</th><th class="th">Kind</th><th class="th">Allowed values</th><th class="th">Req.</th></tr></thead>
+            <tbody>
+              <sc-for list="{{ sel.fields }}" as="f" hint-placeholder-count="10">
+                <tr><td class="td"><span class="mono">{{ f.id }}</span></td><td class="td">{{ f.type }}</td><td class="td"><span class="{{ f.kindClass }}">{{ f.kind }}</span></td><td class="td" style="color: #5C5C5C; font-size: 12.5px">{{ f.values }}</td><td class="td">{{ f.req }}</td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+          <div style="display: flex; flex-direction: column; gap: 4px; padding-top: 2px">
+            <h3 style="margin: 0; font-size: 14px; font-weight: 600">Link types</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="pill n">parent</span><span class="pill n">relates_to</span><span class="pill n">depends_on</span><span class="pill n">verifies</span><span class="pill n">refines</span><span class="pill n">implements</span></div>
+          </div>
+          <span style="font-size: 11.5px; color: #5C5C5C; line-height: 1.45">The AI picks fields from this list when it reads requirements. A field name that is not here returns an error with this list – Polarion itself would silently ignore it. Field IDs and values are example data.</span>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":740}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { picked: 0 }; }
+  renderVals() {
+    const base = [
+      { id: 'id', name: 'ID', type: 'string', kind: 'standard', values: '–', req: 'yes' },
+      { id: 'title', name: 'Title', type: 'string', kind: 'standard', values: '–', req: 'yes' },
+      { id: 'description', name: 'Description', type: 'rich text', kind: 'standard', values: 'returned as plain text', req: 'no' },
+      { id: 'status', name: 'Status', type: 'enum', kind: 'standard', values: 'draft, in review, approved, obsolete', req: 'yes' },
+      { id: 'priority', name: 'Priority', type: 'enum', kind: 'standard', values: 'high, medium, low', req: 'no' },
+      { id: 'updated', name: 'Updated', type: 'date-time', kind: 'standard', values: 'used for «changed since»', req: '–' }
+    ];
+    const data = [
+      { name: 'XPR Balance Firmware', key: 'XPR_FW', meta: '2 004 requirements · 9 documents', reqs: '2 004', custom: [
+        { id: 'safetyRelevant', name: 'Safety relevant', type: 'boolean', values: 'yes / no', req: 'yes' },
+        { id: 'verificationMethod', name: 'Verification method', type: 'enum', values: 'test, review, analysis', req: 'yes' },
+        { id: 'targetRelease', name: 'Target release', type: 'enum', values: '2.4, 2.5, 3.0', req: 'no' },
+        { id: 'craRelevant', name: 'CRA relevant', type: 'boolean', values: 'yes / no', req: 'no' }
+      ] },
+      { name: 'Moisture Analyzer', key: 'MA_HX', meta: '860 requirements · 5 documents', reqs: '860', custom: [
+        { id: 'verificationMethod', name: 'Verification method', type: 'enum', values: 'test, review', req: 'yes' },
+        { id: 'customerSource', name: 'Customer source', type: 'string', values: '–', req: 'no' }
+      ] },
+      { name: 'Mass Comparator', key: 'MC_SW', meta: '512 requirements · 4 documents', reqs: '512', custom: [
+        { id: 'safetyRelevant', name: 'Safety relevant', type: 'boolean', values: 'yes / no', req: 'yes' },
+        { id: 'metrology', name: 'Legal metrology', type: 'enum', values: 'OIML, NTEP, none', req: 'yes' }
+      ] },
+      { name: 'PC Software Connector', key: 'PC_CONN', meta: '431 requirements · 3 documents', reqs: '431', custom: [
+        { id: 'interface', name: 'Interface', type: 'enum', values: 'USB, LAN, RS232', req: 'no' }
+      ] },
+      { name: 'Platform Services', key: 'PLATFORM', meta: '318 requirements · 2 documents', reqs: '318', custom: [] },
+      { name: 'Demo', key: 'DEMO', meta: '85 requirements · 1 document', reqs: '85', custom: [] }
+    ];
+    const projects = data.map((p, i) => ({
+      name: p.name, meta: p.key, reqs: p.reqs,
+      pick: () => this.setState({ picked: i }),
+      rowStyle: 'display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; border: none; border-bottom: 1px solid #F0F0F0; padding: 8px 12px; cursor: pointer; font-family: inherit; background: ' + (i === this.state.picked ? '#EAF2FB' : '#FFFFFF')
+    }));
+    const p = data[this.state.picked];
+    const fields = base.map((f) => ({ ...f, kindClass: 'pill n' })).concat(p.custom.map((f) => ({ ...f, kind: 'custom', kindClass: 'pill b' })));
+    return { projects, sel: { name: p.name, key: p.key, meta: p.meta, fields } };
+  }
+}
+</script>
+</body>
+</html>
