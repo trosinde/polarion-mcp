@@ -18,15 +18,31 @@ public sealed record ToolDefinition(
     Func<SchemaContext, JsonObject> Schema,
     Func<ToolInvocation, Task<ToolOutput>>? Handler = null,
     bool NeedsProject = true,
-    Feature? RequiredFeature = null)
+    Feature? RequiredFeature = null,
+    Func<ToolArgs, string>? Describe = null)
 {
     public bool IsWrite => Group.IsWrite();
 
     public bool IsImplemented => Handler is not null;
 }
 
-/// <summary>What a schema may list: the project IDs the AI can pass, the connection short names.</summary>
-public sealed record SchemaContext(IReadOnlyList<string> ProjectValues, IReadOnlyList<string> ConnectionNames);
+/// <summary>
+/// What a schema may list: the project IDs the AI can pass, the connection short names, the union of
+/// the requirement types and link roles of the offered projects, and whether any connection offers
+/// "changed since" and "document list" (missing feature → missing parameter).
+/// </summary>
+public sealed record SchemaContext(
+    IReadOnlyList<string> ProjectValues,
+    IReadOnlyList<string> ConnectionNames,
+    IReadOnlyList<string>? RequirementTypes = null,
+    IReadOnlyList<string>? LinkRoles = null,
+    bool ChangedSince = true,
+    bool DocumentList = true)
+{
+    public IReadOnlyList<string> Types => RequirementTypes ?? [];
+
+    public IReadOnlyList<string> Roles => LinkRoles ?? [];
+}
 
 /// <summary>Result of a handler: JSON text and the number of items for the audit record.</summary>
 public sealed record ToolOutput(string Text, int? Items = null);
@@ -49,6 +65,9 @@ public sealed class ToolInvocation
     public PolarionClient? Client { get; init; }
 
     public CancellationToken CancellationToken { get; init; }
+
+    /// <summary>Response budget in characters (settings.json).</summary>
+    public int ResponseBudget { get; init; } = Settings.ServerSettings.DefaultResponseBudget;
 
     public PolarionClient Polarion => Client ?? throw new InvalidOperationException("Tool needs a project.");
 }
@@ -78,6 +97,23 @@ public sealed class ToolArgs(IReadOnlyDictionary<string, JsonElement>? values)
 
     public string RequiredString(string name) =>
         String(name) is { Length: > 0 } s ? s : throw new ToolArgumentException($"Parameter “{name}” is missing.");
+
+    /// <summary>A list of strings: a JSON array, or one string with comma-separated values.</summary>
+    public IReadOnlyList<string> Strings(string name)
+    {
+        if (!_values.TryGetValue(name, out var v) || v.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+        {
+            return [];
+        }
+
+        IEnumerable<string> raw = v.ValueKind switch
+        {
+            JsonValueKind.Array => v.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() ?? "" : e.GetRawText()),
+            JsonValueKind.String => (v.GetString() ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries),
+            _ => throw new ToolArgumentException($"Parameter “{name}” must be a list of strings."),
+        };
+        return raw.Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
+    }
 }
 
 /// <summary>Helpers to build JSON input schemas.</summary>
@@ -112,6 +148,24 @@ public static class SchemaBuilder
         if (values is { Count: > 0 })
         {
             o["enum"] = new JsonArray(values.Select(v => (JsonNode?)JsonValue.Create(v)).ToArray());
+        }
+
+        return o;
+    }
+
+    public static JsonObject StringArray(string description, IEnumerable<string>? allowed = null, int? maxItems = null)
+    {
+        var items = new JsonObject { ["type"] = "string" };
+        var values = allowed?.ToList();
+        if (values is { Count: > 0 })
+        {
+            items["enum"] = new JsonArray(values.Select(v => (JsonNode?)JsonValue.Create(v)).ToArray());
+        }
+
+        var o = new JsonObject { ["type"] = "array", ["description"] = description, ["items"] = items };
+        if (maxItems is not null)
+        {
+            o["maxItems"] = maxItems;
         }
 
         return o;

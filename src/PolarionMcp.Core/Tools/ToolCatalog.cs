@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using PolarionMcp.Core.Connections;
 using PolarionMcp.Core.Detection;
 using PolarionMcp.Core.Infrastructure;
@@ -11,8 +12,8 @@ using static PolarionMcp.Core.Tools.SchemaBuilder;
 namespace PolarionMcp.Core.Tools;
 
 /// <summary>
-/// All phase 1 tools with group, feature and write flag (design D6). Only the System tools have a
-/// handler in this change; the others follow in add-polarion-tools.
+/// All phase 1 tools with group, feature and write flag. <c>polarion_get_history</c> has no handler:
+/// it waits for Siemens to offer history in the REST API (concept, path C) and stays unlisted.
 /// </summary>
 public static class ToolCatalog
 {
@@ -27,21 +28,32 @@ public static class ToolCatalog
             PingAsync, NeedsProject: false),
 
         new("polarion_list_documents", ToolGroup.ReadStructure,
-            "Lists the documents (LiveDocs) of a project with ID and name.", ctx => Object(Project(ctx))),
+            "Lists the documents (LiveDocs) of a project with space, document ID and title. Pass space/ID as `document` to polarion_list_requirement_ids.",
+            ctx => Object(Project(ctx), Cursor()),
+            RequirementTools.ListDocumentsAsync, RequiredFeature: Feature.DocumentList, Describe: _ => "list the documents"),
         new("polarion_list_fields", ToolGroup.ReadStructure,
-            "Lists the fields of a work item type: ID, name, data type, standard or custom, allowed values, required.",
-            ctx => Object(Project(ctx)), RequiredFeature: Feature.FieldList),
+            "Lists the fields of a requirement type: ID, name, data type, standard or custom, allowed values, required (yes/no/?), plus the project's requirement types and link roles. Names its source: fields metadata or a sample of requirements.",
+            ctx => Object(Project(ctx), Type(ctx, "Requirement type; default: the project's first requirement type.")),
+            RequirementTools.ListFieldsAsync, RequiredFeature: Feature.FieldList, Describe: _ => "read the field list"),
         new("polarion_list_requirement_ids", ToolGroup.ReadRequirements,
-            "Returns only requirement IDs plus the total count, page by page.", ctx => Object(Project(ctx))),
+            "Returns only requirement IDs plus the total, page by page: call again with `nextCursor` while `more` is true. Read in stages: IDs first, then polarion_get_requirements for the fields you need. The cursor is not a snapshot: items can move between pages when requirements change.",
+            ListIdsSchema, RequirementTools.ListRequirementIdsAsync, Describe: _ => "list requirement IDs"),
         new("polarion_get_requirements", ToolGroup.ReadRequirements,
-            "Reads the chosen fields of up to 200 requirements per call.", ctx => Object(Project(ctx))),
+            "Reads up to 200 requirements per call with exactly the chosen fields (default: title, type, status, updated; `all` = every field). Rich text comes as plain text. IDs that did not fit come back in `remainingIds`: call again with them.",
+            ctx => Object(Project(ctx), Ids(), ("fields", StringArray("Field IDs to return (see polarion_list_fields), or [\"all\"]. Default: title, type, status, updated."), false)),
+            RequirementTools.GetRequirementsAsync, Describe: a => $"read {Count(a, "requirement")}"),
         new("polarion_get_links", ToolGroup.ReadRequirements,
-            "Returns the linked work items per requirement with link type and direction.",
-            ctx => Object(Project(ctx)), RequiredFeature: Feature.Links),
+            "Returns per requirement the linked work items with link role, direction (out/in), ID, type and title. Links to projects without read access are left out and counted in `notes`.",
+            ctx => Object(Project(ctx), Ids(), Roles(ctx),
+                ("direction", String("out, in or both (default both).", ["out", "in", "both"]), false)),
+            RequirementTools.GetLinksAsync, RequiredFeature: Feature.Links, Describe: a => $"read the links of {Count(a, "requirement")}"),
         new("polarion_get_history", ToolGroup.ReadHistory,
             "Returns the changes of requirements: time, author, field, old and new value.",
             ctx => Object(Project(ctx)), RequiredFeature: Feature.History),
     ];
+
+    /// <summary>Above this many values a schema lists no enum (schema size, design D3).</summary>
+    public const int MaxEnumValues = 100;
 
     public static ToolDefinition? Find(string name) =>
         All.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.Ordinal));
@@ -117,6 +129,53 @@ public static class ToolCatalog
     private static string FeatureValue(DetectionResult d, Feature f) => f == Feature.History && d[f] == FeatureState.No
         ? "not in REST API · postponed"
         : d[f] switch { FeatureState.Yes => "yes", FeatureState.No => "no", _ => "?" };
+
+    private static JsonObject ListIdsSchema(SchemaContext ctx)
+    {
+        var props = new List<(string, JsonObject, bool)>
+        {
+            Project(ctx),
+            Type(ctx, "Only this requirement type; default: all requirement types of the project."),
+            ("status", StringArray("Only these status IDs."), false),
+            ("query", String("Polarion query (Lucene syntax), combined with AND."), false),
+        };
+        if (ctx.ChangedSince)
+        {
+            var since = String("Only requirements updated on or after this date (yyyy-mm-dd).");
+            since["format"] = "date";
+            props.Add(("changedSince", since, false));
+        }
+
+        if (ctx.DocumentList)
+        {
+            props.Add(("document", String("Only requirements of this document: space/document ID from polarion_list_documents."), false));
+        }
+
+        props.Add(Cursor());
+        return Object([.. props]);
+    }
+
+    private static (string, JsonObject, bool) Cursor() =>
+        ("cursor", String("`nextCursor` of the previous answer; omit for the first page. Valid only with the same project and filters."), false);
+
+    private static (string, JsonObject, bool) Ids() =>
+        ("ids", StringArray($"Requirement IDs, at most {RequirementTools.MaxIds}.", maxItems: RequirementTools.MaxIds), true);
+
+    private static (string, JsonObject, bool) Type(SchemaContext ctx, string description) =>
+        ("type", ctx.Types.Count is > 0 and <= MaxEnumValues
+            ? String(description, ctx.Types)
+            : String(description + (ctx.Types.Count > MaxEnumValues ? " The requirement types per project are listed by polarion_list_fields." : "")), false);
+
+    private static (string, JsonObject, bool) Roles(SchemaContext ctx) =>
+        ("roles", ctx.Roles.Count is > 0 and <= MaxEnumValues
+            ? StringArray("Only these link roles.", ctx.Roles)
+            : StringArray("Only these link roles." + (ctx.Roles.Count > MaxEnumValues ? " The link roles per project are listed by polarion_list_fields." : "")), false);
+
+    private static string Count(ToolArgs args, string noun)
+    {
+        var n = WorkItemReader.NormalizeIds(args.Strings("ids")).Count;
+        return $"{n} {noun}{(n == 1 ? "" : "s")}";
+    }
 
     private static string Serialize(object value) => JsonSerializer.Serialize(value, Json.Compact);
 }
