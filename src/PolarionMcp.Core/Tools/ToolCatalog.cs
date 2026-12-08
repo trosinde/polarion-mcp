@@ -11,8 +11,8 @@ using static PolarionMcp.Core.Tools.SchemaBuilder;
 namespace PolarionMcp.Core.Tools;
 
 /// <summary>
-/// All phase 1 tools with group, feature and write flag (design D6). Only the System tools have a
-/// handler in this change; the others follow in add-polarion-tools.
+/// All phase 1 tools with group, feature and write flag. polarion_get_history has no handler: it
+/// waits until the Polarion REST API offers a history (concept, path C).
 /// </summary>
 public static class ToolCatalog
 {
@@ -27,17 +27,32 @@ public static class ToolCatalog
             PingAsync, NeedsProject: false),
 
         new("polarion_list_documents", ToolGroup.ReadStructure,
-            "Lists the documents (LiveDocs) of a project with ID and name.", ctx => Object(Project(ctx))),
+            "Lists the documents (LiveDocs) of a project with space, document ID and title.",
+            ctx => Object(Project(ctx), Cursor()),
+            RequirementTools.ListDocumentsAsync, RequiredFeature: Feature.DocumentList, Describe: _ => "list the documents"),
         new("polarion_list_fields", ToolGroup.ReadStructure,
-            "Lists the fields of a work item type: ID, name, data type, standard or custom, allowed values, required.",
-            ctx => Object(Project(ctx)), RequiredFeature: Feature.FieldList),
+            "Lists the fields of a requirement type: ID, name, data type, standard or custom, allowed values, required. " +
+            "Also returns the project's requirement types and link roles. Call it once per project before choosing fields.",
+            ctx => Object(Project(ctx), Type(ctx, "Requirement type; default: the project's first requirement type.")),
+            RequirementTools.ListFieldsAsync, RequiredFeature: Feature.FieldList, Describe: _ => "read the field list"),
         new("polarion_list_requirement_ids", ToolGroup.ReadRequirements,
-            "Returns only requirement IDs plus the total count, page by page.", ctx => Object(Project(ctx))),
+            "Returns only requirement IDs plus the total, page by page (first step of reading in stages). " +
+            "Pass nextCursor to get the next page; the pages are no snapshot, items may move when requirements change.",
+            ListIdsSchema,
+            RequirementTools.ListRequirementIdsAsync, Describe: _ => "list requirement IDs"),
         new("polarion_get_requirements", ToolGroup.ReadRequirements,
-            "Reads the chosen fields of up to 200 requirements per call.", ctx => Object(Project(ctx))),
+            "Reads up to 200 requirements per call with exactly the chosen fields (field IDs from polarion_list_fields). " +
+            "Default fields: title, type, status, updated; [\"all\"] returns every field incl. description. Rich text comes as plain text. " +
+            "IDs that did not fit the response budget come back in remainingIds.",
+            ctx => Object(Project(ctx), Ids(), ("fields", StringArray("Field IDs to return, or [\"all\"]."), false)),
+            RequirementTools.GetRequirementsAsync, Describe: a => Count(a) is > 0 and var n ? $"read {n} requirements" : "read requirements"),
         new("polarion_get_links", ToolGroup.ReadRequirements,
-            "Returns the linked work items per requirement with link type and direction.",
-            ctx => Object(Project(ctx)), RequiredFeature: Feature.Links),
+            "Returns per requirement the linked work items with link role, direction (out/in), ID, type and title. " +
+            "Links to projects without read access are left out and named in notes.",
+            ctx => Object(Project(ctx), Ids(),
+                ("roles", StringArray(ctx.LinkRoles is null ? "Only these link roles (see polarion_list_fields)." : "Only these link roles.", ctx.LinkRoles), false),
+                ("direction", String("out, in or both (default).", ["out", "in", "both"]), false)),
+            RequirementTools.GetLinksAsync, RequiredFeature: Feature.Links, Describe: a => Count(a) is > 0 and var n ? $"read the links of {n} requirements" : "read links"),
         new("polarion_get_history", ToolGroup.ReadHistory,
             "Returns the changes of requirements: time, author, field, old and new value.",
             ctx => Object(Project(ctx)), RequiredFeature: Feature.History),
@@ -119,4 +134,48 @@ public static class ToolCatalog
         : d[f] switch { FeatureState.Yes => "yes", FeatureState.No => "no", _ => "?" };
 
     private static string Serialize(object value) => JsonSerializer.Serialize(value, Json.Compact);
+
+    private static (string, System.Text.Json.Nodes.JsonObject, bool) Cursor() =>
+        ("cursor", String("nextCursor of the previous answer; omit for the first page."), false);
+
+    private static (string, System.Text.Json.Nodes.JsonObject, bool) Ids() =>
+        ("ids", StringArray("Requirement IDs, at most 200 (from polarion_list_requirement_ids).", maxItems: RequirementTools.MaxIds), true);
+
+    private static (string, System.Text.Json.Nodes.JsonObject, bool) Type(SchemaContext ctx, string description) =>
+        ("type", String(ctx.RequirementTypes is null ? description + " See polarion_list_fields for the types." : description, ctx.RequirementTypes), false);
+
+    private static System.Text.Json.Nodes.JsonObject ListIdsSchema(SchemaContext ctx)
+    {
+        var props = new List<(string, System.Text.Json.Nodes.JsonObject, bool)>
+        {
+            Project(ctx),
+            Type(ctx, "Only this requirement type; default: all requirement types of the project."),
+            ("status", StringArray("Only these status IDs."), false),
+            ("query", String("Further Polarion query (same syntax as in Polarion), combined with AND."), false),
+        };
+        if (ctx.Offers(Feature.DocumentList))
+        {
+            props.Add(("document", String("Only requirements in this document: \"space/documentId\" or \"documentId\" (default space)."), false));
+        }
+
+        if (ctx.Offers(Feature.ChangedSince))
+        {
+            props.Add(("changedSince", String("Only requirements updated on or after this date (YYYY-MM-DD)."), false));
+        }
+
+        props.Add(Cursor());
+        return Object([.. props]);
+    }
+
+    private static int Count(ToolArgs a)
+    {
+        try
+        {
+            return a.StringList("ids")?.Count ?? 0;
+        }
+        catch (ToolArgumentException)
+        {
+            return 0;
+        }
+    }
 }

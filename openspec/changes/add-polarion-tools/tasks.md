@@ -2,8 +2,8 @@
 
 ## 1. Settings and test fake
 
-- [ ] 1.1 `settings.json` with `responseBudgetChars` (`SettingsStore`, mtime cache, range check, stderr warning). Verify: `ServerSettingsTests` (no file → 60 000, 500 → default and warning text, change applies on the next call).
-- [ ] 1.2 Extend `FakePolarion`:
+- [x] 1.1 `settings.json` with `responseBudgetChars` (`SettingsStore`, mtime cache, range check, stderr warning). Verify: `ServerSettingsTests` (no file → 60 000, 500 → default and warning text, change applies on the next call).
+- [x] 1.2 Extend `FakePolarion`:
   - work item types with `type` options and link roles;
   - spaces, documents and document parts;
   - fields metadata on and off;
@@ -16,10 +16,10 @@
 
 ## 2. Requirement types
 
-- [ ] 2.1 Project fields `workItemTypes`, `linkRoles`, `requirementTypes`, `requirementTypesSource`, `typesDetectedAt`; old files load unchanged. Verify: `ConnectionStoreTests` (Change 1 file without the fields loads and saves).
-- [ ] 2.2 Word-based automatic mapping (design D1). Verify: `RequirementMappingTests` (`sysReq`, `softwareRequirement`, "System Requirement" match; `changeRequest`, `testcase` do not; manual mapping kept).
-- [ ] 2.3 Background type and role pass (design D2): stale after 24 h, 4 parallel, saves every 20 projects; full pass in `connection add/test/set-token`. Verify: `TypeDetectionTests` (300 projects: the base detection finishes first and the types follow; roles 404 → no roles; only GET).
-- [ ] 2.4 `polarion-mcp project types <CONN/PROJECT> [--set …|--auto]`. Verify: `ProjectTypesCommandTests` (show, set, unknown type text, auto).
+- [x] 2.1 Project fields `workItemTypes`, `linkRoles`, `requirementTypes`, `requirementTypesSource`, `typesDetectedAt`; old files load unchanged. Verify: `ConnectionStoreTests` (Change 1 file without the fields loads and saves).
+- [x] 2.2 Word-based automatic mapping (design D1). Verify: `RequirementMappingTests` (`sysReq`, `softwareRequirement`, "System Requirement" match; `changeRequest`, `testcase` do not; manual mapping kept).
+- [x] 2.3 Background type and role pass (design D2): stale after 24 h, 4 parallel, saves every 20 projects; full pass in `connection add/test/set-token`. Verify: `TypeDetectionTests` (300 projects: the base detection finishes first and the types follow; roles 404 → no roles; only GET).
+- [x] 2.4 `polarion-mcp project types <CONN/PROJECT> [--set …|--auto]`. Verify: `ProjectTypesCommandTests` (show, set, unknown type text, auto).
 
 ## 3. Detection and probe
 
@@ -28,20 +28,20 @@
 
 ## 4. Shared tool parts
 
-- [ ] 4.1 `ResponseBuilder`: summary, total, more, no empty fields, budget, `nextCursor`, `remainingIds`, truncation note. Verify: `ResponseBuilderTests` (both budget scenarios).
-- [ ] 4.2 Cursor: encode, decode, hash check. Verify: `CursorTests` (round trip, mismatch text, garbage cursor).
-- [ ] 4.3 HTML to text (design D9). Verify: `HtmlTextTests` (paragraphs, lists, tables, entities, image, work item link).
-- [ ] 4.4 Schemas: `type` and `roles` enums from the union, no enum above 100 values; `document` and `changedSince` only with their feature; per-project value check. Verify: `ToolSchemaTests` (scenario "Two projects", >100 values, feature missing → parameter missing).
-- [ ] 4.5 `Describe(args)` for approval titles (design D10). Verify: `ToolPipelineTests` ("Claude Code wants to read 200 requirements in XPR_FW").
+- [x] 4.1 `ResponseBuilder`: summary, total, more, no empty fields, budget, `nextCursor`, `remainingIds`, truncation note. Verify: `ResponseBuilderTests` (both budget scenarios).
+- [x] 4.2 Cursor: encode, decode, hash check. Verify: `CursorTests` (round trip, mismatch text, garbage cursor).
+- [x] 4.3 HTML to text (design D9). Verify: `HtmlTextTests` (paragraphs, lists, tables, entities, image, work item link).
+- [x] 4.4 Schemas: `type` and `roles` enums from the union, no enum above 100 values; `document` and `changedSince` only with their feature; per-project value check. Verify: `ToolSchemaTests` (scenario "Two projects", >100 values, feature missing → parameter missing).
+- [x] 4.5 `Describe(args)` for approval titles (design D10). Verify: `ToolPipelineTests` ("Claude Code wants to read 200 requirements in XPR_FW").
 
 ## 5. Tools
 
-- [ ] 5.1 `polarion_list_documents`. Verify: `ListDocumentsTests`.
-- [ ] 5.2 `polarion_list_fields` with metadata and sample sources, types and roles. Verify: `ListFieldsTests` (both sources, required "?", source text).
-- [ ] 5.3 `polarion_list_requirement_ids` with filters, `changedSince`, document filter and cursor. Verify: `ListRequirementIdsTests` (2500 IDs paged, changed since, cursor mismatch, document filter, no mapping → setup text).
-- [ ] 5.4 `polarion_get_requirements` with field selection and validation, defaults, `all`, HTML as text, notes, the 200 limit, and the one-by-one fallback. Verify: `GetRequirementsTests` (one test per scenario of "Reading requirements" and "Requirements only").
-- [ ] 5.5 `polarion_get_links`: outgoing and incoming, roles, direction, target details, left-out targets, incoming not supported. Verify: `GetLinksTests` (one test per scenario of "Links").
-- [ ] 5.6 Read-only guard over all read tools. Verify: `ReadOnlyGuardTests` (every request of every tool is GET).
+- [x] 5.1 `polarion_list_documents`. Verify: `ListDocumentsTests`.
+- [x] 5.2 `polarion_list_fields` with metadata and sample sources, types and roles. Verify: `ListFieldsTests` (both sources, required "?", source text).
+- [x] 5.3 `polarion_list_requirement_ids` with filters, `changedSince`, document filter and cursor. Verify: `ListRequirementIdsTests` (2500 IDs paged, changed since, cursor mismatch, document filter, no mapping → setup text).
+- [x] 5.4 `polarion_get_requirements` with field selection and validation, defaults, `all`, HTML as text, notes, the 200 limit, and the one-by-one fallback. Verify: `GetRequirementsTests` (one test per scenario of "Reading requirements" and "Requirements only").
+- [x] 5.5 `polarion_get_links`: outgoing and incoming, roles, direction, target details, left-out targets, incoming not supported. Verify: `GetLinksTests` (one test per scenario of "Links").
+- [x] 5.6 Read-only guard over all read tools. Verify: `ReadOnlyGuardTests` (every request of every tool is GET).
 
 ## 6. Server
 

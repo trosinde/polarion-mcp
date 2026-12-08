@@ -81,6 +81,7 @@ internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFa
         }
 
         store.Add(candidate.ShortName, candidate.Url, token, expires, c => CapabilityDetector.Apply(c, outcome));
+        await DetectTypesAsync(candidate.ShortName, ct);
         Report(store.Find(candidate.ShortName)!);
         output.WriteLine($"Saved {candidate.ShortName}.");
         return 0;
@@ -105,6 +106,7 @@ internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFa
 
         store.SetToken(connection.ShortName, token, expires);
         store.Update(doc => CapabilityDetector.Apply(ConnectionStore.Require(doc, connection.ShortName), outcome));
+        await DetectTypesAsync(connection.ShortName, ct);
         Report(store.Find(connection.ShortName)!);
         output.WriteLine($"Token of {connection.ShortName} replaced.");
         return 0;
@@ -151,8 +153,20 @@ internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFa
 
         var outcome = await new CapabilityDetector(_time).DetectAsync(clients.Create(connection, token), ct);
         store.Update(doc => CapabilityDetector.Apply(ConnectionStore.Require(doc, connection.ShortName), outcome));
+        await DetectTypesAsync(connection.ShortName, ct);
         Report(store.Find(connection.ShortName)!);
         return outcome.Result.Error is null ? 0 : 1;
+    }
+
+    /// <summary>Full type and link role pass in the foreground (spec requirement-types, design D2).</summary>
+    private async Task DetectTypesAsync(string shortName, CancellationToken ct)
+    {
+        var offered = store.Find(shortName)?.Projects.Count(p => p.IsOffered) ?? 0;
+        if (offered > 0)
+        {
+            output.WriteLine($"Reading work item types of {offered} project{(offered == 1 ? "" : "s")} …");
+            await new TypeDetector(store, clients, _time).RefreshAsync(shortName, full: true, ct);
+        }
     }
 
     private void Report(Connection c)
@@ -173,6 +187,13 @@ internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFa
         }
 
         output.WriteLine($"Projects readable {c.Projects.Count(p => p.Read == Right.Yes)}");
+        var offered = c.Projects.Where(p => p.IsOffered).ToList();
+        var mapped = offered.Count(p => p.RequirementTypes is { Count: > 0 });
+        output.WriteLine($"Requirement types set for {mapped} of {offered.Count} projects");
+        if (mapped < offered.Count)
+        {
+            output.WriteLine($"  Without: {string.Join(", ", offered.Where(p => p.RequirementTypes is not { Count: > 0 }).Select(p => p.Id).Take(10))}{(offered.Count - mapped > 10 ? ", …" : "")} – set them with: polarion-mcp project types {c.ShortName}/<project> --set <types>");
+        }
     }
 
     private string? ReadTokenOrFail()

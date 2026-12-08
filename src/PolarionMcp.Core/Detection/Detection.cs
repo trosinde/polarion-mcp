@@ -15,6 +15,8 @@ public enum Feature
     Links,
     FieldList,
     History,
+    DocumentList,
+    FieldsMetadata,
 }
 
 /// <summary>"yes", "no", or "?" when it could not be tested (e.g. empty project); "?" does not hide anything.</summary>
@@ -35,6 +37,8 @@ public static class FeatureText
         Feature.Links => "links & link types",
         Feature.FieldList => "field list & allowed values",
         Feature.History => "change history",
+        Feature.DocumentList => "document list",
+        Feature.FieldsMetadata => "fields metadata",
         _ => f.ToString(),
     };
 }
@@ -60,6 +64,9 @@ public sealed class DetectionResult
     public string? Error { get; set; }
 
     public double DurationSeconds { get; set; }
+
+    /// <summary>Where getFieldsMetadata answered: "global" (/actions/…) or "project" (/projects/{p}/workitems/actions/…).</summary>
+    public string? FieldsMetadataScope { get; set; }
 
     [JsonIgnore]
     public bool RestAvailable => Interface is not null;
@@ -214,6 +221,28 @@ public sealed class CapabilityDetector(TimeProvider? time = null)
 
         // Concept, path C: history waits for Siemens to offer it in the REST API.
         result.Features[Feature.History] = FeatureState.No;
+
+        if (projects.Count > 0)
+        {
+            var first = Uri.EscapeDataString(projects[0].Id);
+            result.Features[Feature.DocumentList] = await OkAsync(client, $"/projects/{first}/spaces?page%5Bsize%5D=1", ct).ConfigureAwait(false);
+
+            // Polarion 2512 and later; the global and the project-scoped path are tried (design D6).
+            result.Features[Feature.FieldsMetadata] = FeatureState.No;
+            foreach (var (scope, path) in new[]
+            {
+                ("global", "/actions/getFieldsMetadata?resourceType=workitems&page%5Bsize%5D=1"),
+                ("project", $"/projects/{first}/workitems/actions/getFieldsMetadata?page%5Bsize%5D=1"),
+            })
+            {
+                if (await OkAsync(client, path, ct).ConfigureAwait(false) == FeatureState.Yes)
+                {
+                    result.Features[Feature.FieldsMetadata] = FeatureState.Yes;
+                    result.FieldsMetadataScope = scope;
+                    break;
+                }
+            }
+        }
 
         // Feature checks need one project with work items; try a few projects at most.
         foreach (var (projectId, _) in projects.Take(5))

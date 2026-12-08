@@ -25,10 +25,13 @@ public sealed class ToolExecutor
     private readonly IManagerChannel _manager;
     private readonly TimeProvider _time;
     private readonly IReadOnlyList<ToolDefinition> _catalog;
+    private readonly PolarionMcp.Core.Settings.SettingsStore? _settings;
 
     public ToolExecutor(ConnectionStore store, IPolarionClientFactory clients, AuditLog audit, PermissionStore permissions,
-        IManagerChannel manager, TimeProvider? time = null, IReadOnlyList<ToolDefinition>? catalog = null)
+        IManagerChannel manager, TimeProvider? time = null, IReadOnlyList<ToolDefinition>? catalog = null,
+        PolarionMcp.Core.Settings.SettingsStore? settings = null)
     {
+        _settings = settings;
         _store = store;
         _clients = clients;
         _audit = audit;
@@ -126,7 +129,10 @@ public sealed class ToolExecutor
         sb.AppendLine("Projects (project ID = name (connection)):");
         foreach (var (c, p) in projects.OrderBy(x => x.p.Id, StringComparer.OrdinalIgnoreCase))
         {
-            sb.AppendLine($"- {p.Id} = {p.Name} ({c.ShortName})");
+            var types = p.RequirementTypes is { Count: > 0 } rt
+                ? "requirement types: " + string.Join(", ", rt.Order(StringComparer.Ordinal))
+                : "no requirement types set";
+            sb.AppendLine($"- {p.Id} = {p.Name} ({c.ShortName}) – {types}");
         }
 
         var example = projects[0].p.Id;
@@ -135,6 +141,8 @@ public sealed class ToolExecutor
         {
             sb.AppendLine("A project ID that exists in several connections is written as CONNECTION/PROJECT.");
         }
+
+        sb.AppendLine("Read in stages: first the IDs (polarion_list_requirement_ids), then only the fields you need (polarion_get_requirements with fields), then the links (polarion_get_links). Use polarion_list_fields to see the fields and types of a project. Answers are cut at a size budget: follow nextCursor or call again with remainingIds.");
 
         return sb.ToString().TrimEnd();
     }
@@ -209,7 +217,7 @@ public sealed class ToolExecutor
 
         if (effective.Mode == PermissionMode.Ask)
         {
-            var (denied, requestId) = await AskAsync(tool, project, client, record, ct).ConfigureAwait(false);
+            var (denied, requestId) = await AskAsync(tool, args, project, client, record, ct).ConfigureAwait(false);
             record = record with { RequestId = requestId };
             if (denied is not null)
             {
@@ -231,6 +239,7 @@ public sealed class ToolExecutor
                 Store = _store,
                 Clients = _clients,
                 Time = _time,
+                Settings = _settings?.Get() ?? new PolarionMcp.Core.Settings.ServerSettings(),
                 Project = project,
                 Client = polarion,
                 CancellationToken = ct,
@@ -364,7 +373,7 @@ public sealed class ToolExecutor
 
     // ---------------------------------------------------------------- helpers
 
-    private async Task<(string? Denied, string RequestId)> AskAsync(ToolDefinition tool, ProjectContext? project, string client, AuditRecord record, CancellationToken ct)
+    private async Task<(string? Denied, string RequestId)> AskAsync(ToolDefinition tool, ToolArgs args, ProjectContext? project, string client, AuditRecord record, CancellationToken ct)
     {
         var now = _time.GetUtcNow();
         var request = new ApprovalRequest
@@ -373,7 +382,7 @@ public sealed class ToolExecutor
             Tool = tool.Name,
             Connection = project?.Connection.ShortName,
             Project = project?.Project.Id,
-            Title = $"{client} wants to {(tool.IsWrite ? "change data" : "read data")} in {project?.Project.Id ?? "Polarion"}",
+            Title = $"{client} wants to {tool.Describe?.Invoke(args) ?? (tool.IsWrite ? "change data" : "read data")} in {project?.Project.Id ?? "Polarion"}",
             Summary = $"{tool.Name}{(project is null ? "" : " in " + project.Project.Id)}",
             CreatedAt = now,
             ExpiresAt = now + _manager.ApprovalTimeout,
@@ -444,8 +453,21 @@ public sealed class ToolExecutor
         }
     }
 
-    private static SchemaContext SchemaContextFor(IReadOnlyList<Connection> connections) =>
-        new(ProjectValues(connections), connections.Select(c => c.ShortName).ToList());
+    internal static SchemaContext SchemaContextFor(IReadOnlyList<Connection> connections)
+    {
+        var offered = connections.SelectMany(c => c.Projects.Where(p => p.IsOffered)).ToList();
+        var types = offered.SelectMany(p => p.RequirementTypes ?? []).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        var roles = offered.SelectMany(p => (p.LinkRoles ?? []).Select(r => r.Id)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        var features = Enum.GetValues<Feature>()
+            .Where(f => connections.Any(c => c.Detection is null || (c.Detection.RestAvailable && c.Detection.Offers(f))))
+            .ToHashSet();
+        return new SchemaContext(
+            ProjectValues(connections),
+            connections.Select(c => c.ShortName).ToList(),
+            types.Count is > 0 and <= SchemaContext.MaxEnumValues ? types : null,
+            roles.Count is > 0 and <= SchemaContext.MaxEnumValues ? roles : null,
+            features);
+    }
 }
 
 /// <summary>A tool as listed, with the description that names its restrictions.</summary>

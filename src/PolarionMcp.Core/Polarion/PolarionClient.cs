@@ -121,9 +121,10 @@ public sealed class PolarionClient
     {
         var items = new List<JsonElement>();
         int? total = null;
+        // One page size for all pages: page[number] counts in units of page[size].
+        var size = Math.Max(1, Math.Min(PageSizeLimit, max));
         for (var page = 1; items.Count < max; page++)
         {
-            var size = Math.Min(PageSizeLimit, max - items.Count);
             var p = await GetPageAsync(path, page, size, ct, extraQuery).ConfigureAwait(false);
             total ??= p.TotalCount;
             items.AddRange(p.Items);
@@ -131,6 +132,11 @@ public sealed class PolarionClient
             {
                 break;
             }
+        }
+
+        if (items.Count > max)
+        {
+            items.RemoveRange(max, items.Count - max);
         }
 
         return new PolarionPage(items, total ?? items.Count);

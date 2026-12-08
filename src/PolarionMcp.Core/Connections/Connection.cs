@@ -60,9 +60,33 @@ public sealed class ProjectSettings
 
     public Right Write { get; set; } = Right.Unknown;
 
+    /// <summary>Work item types of the project (detected, design add-polarion-tools D1).</summary>
+    public List<NamedValue>? WorkItemTypes { get; set; }
+
+    /// <summary>Link roles of the project (detected; empty when the instance does not report them).</summary>
+    public List<NamedValue>? LinkRoles { get; set; }
+
+    /// <summary>Type IDs that count as requirements in this project.</summary>
+    public List<string>? RequirementTypes { get; set; }
+
+    /// <summary>auto: the detection recomputes the mapping; manual: set by the user, never overwritten.</summary>
+    public MappingSource RequirementTypesSource { get; set; } = MappingSource.Auto;
+
+    public DateTimeOffset? TypesDetectedAt { get; set; }
+
     /// <summary>Readable, visible and therefore offered to the tools.</summary>
     [JsonIgnore]
     public bool IsOffered => Visible && Read == Right.Yes;
+}
+
+/// <summary>An ID with its display name (work item type, link role, allowed value).</summary>
+public sealed record NamedValue(string Id, string Name);
+
+[JsonConverter(typeof(JsonStringEnumConverter<MappingSource>))]
+public enum MappingSource
+{
+    Auto,
+    Manual,
 }
 
 /// <summary>Effective right of the token: "yes", "no", "?" (not testable).</summary>

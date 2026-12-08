@@ -18,15 +18,30 @@ public sealed record ToolDefinition(
     Func<SchemaContext, JsonObject> Schema,
     Func<ToolInvocation, Task<ToolOutput>>? Handler = null,
     bool NeedsProject = true,
-    Feature? RequiredFeature = null)
+    Feature? RequiredFeature = null,
+    Func<ToolArgs, string>? Describe = null)
 {
     public bool IsWrite => Group.IsWrite();
 
     public bool IsImplemented => Handler is not null;
 }
 
-/// <summary>What a schema may list: the project IDs the AI can pass, the connection short names.</summary>
-public sealed record SchemaContext(IReadOnlyList<string> ProjectValues, IReadOnlyList<string> ConnectionNames);
+/// <summary>
+/// What a schema may list: project IDs, connection names, the union of requirement types and link
+/// roles of the offered projects (null above <see cref="MaxEnumValues"/>: no enum), offered features.
+/// </summary>
+public sealed record SchemaContext(
+    IReadOnlyList<string> ProjectValues,
+    IReadOnlyList<string> ConnectionNames,
+    IReadOnlyList<string>? RequirementTypes = null,
+    IReadOnlyList<string>? LinkRoles = null,
+    IReadOnlySet<Feature>? Features = null)
+{
+    public const int MaxEnumValues = 100;
+
+    /// <summary>A parameter that needs the feature exists if at least one connection offers it.</summary>
+    public bool Offers(Feature feature) => Features is null || Features.Contains(feature);
+}
 
 /// <summary>Result of a handler: JSON text and the number of items for the audit record.</summary>
 public sealed record ToolOutput(string Text, int? Items = null);
@@ -41,6 +56,9 @@ public sealed class ToolInvocation
     public required IPolarionClientFactory Clients { get; init; }
 
     public required TimeProvider Time { get; init; }
+
+    /// <summary>settings.json as of this call.</summary>
+    public PolarionMcp.Core.Settings.ServerSettings Settings { get; init; } = new();
 
     /// <summary>Resolved project; null for tools without project.</summary>
     public ProjectContext? Project { get; init; }
@@ -78,6 +96,23 @@ public sealed class ToolArgs(IReadOnlyDictionary<string, JsonElement>? values)
 
     public string RequiredString(string name) =>
         String(name) is { Length: > 0 } s ? s : throw new ToolArgumentException($"Parameter “{name}” is missing.");
+
+    /// <summary>A string array; a single string (also comma-separated) is accepted as well.</summary>
+    public IReadOnlyList<string>? StringList(string name)
+    {
+        if (!_values.TryGetValue(name, out var v) || v.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+        {
+            return null;
+        }
+
+        var raw = v.ValueKind switch
+        {
+            JsonValueKind.Array => v.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.String ? e.GetString() ?? "" : e.GetRawText()),
+            JsonValueKind.String => (v.GetString() ?? "").Split(',', ';'),
+            _ => throw new ToolArgumentException($"Parameter “{name}” must be a list of strings."),
+        };
+        return raw.Select(x => x.Trim()).Where(x => x.Length > 0).Distinct(StringComparer.Ordinal).ToList();
+    }
 }
 
 /// <summary>Helpers to build JSON input schemas.</summary>
@@ -112,6 +147,24 @@ public static class SchemaBuilder
         if (values is { Count: > 0 })
         {
             o["enum"] = new JsonArray(values.Select(v => (JsonNode?)JsonValue.Create(v)).ToArray());
+        }
+
+        return o;
+    }
+
+    public static JsonObject StringArray(string description, IEnumerable<string>? allowed = null, int? maxItems = null)
+    {
+        var o = new JsonObject { ["type"] = "array", ["description"] = description, ["items"] = String("") };
+        o["items"]!.AsObject().Remove("description");
+        var values = allowed?.ToList();
+        if (values is { Count: > 0 })
+        {
+            o["items"]!["enum"] = new JsonArray(values.Select(v => (JsonNode?)JsonValue.Create(v)).ToArray());
+        }
+
+        if (maxItems is { } max)
+        {
+            o["maxItems"] = max;
         }
 
         return o;

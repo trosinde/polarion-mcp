@@ -16,6 +16,7 @@ Console.SetError(new StreamWriter(Console.OpenStandardError(), new System.Text.U
 const string Usage = """
     Usage:  polarion-mcp --stdio
             polarion-mcp connection add|set-token|remove|list|test …
+            polarion-mcp project types <CONN/PROJECT> [--set <type,type> | --auto]
             polarion-mcp probe <short name> [--out <folder>]
             polarion-mcp --version
 
@@ -29,7 +30,7 @@ if (args.Contains("--version"))
 }
 
 var command = args.FirstOrDefault();
-if (command is not ("--stdio" or "connection" or "probe"))
+if (command is not ("--stdio" or "connection" or "project" or "probe"))
 {
     Console.Error.WriteLine($"{McpSetup.ServerName} {McpSetup.Version} – MCP server for Polarion\n\n{Usage}");
     return 2;
@@ -65,6 +66,11 @@ if (command == "connection")
 {
     return await new ConnectionCommand(store, clients, ConnectionCommand.ReadTokenFromConsole, Console.Out, Console.Error)
         .RunAsync(args[1..], cts.Token);
+}
+
+if (command == "project")
+{
+    return await new ProjectCommand(store, clients, Console.Out, Console.Error).RunAsync(args[1..], cts.Token);
 }
 
 if (command == "probe")
@@ -103,7 +109,8 @@ await using var manager = new ManagerChannel(new NamedPipeClientTransport(PipeNa
 manager.Start();
 
 var permissions = new PermissionStore(paths);
-var executor = new ToolExecutor(store, clients, audit, permissions, manager);
+var settings = new PolarionMcp.Core.Settings.SettingsStore(paths, Console.Error);
+var executor = new ToolExecutor(store, clients, audit, permissions, manager, settings: settings);
 var options = McpSetup.CreateOptions(executor);
 
 var transport = new StdioServerTransport(McpSetup.ServerName, NullLoggerFactory.Instance);
@@ -124,6 +131,11 @@ _ = Task.Run(async () =>
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
         limit.CancelAfter(TimeSpan.FromSeconds(15));
         await executor.DetectAsync(null, limit.Token);
+        await monitor.CheckAsync(cts.Token);
+
+        // Types and link roles per project follow without a time limit (design D2); every saved
+        // batch changes connections.json, and the file watcher updates the tool list.
+        await new TypeDetector(store, clients).RefreshAsync(null, full: false, cts.Token);
         await monitor.CheckAsync(cts.Token);
     }
     catch (Exception ex) when (ex is OperationCanceledException or IOException or ConfigurationException or TimeoutException)
