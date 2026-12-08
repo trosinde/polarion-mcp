@@ -33,12 +33,15 @@
 - [x] 4.4 Variants and types end to end – verify: tests for the scenarios "Instance before Polarion 2512", "Bulk read off", "Document list off", "Requirement types per project", "Restricted token"
 - [x] 4.5 Faults end to end – verify: tests for the scenarios "429 once", "503 twice", "Expired token", "Dropped connection"
 - [x] 4.6 Token scan and GET-only check after every test class – verify: test `Nothing_secret_nothing_written` scans stdout, stderr, the audit log and the data folder, and reads the simulator request log
-- [ ] 4.7 Full set with `[Trait("Set", "Full")]`: `SIM_LARGE` with 10 000 IDs via cursor, the 35 s slow answer, every variant – verify: `dotnet run --project tests/PolarionMcp.IntegrationTests -c Release -- -trait "Set=Full"` passes on Windows
+- [x] 4.7 Full set with `[Trait("Set", "Full")]`: `SIM_LARGE` with 10 000 IDs via cursor, the 35 s slow answer, every variant – verify: `dotnet run --project tests/PolarionMcp.IntegrationTests -c Release -- -trait "Set=Full"` passes on Windows
+  - Green on `windows-latest` in run 48150185771.
 
 ## 5. Workflows
 
-- [ ] 5.1 `ci.yml`: trust the development certificate, then run the fast set after the unit tests with `-trait- "Set=Full"` and TRX output; the annotations cover both projects; the job name stays `Build and test (Windows)` – verify: the pull request check is green; the pull request reports the measured fast-set time (< 5 min)
-- [ ] 5.2 `integration.yml`: `schedule` 03:17 UTC and `workflow_dispatch`, `contents: read`, job `Integration (Windows)`, full set, annotations, TRX upload – verify: a manual start on the branch is green, and the run link is given in the pull request
+- [x] 5.1 `ci.yml`: trust the development certificate, then run the fast set after the unit tests with `-trait- "Set=Full"` and TRX output; the annotations cover both projects; the job name stays `Build and test (Windows)` – verify: the pull request check is green; the pull request reports the measured fast-set time (< 5 min)
+  - Measured on `windows-latest`: fast set 17 s (run 48148746736), no test skipped.
+- [x] 5.2 `integration.yml`: `schedule` 03:17 UTC and `workflow_dispatch`, `contents: read`, job `Integration (Windows)`, full set, annotations, TRX upload – verify: a manual start on the branch is green, and the run link is given in the pull request
+  - A manual start is only possible once the workflow is on `main`; the first run used a temporary push trigger instead: run 48150185771, green, full set 53 s, no test skipped.
 - [x] 5.3 Check that `build/Test-RepositorySetup.ps1` still matches (required checks unchanged) – verify: `pwsh ./build/Test-RepositorySetup.ps1` reports no deviation for the required checks
   - Done by comparison: the job names are unchanged, and the required checks in `build/RepositoryState.ps1` and in the live ruleset are both `Build and test (Windows)` and `OpenSpec validate`. `pwsh` was not available to run the script.
 
