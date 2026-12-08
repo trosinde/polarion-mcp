@@ -27,7 +27,7 @@
 
 ## 4. End-to-end tests over stdio (stage 3)
 
-- [ ] 4.1 Test fixture: start the simulator per variant; prepare a data folder with the connection, a DPAPI token and all tools Allowed; run `polarion-mcp connection test SIM`; start `--stdio`. Skip off Windows and without a trusted certificate, with the reason from the spec – verify: on Linux the tests report as skipped with the reason; on Windows they run
+- [x] 4.1 Test fixture: start the simulator per variant; prepare a data folder with the connection, a DPAPI token and all tools Allowed; run `polarion-mcp connection test SIM`; start `--stdio`. Skip off Windows and without a trusted certificate, with the reason from the spec – verify: on Linux the tests report as skipped with the reason; on Windows they run
 - [x] 4.2 Every offered tool with a success and an error result – verify: test `Every_listed_tool_is_called` compares the calls made with `tools/list`
 - [x] 4.3 Staged reading of `SIM_MEDIUM` (IDs → packages of 200 → links) within the response budget – verify: test `Staged_reading_returns_every_requirement_once`
 - [x] 4.4 Variants and types end to end – verify: tests for the scenarios "Instance before Polarion 2512", "Bulk read off", "Document list off", "Requirement types per project", "Restricted token"
@@ -39,18 +39,25 @@
 
 - [ ] 5.1 `ci.yml`: trust the development certificate, then run the fast set after the unit tests with `-trait- "Set=Full"` and TRX output; the annotations cover both projects; the job name stays `Build and test (Windows)` – verify: the pull request check is green; the pull request reports the measured fast-set time (< 5 min)
 - [ ] 5.2 `integration.yml`: `schedule` 03:17 UTC and `workflow_dispatch`, `contents: read`, job `Integration (Windows)`, full set, annotations, TRX upload – verify: a manual start on the branch is green, and the run link is given in the pull request
-- [ ] 5.3 Check that `build/Test-RepositorySetup.ps1` still matches (required checks unchanged) – verify: `pwsh ./build/Test-RepositorySetup.ps1` reports no deviation for the required checks
+- [x] 5.3 Check that `build/Test-RepositorySetup.ps1` still matches (required checks unchanged) – verify: `pwsh ./build/Test-RepositorySetup.ps1` reports no deviation for the required checks
+  - Done by comparison: the job names are unchanged, and the required checks in `build/RepositoryState.ps1` and in the live ruleset are both `Build and test (Windows)` and `OpenSpec validate`. `pwsh` was not available to run the script.
 
 ## 6. Documentation
 
-- [ ] 6.1 Rewrite `README.md` with the sections of the spec "README from the user's view", placeholders only – verify: manual check against the spec's section list; `grep -n "Status: concept" README.md` finds nothing
-- [ ] 6.2 Create `docs/manual/README.md` and chapters `01`–`10`. Fill in the command-line chapters; give the Manager chapters headings and "Follows with the tray Manager (Change 4)." – verify: manual check, and test `Manual_links_every_chapter` checks that the index links every file
-- [ ] 6.3 Update `docs/developer.md` (test stages, simulator, integration tests, certificate trust, simulator assumptions next to the probe assumptions, link to the manual) and the commands in `CLAUDE.md` – verify: manual check; every command shown runs as written
-- [ ] 6.4 Scan docs and fixtures for real data – verify: `git grep -nE "https?://" -- README.md docs/manual tests/fixtures` shows only `polarion.example.local`, `127.0.0.1` and public documentation links
+- [x] 6.1 Rewrite `README.md` with the sections of the spec "README from the user's view", placeholders only – verify: manual check against the spec's section list; `grep -n "Status: concept" README.md` finds nothing
+- [x] 6.2 Create `docs/manual/README.md` and chapters `01`–`10`. Fill in the command-line chapters; give the Manager chapters headings and "Follows with the tray Manager (Change 4)." – verify: manual check, and test `Manual_links_every_chapter` checks that the index links every file
+- [x] 6.3 Update `docs/developer.md` (test stages, simulator, integration tests, certificate trust, simulator assumptions next to the probe assumptions, link to the manual) and the commands in `CLAUDE.md` – verify: manual check; every command shown runs as written
+- [x] 6.4 Scan docs and fixtures for real data – verify: `git grep -nE "https?://" -- README.md docs/manual tests/fixtures` shows only `polarion.example.local`, `127.0.0.1` and public documentation links
 
 ## 7. Close-out
 
 - [ ] 7.1 Full check – verify: `dotnet build PolarionMcp.sln -c Release`, both test projects (fast set), and `openspec validate --all --strict` pass; the pull request names any production fix found by the tests, each with its stage 1 test
+
+## Production fixes found by the tests
+
+- Fields metadata read in the shape of the specification (map of field ID to label and type) – stage 1 test `Fields_from_metadata_in_the_shape_of_the_specification`
+- Document list from `/projects/{id}/documents` instead of a list of spaces, which the REST API does not have; probe and capability-detection spec delta follow – stage 1 tests `Documents_of_every_space_come_from_the_project_document_list`, `Default_space_when_the_project_document_list_answers_404`
+- A 401 at server start keeps the last good detection, so the tools report "401 Token expired or invalid" instead of "REST API not available" – stage 1 tests `Token_expired_after_a_good_detection_keeps_the_result_and_marks_the_connection_red`, `Call_without_a_good_detection_names_the_detection_error`
 
 ## Workflow follow-up
 

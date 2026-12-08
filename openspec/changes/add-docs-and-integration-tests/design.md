@@ -198,8 +198,11 @@ it would put a test-only trust bypass into the shipped server.
   - A mismatch there means updating the schema, not the examples.
 - **`dotnet dev-certs https --trust` on `windows-latest`.** It may need a non-interactive path on
   the runner.
-  - Mitigation: `dotnet dev-certs https` plus `certutil -addstore -f Root` (the runner is admin).
+  - Mitigation: `dotnet dev-certs https` plus an import into `LocalMachine\Root` (the runner is
+    admin), in `build/Trust-DevCertificate.ps1`.
   - This affects only CI, never users or developers.
+  - A skipped stdio test fails the CI job (`build/Assert-NoSkippedTests.ps1`), so a broken trust
+    cannot pass as green.
 - **Simulator answers differ from real Polarion in details the specification does not state.**
   Examples: error body texts, the exact `totalCount` with `query`, and paging limits.
   - Mitigation: the simulator follows the specification where it is explicit and `FakePolarion`
@@ -208,7 +211,19 @@ it would put a test-only trust bypass into the shipped server.
 - **CI time.** Ten-plus server processes per run add time.
   - Mitigation: the fast set shares one simulator per variant.
   - The full set runs only at night.
+  - Measured: each stdio test starts its own simulator and server, and the fast set still takes
+    17 s on `windows-latest`, so the simulator is not shared.
 - **Delay of 35 s in the full set.** The server ends the call at 30 s; the simulator must free the
   request. Covered by the cancellation in Decision 7.
 - **Production fixes found by the tests.** These may touch the server. Each fix is named in the pull
   request and covered by a stage 1 test, so the change stays reviewable.
+
+## Production fixes found by the tests
+
+Each fix has a stage 1 test.
+
+| Found by | Fix | Stage 1 test |
+|---|---|---|
+| Contract (stage 2) | `getFieldsMetadata` answers a map of field ID to label and type under `data.attributes` and `data.relationships`; the field list read a list of fields | `Fields_from_metadata_in_the_shape_of_the_specification` |
+| Contract (stage 2) | The REST API has no list of spaces; the document list reads `/projects/{id}/documents` and falls back to the default space on 404 or 400. The probe covers the new endpoint (spec delta capability-detection) | `Documents_of_every_space_come_from_the_project_document_list`, `Default_space_when_the_project_document_list_answers_404` |
+| End to end (stage 3) | A 401 at server start replaced the last good detection, and every tool answered "Polarion REST API not available on this server". The good result now stays, the connection turns red, and the tools report Polarion's 401; without any good result the tool names the detection error | `Token_expired_after_a_good_detection_keeps_the_result_and_marks_the_connection_red`, `Call_without_a_good_detection_names_the_detection_error` |
