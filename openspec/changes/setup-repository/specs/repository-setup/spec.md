@@ -7,15 +7,6 @@ The setup script SHALL set the repository `trosinde/polarion-mcp` to the same se
 off) with the pull request title and body as commit message; delete branch after merge on; issues on;
 wiki, projects and discussions off; sign-off for web commits off.
 
-#### Scenario: Fresh repository is configured
-
-- **WHEN** the owner runs `./build/Setup-Repository.ps1` against a repository with GitHub defaults
-- **THEN** `gh api repos/trosinde/polarion-mcp` returns `allow_squash_merge: true`,
-  `allow_merge_commit: false`, `allow_rebase_merge: false`, `allow_auto_merge: false`,
-  `delete_branch_on_merge: true`, `has_issues: true`, `has_wiki: false`, `has_projects: false`,
-  `has_discussions: false`, `web_commit_signoff_required: false`,
-  `squash_merge_commit_title: PR_TITLE` and `squash_merge_commit_message: PR_BODY`
-
 ### Requirement: Security features are enabled
 
 The setup script SHALL enable Dependabot security updates, secret scanning with push protection and
