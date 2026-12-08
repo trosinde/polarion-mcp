@@ -152,11 +152,18 @@ public sealed class CapabilityDetector(TimeProvider? time = null)
     /// </summary>
     public static void Apply(Connection connection, DetectionOutcome outcome)
     {
-        var transient = outcome.Result.Error is { } error && error != NotAvailable && !outcome.Unauthorized && !outcome.Result.RestAvailable;
+        var transient = outcome.Result.Error is { } error && error != NotAvailable && !outcome.Result.RestAvailable;
         if (transient && connection.Detection is { RestAvailable: true } previous)
         {
-            // Unreachable, timeout, 503: keep the last good result (design D5), note the error.
+            // Unreachable, timeout, 503, 401: keep the last good result (design D5), note the error.
+            // The tools then still call Polarion and report its answer, "401 Token expired or invalid"
+            // included, instead of "REST API not available".
             previous.Error = outcome.Result.Error;
+            if (outcome.Unauthorized)
+            {
+                connection.Unauthorized ??= outcome.Result.At;
+            }
+
             return;
         }
 

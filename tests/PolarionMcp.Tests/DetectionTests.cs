@@ -107,6 +107,35 @@ public sealed class CapabilityDetectionTests : IDisposable
         Assert.NotNull(c.Unauthorized);
         Assert.Equal("401 Token expired or invalid", c.Detection!.Error);
     }
+
+    // Found by the stdio integration tests: a 401 at server start replaced the last good result, and
+    // every tool then said "REST API not available" instead of the token error.
+    [Fact]
+    public async Task Token_expired_after_a_good_detection_keeps_the_result_and_marks_the_connection_red()
+    {
+        var c = new Connection { ShortName = "POLARION", Url = Harness.Url };
+        CapabilityDetector.Apply(c, await Detect(c));
+        var outcome = await new CapabilityDetector().DetectAsync(_h.Clients.Create(c, "wrong-token-value"), TestContext.Current.CancellationToken);
+        CapabilityDetector.Apply(c, outcome);
+
+        Assert.True(c.Detection!.RestAvailable);
+        Assert.Equal(FeatureState.Yes, c.Detection[Feature.Links]);
+        Assert.Equal("401 Token expired or invalid", c.Detection.Error);
+        Assert.NotNull(c.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Call_without_a_good_detection_names_the_detection_error()
+    {
+        _h.AddConnection("POLARION", "XPR_FW");
+        _h.EditConnection("POLARION", c => c.Detection = new DetectionResult { Error = "401 Token expired or invalid" });
+        var executor = _h.Executor(TestTools.Catalog(TestTools.Read("polarion_test_read")));
+
+        var r = await executor.ExecuteAsync("polarion_test_read", Args.Of(("project", "XPR_FW")), "Claude Code", TestContext.Current.CancellationToken);
+        Assert.True(r.IsError);
+        Assert.Equal("POLARION: 401 Token expired or invalid", r.Text);
+        Assert.Empty(_h.Polarion.Requests);
+    }
 }
 
 // spec: capability-detection, "Project discovery" and "Effective rights per project"
