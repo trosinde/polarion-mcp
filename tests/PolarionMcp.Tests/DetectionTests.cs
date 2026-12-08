@@ -1,0 +1,235 @@
+using System.Net;
+using PolarionMcp.Core.Connections;
+using PolarionMcp.Core.Detection;
+using PolarionMcp.Core.Permissions;
+using PolarionMcp.Core.Polarion;
+
+namespace PolarionMcp.Tests;
+
+// spec: capability-detection
+public sealed class CapabilityDetectionTests : IDisposable
+{
+    private readonly Harness _h = new();
+
+    public void Dispose() => _h.Dispose();
+
+    private Task<DetectionOutcome> Detect(Connection c) =>
+        new CapabilityDetector().DetectAsync(_h.Clients.Create(c, Harness.Token), TestContext.Current.CancellationToken);
+
+    [Fact] // Scenario: Fresh connection
+    public async Task Fresh_connection_detects_interface_limit_projects_and_features()
+    {
+        var c = new Connection { ShortName = "POLARION", Url = Harness.Url };
+        _h.Polarion.PageCap = 100;
+        var outcome = await Detect(c);
+        CapabilityDetector.Apply(c, outcome);
+
+        Assert.Null(outcome.Result.Error);
+        Assert.Equal("REST API v1", c.Detection!.Interface);
+        Assert.Equal(1000, c.Detection.PageSizeLimit); // 2 projects < cap: no capping visible
+        Assert.Equal(["XPR_FW", "LAB"], c.Projects.Select(p => p.Id));
+        Assert.Equal(FeatureState.Yes, c.Detection[Feature.BulkRead]);
+        Assert.Equal(FeatureState.Yes, c.Detection[Feature.ChangedSince]);
+        Assert.Equal(FeatureState.Yes, c.Detection[Feature.Links]);
+        Assert.Equal(FeatureState.Yes, c.Detection[Feature.FieldList]);
+        Assert.Equal(FeatureState.No, c.Detection[Feature.History]);
+    }
+
+    [Fact]
+    public async Task Silent_page_cap_is_detected()
+    {
+        _h.Polarion.Projects.Clear();
+        _h.Polarion.Projects.AddRange(Enumerable.Range(1, 150).Select(i => ($"P{i}", $"Project {i}")));
+        _h.Polarion.PageCap = 100;
+        var outcome = await Detect(new Connection { ShortName = "POLARION", Url = Harness.Url });
+        Assert.Equal(100, outcome.Result.PageSizeLimit);
+        Assert.Equal(150, outcome.Projects!.Count);
+    }
+
+    [Fact] // Scenario: REST API not available
+    public async Task Missing_rest_api_offers_only_ping()
+    {
+        _h.AddConnection("POLARION", "XPR_FW");
+        _h.Polarion.Override("/rest/v1/projects", HttpStatusCode.NotFound, "<html>Not here</html>");
+        var outcomes = await _h.Executor(TestTools.Catalog(TestTools.Read())).DetectAsync(null, TestContext.Current.CancellationToken);
+
+        Assert.Equal("Polarion REST API not available on this server", outcomes["POLARION"].Result.Error);
+        var names = _h.Executor(TestTools.Catalog(TestTools.Read())).VisibleTools().Select(t => t.Tool.Name).ToList();
+        Assert.DoesNotContain("polarion_test_read", names);
+        Assert.Contains("polarion_ping", names);
+    }
+
+    [Fact] // Scenario: History not offered
+    public void Tool_needing_a_missing_feature_is_not_listed()
+    {
+        _h.AddConnection("POLARION", "XPR_FW");
+        var tools = _h.Executor(TestTools.Catalog(TestTools.Read("polarion_test_history", ToolGroup.ReadHistory, Feature.History))).VisibleTools();
+        Assert.DoesNotContain(tools, t => t.Tool.Name == "polarion_test_history");
+    }
+
+    [Fact]
+    public async Task Call_against_connection_without_feature_does_not_reach_polarion()
+    {
+        _h.AddConnection("POLARION", "XPR_FW");
+        _h.AddConnection("OTHER", "LAB");
+        _h.EditConnection("OTHER", c => c.Detection!.Features[Feature.Links] = FeatureState.No);
+        var executor = _h.Executor(TestTools.Catalog(TestTools.Read("polarion_test_links", feature: Feature.Links)));
+
+        var listed = executor.VisibleTools().Single(t => t.Tool.Name == "polarion_test_links");
+        Assert.Contains("Not supported by connection: OTHER", listed.Description);
+
+        var r = await executor.ExecuteAsync("polarion_test_links", Args.Of(("project", "LAB")), "Claude Code", TestContext.Current.CancellationToken);
+        Assert.True(r.IsError);
+        Assert.Equal("Not supported by OTHER: links & link types", r.Text);
+        Assert.Empty(_h.Polarion.Requests);
+    }
+
+    [Fact] // Scenario: Detection result changes
+    public async Task New_feature_changes_the_listing_signature()
+    {
+        _h.AddConnection("POLARION", "XPR_FW");
+        _h.EditConnection("POLARION", c => c.Detection!.Features[Feature.Links] = FeatureState.No);
+        var executor = _h.Executor(TestTools.Catalog(TestTools.Read("polarion_test_links", feature: Feature.Links)));
+        var before = executor.ListingSignature();
+        Assert.DoesNotContain("polarion_test_links", before);
+
+        await executor.DetectAsync(null, TestContext.Current.CancellationToken);
+        Assert.Contains("polarion_test_links", executor.ListingSignature());
+    }
+
+    [Fact]
+    public async Task Unauthorized_detection_marks_the_connection_red()
+    {
+        var c = new Connection { ShortName = "POLARION", Url = Harness.Url };
+        var outcome = await new CapabilityDetector().DetectAsync(_h.Clients.Create(c, "wrong-token-value"), TestContext.Current.CancellationToken);
+        CapabilityDetector.Apply(c, outcome);
+        Assert.True(outcome.Unauthorized);
+        Assert.NotNull(c.Unauthorized);
+        Assert.Equal("401 Token expired or invalid", c.Detection!.Error);
+    }
+}
+
+// spec: capability-detection, "Project discovery" and "Effective rights per project"
+public sealed class ProjectDiscoveryTests : IDisposable
+{
+    private readonly Harness _h = new();
+
+    public void Dispose() => _h.Dispose();
+
+    [Fact] // Scenario: New project appears
+    public async Task New_project_appears_with_defaults()
+    {
+        _h.AddConnection("POLARION", "XPR_FW");
+        await _h.Executor().DetectAsync(null, TestContext.Current.CancellationToken);
+        var lab = _h.Store.Find("POLARION")!.FindProject("LAB")!;
+        Assert.True(lab.Visible);
+        Assert.False(lab.WriteEnabled);
+        Assert.Equal(Right.Yes, lab.Read);
+        Assert.Equal(Right.Unknown, lab.Write);
+        Assert.Contains("LAB = Lab (POLARION)", _h.Executor().Instructions());
+    }
+
+    [Fact] // Scenario: Settings kept
+    public async Task Settings_of_known_projects_are_kept()
+    {
+        _h.AddConnection("POLARION", "XPR_FW");
+        _h.EditProject("POLARION", "XPR_FW", p => { p.Visible = false; p.WriteEnabled = true; });
+        await _h.Executor().DetectAsync(null, TestContext.Current.CancellationToken);
+        var p = _h.Store.Find("POLARION")!.FindProject("XPR_FW")!;
+        Assert.False(p.Visible);
+        Assert.True(p.WriteEnabled);
+        Assert.Equal("XPR Firmware", p.Name);
+    }
+
+    [Fact] // Scenario: Project lost
+    public async Task Lost_project_gets_read_no_and_is_refused()
+    {
+        _h.AddConnection("POLARION", "XPR_FW", "LAB");
+        _h.Polarion.Projects.RemoveAll(p => p.Id == "LAB");
+        var executor = _h.Executor();
+        await executor.DetectAsync(null, TestContext.Current.CancellationToken);
+        Assert.Equal(Right.No, _h.Store.Find("POLARION")!.FindProject("LAB")!.Read);
+
+        var r = await _h.Executor(TestTools.Catalog(TestTools.Read())).ExecuteAsync("polarion_test_read", Args.Of(("project", "LAB")), "Claude Code", TestContext.Current.CancellationToken);
+        Assert.Equal("No read access to LAB", r.Text);
+    }
+}
+
+// spec: polarion-adapter, "Read-only by construction"; capability-detection, "Probe writes nothing"
+public sealed class ReadOnlyGuardTests : IDisposable
+{
+    private readonly Harness _h = new();
+
+    public void Dispose() => _h.Dispose();
+
+    [Fact] // Scenario: Detection sends only GET
+    public async Task Detection_and_probe_send_only_get()
+    {
+        var c = _h.AddConnection("POLARION", "XPR_FW");
+        await _h.Executor().DetectAsync(null, TestContext.Current.CancellationToken);
+        await new Probe(_h.Clients.Create(c, Harness.Token), TextWriter.Null).RunAsync(null, TestContext.Current.CancellationToken);
+        Assert.NotEmpty(_h.Observer.Requests);
+        Assert.All(_h.Observer.Requests, r => Assert.Equal(HttpMethod.Get, r.Method));
+        Assert.All(_h.Polarion.Requests, r => Assert.Equal(HttpMethod.Get, r.Method));
+    }
+
+    [Fact]
+    public void Read_client_has_no_method_that_changes_data()
+    {
+        var names = typeof(PolarionClient).GetMethods().Select(m => m.Name).ToList();
+        Assert.DoesNotContain(names, n => n.StartsWith("Post") || n.StartsWith("Patch") || n.StartsWith("Put") || n.StartsWith("Delete"));
+    }
+}
+
+// spec: capability-detection, "Probe command"
+public sealed class ProbeCommandTests : IDisposable
+{
+    private readonly Harness _h = new();
+
+    public void Dispose() => _h.Dispose();
+
+    [Fact] // Scenario: Probe against the company instance
+    public async Task Probe_prints_one_line_per_endpoint_and_writes_anonymised_files()
+    {
+        var c = _h.AddConnection("POLARION", "XPR_FW");
+        var outDir = Path.Combine(_h.Root, "probe-results");
+        var console = new StringWriter();
+        var ok = await new Probe(_h.Clients.Create(c, Harness.Token), console).RunAsync(outDir, TestContext.Current.CancellationToken);
+
+        var text = console.ToString();
+        Assert.True(ok >= 8, text);
+        Assert.Contains("GET /projects?page%5Bsize%5D=5", text);
+        Assert.Contains("200", text);
+        Assert.Contains("→ links", text);
+
+        var files = Directory.GetFiles(outDir, "*.json");
+        Assert.NotEmpty(files);
+        var all = string.Join("\n", files.Select(File.ReadAllText));
+        foreach (var secret in new[] { "XPR_FW", "XPR Firmware", "Secret requirement text", "polarion.example.local", "XPR-1", Harness.Token })
+        {
+            Assert.DoesNotContain(secret, all);
+        }
+
+        Assert.Contains("ID-1", all);
+        Assert.DoesNotContain("XPR_FW", text); // console shows path templates only
+    }
+}
+
+public sealed class DetectionFallbackTests : IDisposable
+{
+    private readonly Harness _h = new();
+
+    public void Dispose() => _h.Dispose();
+
+    [Fact] // design D5: the stored result serves when the detection fails for a moment
+    public async Task Unreachable_server_keeps_the_last_good_result()
+    {
+        _h.AddConnection("POLARION", "XPR_FW");
+        _h.Polarion.Override("/rest/v1/projects", HttpStatusCode.ServiceUnavailable);
+        await _h.Executor().DetectAsync(null, TestContext.Current.CancellationToken);
+        var d = _h.Store.Find("POLARION")!.Detection!;
+        Assert.True(d.RestAvailable);
+        Assert.Equal("503 Polarion unavailable – try again later", d.Error);
+        Assert.Contains(_h.Executor(TestTools.Catalog(TestTools.Read())).VisibleTools(), t => t.Tool.Name == "polarion_test_read");
+    }
+}

@@ -18,7 +18,9 @@ Phase 1 reads requirements, phase 2 writes field values.
 - No real tokens, server URLs, names or customer data in code, tests, docs or commits.
   Use placeholders: `https://polarion.example.local/polarion`, "Max Muster", project `PROJ-X`.
 - Only the Polarion REST API (Siemens OpenAPI spec); no SOAP web services.
-- Development and tests need no real Polarion: use the simulator in `tests/PolarionSimulator`.
+- Development and tests need no real Polarion: tests use the in-process fake in
+  `tests/PolarionMcp.Tests/TestSupport.cs`; end-to-end tests use the simulator in
+  `tests/PolarionSimulator` (from Change 3).
 - The server is stateless: no cache, no local index.
 - Read tools call only read endpoints; only write tools (phase 2) call write endpoints.
 - No new NuGet packages in `PolarionMcp.Core`, `PolarionMcp.Server`, `PolarionMcp.Manager.Core`
@@ -34,24 +36,31 @@ Spec-driven with OpenSpec: every change starts with `/opsx:propose`, implementat
 owner approved the proposal (`/opsx:apply`), then pull request, then `/opsx:archive`.
 `main` accepts only squash-merged pull requests with green checks.
 
-## Layout (planned, see the concept)
+## Layout
 
 | Path | What |
 |---|---|
 | `src/PolarionMcp.Core` | connections, DPAPI secrets, REST client, tools, audit log (net10.0) |
 | `src/PolarionMcp.Server` | `polarion-mcp.exe --stdio`, MCP SDK glue (net10.0) |
 | `src/PolarionMcp.Manager.Core` | view models, pipe host, client setup (net10.0, testable) |
-| `src/PolarionMcp.Manager` | WPF tray app (net10.0-windows) |
+| `src/PolarionMcp.Manager` | WPF tray app (net10.0-windows), from Change 4 |
 | `tests/PolarionMcp.Tests` | xUnit v3 |
-| `tests/PolarionSimulator` | ASP.NET minimal API that simulates the Polarion REST API |
+| `tests/PolarionSimulator` | ASP.NET minimal API that simulates the Polarion REST API, from Change 3 |
 | `openspec/` | specs and changes; read before changing behaviour |
 | `build/` | `Setup-Repository.ps1` / `Test-RepositorySetup.ps1` (GitHub settings), later release scripts |
 | `docs/konzept/` | concept and UI proposal (German, historical once implemented) |
 
 ## Commands
 
+Details in `docs/developer.md`.
+
 ```powershell
+dotnet build PolarionMcp.sln -c Release           # warnings are errors
+dotnet run --project tests/PolarionMcp.Tests -c Release
 openspec validate --all --strict
+$env:POLARIONMCP_DATA = "$env:TEMP\polarion-mcp-try"   # keep a test setup apart from real data
+dotnet run --project src/PolarionMcp.Server -- connection add POLARION --url https://polarion.example.local/polarion
+dotnet run --project src/PolarionMcp.Server -- probe POLARION --out probe-results
 pwsh ./build/Test-RepositorySetup.ps1             # audit GitHub settings (read-only)
 pwsh ./build/Setup-Repository.ps1 -WhatIf         # show what the setup would change
 ```
