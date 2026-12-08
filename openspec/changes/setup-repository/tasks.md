@@ -9,8 +9,8 @@
 
 ## 2. CI
 
-- [ ] 2.1 Add `.github/workflows/ci.yml` with jobs `Build and test (Windows)` and `OpenSpec validate`, `permissions: contents: read`, triggers push to `main`, pull request, manual; build job with the "No solution yet" placeholder (design D3). Verify: both checks green on the pull request of this change.
-- [ ] 2.2 Verify the negative case: temporarily break a spec on a throwaway branch, `OpenSpec validate` fails; delete the branch. Verify: failed run linked in the pull request.
+- [x] 2.1 Add `.github/workflows/ci.yml` with jobs `Build and test (Windows)` and `OpenSpec validate`, `permissions: contents: read`, triggers push to `main`, pull request, manual; build job with the "No solution yet" placeholder (design D3). Verify: both checks green on the pull request of this change.
+- [x] 2.2 Verify the negative case: temporarily break a spec on a throwaway branch, `OpenSpec validate` fails; delete the branch. Verify: failed run linked in the pull request.
 
 ## 3. Setup and audit scripts
 
