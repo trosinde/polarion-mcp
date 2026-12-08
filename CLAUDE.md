@@ -60,6 +60,7 @@ dotnet run --project tests/PolarionMcp.Tests -c Release
 openspec validate --all --strict
 $env:POLARIONMCP_DATA = "$env:TEMP\polarion-mcp-try"   # keep a test setup apart from real data
 dotnet run --project src/PolarionMcp.Server -- connection add POLARION --url https://polarion.example.local/polarion
+dotnet run --project src/PolarionMcp.Server -- project types POLARION/PROJ-X   # requirement type mapping
 dotnet run --project src/PolarionMcp.Server -- probe POLARION --out probe-results
 pwsh ./build/Test-RepositorySetup.ps1             # audit GitHub settings (read-only)
 pwsh ./build/Setup-Repository.ps1 -WhatIf         # show what the setup would change
