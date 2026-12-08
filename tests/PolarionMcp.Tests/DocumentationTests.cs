@@ -70,6 +70,6 @@ public sealed partial class DocumentationTests
     [GeneratedRegex(@"\]\((\d\d-[a-z0-9-]+\.md)\)")]
     private static partial Regex MarkdownLink();
 
-    [GeneratedRegex(@"```json\n(.*?)```", RegexOptions.Singleline)]
+    [GeneratedRegex(@"```json\r?\n(.*?)```", RegexOptions.Singleline)]
     private static partial Regex JsonBlocks();
 }
