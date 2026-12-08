@@ -49,8 +49,25 @@ internal sealed class Harness : IDisposable
 
     public FakeManager Manager { get; } = new();
 
+    /// <summary>Warnings of <see cref="Settings"/> (stands in for stderr).</summary>
+    public StringWriter SettingsWarnings { get; } = new();
+
+    public PolarionMcp.Core.Settings.SettingsStore Settings => _settings ??= new(Paths, SettingsWarnings);
+
+    private PolarionMcp.Core.Settings.SettingsStore? _settings;
+
     public ToolExecutor Executor(IReadOnlyList<ToolDefinition>? catalog = null, IManagerChannel? manager = null) =>
-        new(Store, Clients, Audit, Permissions, manager ?? Manager, catalog: catalog);
+        new(Store, Clients, Audit, Permissions, manager ?? Manager, catalog: catalog, settings: Settings);
+
+    /// <summary>Runs a tool of the real catalog as "Claude Code".</summary>
+    public Task<ToolResult> Call(string tool, params (string Name, object Value)[] args) =>
+        Executor().ExecuteAsync(tool, Args.Of(args), "Claude Code", TestContext.Current.CancellationToken);
+
+    /// <summary>Allows every tool everywhere (the read tools ask by default).</summary>
+    public void AllowAll() => Permissions.Save(new PolarionMcp.Core.Permissions.PermissionSettings
+    {
+        Global = { Groups = Enum.GetValues<PolarionMcp.Core.Permissions.ToolGroup>().ToDictionary(g => g, _ => PolarionMcp.Core.Permissions.PermissionMode.Allowed) },
+    });
 
     /// <summary>Adds a connection with detected projects (no Polarion call).</summary>
     public Connection AddConnection(string shortName = "POLARION", params string[] projects)
@@ -63,7 +80,16 @@ internal sealed class Harness : IDisposable
                 Interface = DetectionResult.RestInterface,
                 Features = Enum.GetValues<Feature>().ToDictionary(f => f, f => f == Feature.History ? FeatureState.No : FeatureState.Yes),
             };
-            c.Projects.AddRange(projects.Select(p => new ProjectSettings { Id = p, Name = p + " name" }));
+            var types = Polarion.Types.Select(t => new NamedValue(t.Id, t.Name)).ToList();
+            c.Projects.AddRange(projects.Select(p => new ProjectSettings
+            {
+                Id = p,
+                Name = p + " name",
+                WorkItemTypes = types,
+                LinkRoles = Polarion.Roles.Select(r => new NamedValue(r.Id, r.Name)).ToList(),
+                RequirementTypes = RequirementMapping.Propose(types),
+                TypesDetectedAt = DateTimeOffset.UtcNow,
+            }));
         });
         return c;
     }
@@ -115,120 +141,6 @@ internal sealed class RecordingObserver : IRequestObserver
     public ConcurrentQueue<(HttpMethod Method, Uri Uri)> Requests { get; } = new();
 
     public void Observe(HttpMethod method, Uri uri) => Requests.Enqueue((method, uri));
-}
-
-/// <summary>
-/// Fake Polarion REST API following the JSON:API shapes of the Siemens OpenAPI spec. Routes are
-/// matched on the path below /rest/v1 (without query); <see cref="Override"/> replaces an answer.
-/// </summary>
-internal sealed class FakePolarion : HttpMessageHandler
-{
-    public List<(string Id, string Name)> Projects { get; } = [("XPR_FW", "XPR Firmware"), ("LAB", "Lab")];
-
-    public List<string> WorkItems { get; } = ["XPR-1", "XPR-2"];
-
-    /// <summary>Server-side page size cap (Polarion's configurable limit).</summary>
-    public int PageCap { get; set; } = 1000;
-
-    public ConcurrentQueue<HttpRequestMessage> Requests { get; } = new();
-
-    /// <summary>Path prefix → answer; checked before the built-in routes.</summary>
-    public List<(Func<HttpRequestMessage, bool> Match, Func<HttpRequestMessage, HttpResponseMessage> Answer)> Overrides { get; } = [];
-
-    public TimeSpan Delay { get; set; }
-
-    /// <summary>Highest number of requests that were open at the same time.</summary>
-    public int PeakParallel { get; private set; }
-
-    private int _open;
-
-    public void Override(string pathContains, HttpStatusCode status, string body = "", Action<HttpResponseMessage>? configure = null) =>
-        Overrides.Insert(0, (r => r.RequestUri!.PathAndQuery.Contains(pathContains, StringComparison.Ordinal), _ =>
-        {
-            var m = new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
-            configure?.Invoke(m);
-            return m;
-        }));
-
-    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
-    {
-        Requests.Enqueue(request);
-        var open = Interlocked.Increment(ref _open);
-        lock (Requests)
-        {
-            PeakParallel = Math.Max(PeakParallel, open);
-        }
-
-        try
-        {
-            if (Delay > TimeSpan.Zero)
-            {
-                await Task.Delay(Delay, ct);
-            }
-        }
-        finally
-        {
-            Interlocked.Decrement(ref _open);
-        }
-
-        foreach (var (match, answer) in Overrides)
-        {
-            if (match(request))
-            {
-                return answer(request);
-            }
-        }
-
-        if (request.Headers.Authorization?.Parameter != Harness.Token)
-        {
-            return Json(HttpStatusCode.Unauthorized, """{"errors":[{"status":"401","title":"Unauthorized"}]}""");
-        }
-
-        var path = request.RequestUri!.AbsolutePath;
-        var prefix = new Uri(Harness.Url).AbsolutePath.TrimEnd('/') + "/rest/v1";
-        if (!path.StartsWith(prefix, StringComparison.Ordinal))
-        {
-            return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("<html>not found</html>") };
-        }
-
-        var rest = path[prefix.Length..];
-        var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
-        var size = Math.Min(int.TryParse(query["page[size]"], out var s) ? s : 100, PageCap);
-        var number = int.TryParse(query["page[number]"], out var n) ? n : 1;
-
-        if (rest == "/projects")
-        {
-            return List(Projects.Select(p => (object)new { type = "projects", id = p.Id, attributes = new { name = p.Name } }).ToList(), size, number);
-        }
-
-        var parts = rest.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (parts is ["projects", var project, "workitems"] && Projects.Any(p => p.Id == project))
-        {
-            return List(WorkItems.Select(w => (object)new { type = "workitems", id = $"{project}/{w}", attributes = new { title = "Secret requirement text " + w } }).ToList(), size, number);
-        }
-
-        if (parts is ["projects", _, "workitems", _, "linkedworkitems"])
-        {
-            return List([new { type = "linkedworkitems", id = "XPR/XPR-1/parent/XPR/XPR-2" }], size, number);
-        }
-
-        if (parts is ["projects", _, "workitems", "fields", _, "actions", "getAvailableOptions"])
-        {
-            return List([new { id = "open", name = "Open" }, new { id = "done", name = "Done" }], size, number);
-        }
-
-        return Json(HttpStatusCode.NotFound, """{"errors":[{"status":"404","detail":"Resource not found"}]}""");
-    }
-
-    private static HttpResponseMessage List(IReadOnlyList<object> all, int size, int number)
-    {
-        var page = all.Skip((number - 1) * size).Take(size).ToList();
-        var body = JsonSerializer.Serialize(new { meta = new { totalCount = all.Count }, data = page });
-        return Json(HttpStatusCode.OK, body);
-    }
-
-    public static HttpResponseMessage Json(HttpStatusCode status, string body) =>
-        new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 }
 
 internal sealed class FakeManager : IManagerChannel

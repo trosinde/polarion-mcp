@@ -27,9 +27,12 @@ public sealed class ToolCatalogTests
     }
 
     [Fact]
-    public void Only_system_tools_are_implemented_in_this_change()
+    public void Read_tools_are_implemented_and_history_waits()
     {
-        Assert.Equal(["polarion_list_projects", "polarion_ping"], ToolCatalog.All.Where(t => t.IsImplemented).Select(t => t.Name));
+        Assert.Equal(
+            ["polarion_get_links", "polarion_get_requirements", "polarion_list_documents", "polarion_list_fields", "polarion_list_projects", "polarion_list_requirement_ids", "polarion_ping"],
+            ToolCatalog.All.Where(t => t.IsImplemented).Select(t => t.Name).Order());
+        Assert.False(ToolCatalog.Find("polarion_get_history")!.IsImplemented);
         Assert.Equal(Tools.SystemToolNames.Order(), ToolCatalog.All.Where(t => t.Group == ToolGroup.System).Select(t => t.Name).Order());
     }
 }
@@ -297,7 +300,7 @@ public sealed class ToolPipelineTests : IDisposable
     [Fact]
     public async Task Unknown_tool_is_an_error()
     {
-        var r = await Executor().ExecuteAsync("polarion_list_documents", null, "Claude Code", TestContext.Current.CancellationToken);
-        Assert.Equal("Unknown tool “polarion_list_documents”", r.Text);
+        var r = await Executor().ExecuteAsync("polarion_get_history", null, "Claude Code", TestContext.Current.CancellationToken);
+        Assert.Equal("Unknown tool “polarion_get_history”", r.Text);
     }
 }
