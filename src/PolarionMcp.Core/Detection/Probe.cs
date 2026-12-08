@@ -22,6 +22,11 @@ public sealed partial class Probe(PolarionClient client, TextWriter output)
         public string? Project { get; set; }
 
         public List<string> WorkItems { get; } = [];
+
+        public string? WorkItemType { get; set; }
+
+        /// <summary>"space/document" of the first document found.</summary>
+        public (string Space, string Document)? Document { get; set; }
     }
 
     private static readonly Step[] Steps =
@@ -35,8 +40,15 @@ public sealed partial class Probe(PolarionClient client, TextWriter output)
         new("changed-since-range", "«changed since» with a closed range", s => s.Project is null ? null : $"/projects/{E(s.Project)}/workitems?page%5Bsize%5D=1&query={E("updated:[20000101 TO 30000101]")}"),
         new("changed-since-open", "«changed since» with an open range", s => s.Project is null ? null : $"/projects/{E(s.Project)}/workitems?page%5Bsize%5D=1&query={E("updated:[20000101 TO *]")}"),
         new("linked-workitems", "links", s => s.WorkItems.Count == 0 ? null : $"/projects/{E(s.Project!)}/workitems/{E(s.WorkItems[0])}/linkedworkitems?page%5Bsize%5D=5"),
+        new("incoming-links", "incoming links query", s => s.WorkItems.Count == 0 ? null : $"/projects/{E(s.Project!)}/workitems?page%5Bsize%5D=5&fields%5Bworkitems%5D=type,linkedWorkItems&query={E($"linkedWorkItems:{s.WorkItems[0]}")}"),
         new("field-options-status", "field list, allowed values", s => s.Project is null ? null : $"/projects/{E(s.Project)}/workitems/fields/status/actions/getAvailableOptions?page%5Bsize%5D=5"),
-        new("documents", "document list (for Change 2)", s => s.Project is null ? null : $"/projects/{E(s.Project)}/documents?page%5Bsize%5D=5"),
+        new("field-options-type", "work item types (requirement mapping)", s => s.Project is null ? null : PolarionPaths.FieldOptions(s.Project, "type") + "?page%5Bsize%5D=50"),
+        new("field-options-linkedWorkItems", "link roles", s => s.Project is null ? null : PolarionPaths.FieldOptions(s.Project, "linkedWorkItems") + "?page%5Bsize%5D=50"),
+        new("fields-metadata-project", "fields metadata, project path (Polarion 2512+)", s => s.Project is null || s.WorkItemType is null ? null : PolarionPaths.FieldsMetadata("project", s.Project, s.WorkItemType)),
+        new("fields-metadata-global", "fields metadata, global path (Polarion 2512+)", s => s.Project is null || s.WorkItemType is null ? null : PolarionPaths.FieldsMetadata("global", s.Project, s.WorkItemType)),
+        new("spaces", "document list: spaces", s => s.Project is null ? null : PolarionPaths.Spaces(s.Project) + "?page%5Bsize%5D=5"),
+        new("documents", "document list: documents of the default space", s => s.Project is null ? null : PolarionPaths.Documents(s.Project, PolarionPaths.DefaultSpace) + "?page%5Bsize%5D=5"),
+        new("document-parts", "document filter: work items of a document", s => s.Document is not { } d ? null : PolarionPaths.DocumentParts(s.Project!, d.Space, d.Document) + "?page%5Bsize%5D=5"),
         new("revisions", "history (path C, postponed)", _ => "/revisions?page%5Bsize%5D=1"),
     ];
 
@@ -56,7 +68,7 @@ public sealed partial class Probe(PolarionClient client, TextWriter output)
             var path = step.Path(state);
             if (path is null)
             {
-                output.WriteLine($"SKIP {step.Name,-22} → {step.Decides} (needs a project with work items)");
+                output.WriteLine($"SKIP {step.Name,-22} → {step.Decides} (needs a project with work items or documents)");
                 continue;
             }
 
@@ -109,6 +121,18 @@ public sealed partial class Probe(PolarionClient client, TextWriter output)
         if (step == "workitems-basic")
         {
             state.WorkItems.AddRange(CapabilityDetector.WorkItemIds(r.Body));
+            state.WorkItemType = CapabilityDetector.FirstType(r.Body);
+        }
+
+        if (step == "documents" && state.Document is null)
+        {
+            using var doc = JsonDocument.Parse(r.Body);
+            if (doc.RootElement.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Array
+                && data.EnumerateArray().Select(e => CapabilityDetector.Str(e, "id")).FirstOrDefault(id => id is not null) is { } id
+                && id.Split('/') is { Length: >= 3 } parts)
+            {
+                state.Document = (parts[1], string.Join('/', parts[2..]));
+            }
         }
     }
 
@@ -134,6 +158,9 @@ public sealed partial class Probe(PolarionClient client, TextWriter output)
     {
         path = ProjectPath().Replace(path, "/projects/{project}");
         path = WorkItemPath().Replace(path, "/workitems/{workItem}");
+        path = DocumentPath().Replace(path, "/spaces/{space}/documents/{document}");
+        path = TargetType().Replace(path, "targetType={type}");
+        path = LinkQuery().Replace(path, "query={link query}");
         return IdQuery().Replace(path, "query={id query}");
     }
 
@@ -144,6 +171,15 @@ public sealed partial class Probe(PolarionClient client, TextWriter output)
 
     [GeneratedRegex(@"/workitems/(?!fields)[^/?]+")]
     private static partial Regex WorkItemPath();
+
+    [GeneratedRegex(@"/spaces/[^/?]+/documents/[^/?]+")]
+    private static partial Regex DocumentPath();
+
+    [GeneratedRegex(@"targetType=[^&]*")]
+    private static partial Regex TargetType();
+
+    [GeneratedRegex(@"query=linkedWorkItems%3A[^&]*")]
+    private static partial Regex LinkQuery();
 
     [GeneratedRegex(@"query=id%3A[^&]*")]
     private static partial Regex IdQuery();

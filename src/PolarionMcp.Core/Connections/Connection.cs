@@ -60,9 +60,39 @@ public sealed class ProjectSettings
 
     public Right Write { get; set; } = Right.Unknown;
 
+    /// <summary>Work item types of the project (ID and name); null until the type detection ran.</summary>
+    public List<NamedValue>? WorkItemTypes { get; set; }
+
+    /// <summary>Link roles of the project; empty when the instance does not report them.</summary>
+    public List<NamedValue>? LinkRoles { get; set; }
+
+    /// <summary>Type IDs that count as requirements (spec requirement-types).</summary>
+    public List<string>? RequirementTypes { get; set; }
+
+    /// <summary>Auto: recomputed by the detection; Manual: set by the user and never overwritten.</summary>
+    public MappingSource? RequirementTypesSource { get; set; }
+
+    public DateTimeOffset? TypesDetectedAt { get; set; }
+
+    /// <summary>The requirement types, empty when none are set.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> RequirementTypeIds => RequirementTypes ?? [];
+
     /// <summary>Readable, visible and therefore offered to the tools.</summary>
     [JsonIgnore]
     public bool IsOffered => Visible && Read == Right.Yes;
+}
+
+/// <summary>An ID with its display name (work item type, link role).</summary>
+public sealed record NamedValue(string Id, string Name);
+
+[JsonConverter(typeof(JsonStringEnumConverter<MappingSource>))]
+public enum MappingSource
+{
+    [JsonStringEnumMemberName("auto")]
+    Auto,
+    [JsonStringEnumMemberName("manual")]
+    Manual,
 }
 
 /// <summary>Effective right of the token: "yes", "no", "?" (not testable).</summary>
