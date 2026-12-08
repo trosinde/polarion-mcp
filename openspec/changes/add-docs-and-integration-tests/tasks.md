@@ -15,15 +15,15 @@
 
 ## 3. Polarion simulator
 
-- [ ] 3.1 `SimulatorHost.StartAsync(SimulatorOptions)` with Kestrel on `127.0.0.1`, HTTPS with the development certificate, free or given port, control key, and the start line "Polarion simulator listening on https://127.0.0.1:<port>/polarion" – verify: test `Simulator_starts_on_loopback_over_https`
-- [ ] 3.2 Seeded data generator (design Decision 5): projects `SIM_SMALL`/`SIM_MEDIUM`/`SIM_LARGE` (lazy)/`SIM_HIDDEN`, types, link roles, fields with options, spaces, documents, parts, HTML descriptions, and the planted cycle, cross-project link and deleted target – verify: tests `Same_seed_same_data`, `Project_specific_requirement_types`, `Planted_links_exist`
-- [ ] 3.3 Read endpoints with sparse fieldsets, paging, `meta.totalCount` and JSON:API errors; 404 for unknown paths, 405 for non-GET below `/rest/v1` – verify: tests for scenarios "Work item list with fields and paging", "Unknown path", "Only GET"
-- [ ] 3.4 Lucene query subset; other queries answer 400 – verify: test `Query_subset` covers `type`, `id`, `status`, `updated` ranges, `linkedWorkItems`, `AND`/`OR`/`NOT`, parentheses and one unsupported query
-- [ ] 3.5 Token check with `sim-token-read`, `sim-token-restricted` and the expired-token variant – verify: tests for scenarios "Wrong token" and "Token without access to one project"
-- [ ] 3.6 Variants `version`, `bulkRead`, `documentList`, `expiredToken` – verify: one test per variant shows only the named difference
-- [ ] 3.7 Control endpoint `/_sim` with control key, faults (status, `Retry-After`, delay with cancellation, drop), and a request log without `Authorization` – verify: tests for the scenarios "Missing control key", "429 once with Retry-After", "Slow answer" (full set), "Dropped connection" and "Request log"
+- [x] 3.1 `SimulatorHost.StartAsync(SimulatorOptions)` with Kestrel on `127.0.0.1`, HTTPS with the development certificate, free or given port, control key, and the start line "Polarion simulator listening on https://127.0.0.1:<port>/polarion" – verify: test `Simulator_starts_on_loopback_over_https`
+- [x] 3.2 Seeded data generator (design Decision 5): projects `SIM_SMALL`/`SIM_MEDIUM`/`SIM_LARGE` (lazy)/`SIM_HIDDEN`, types, link roles, fields with options, spaces, documents, parts, HTML descriptions, and the planted cycle, cross-project link and deleted target – verify: tests `Same_seed_same_data`, `Project_specific_requirement_types`, `Planted_links_exist`
+- [x] 3.3 Read endpoints with sparse fieldsets, paging, `meta.totalCount` and JSON:API errors; 404 for unknown paths, 405 for non-GET below `/rest/v1` – verify: tests for scenarios "Work item list with fields and paging", "Unknown path", "Only GET"
+- [x] 3.4 Lucene query subset; other queries answer 400 – verify: test `Query_subset` covers `type`, `id`, `status`, `updated` ranges, `linkedWorkItems`, `AND`/`OR`/`NOT`, parentheses and one unsupported query
+- [x] 3.5 Token check with `sim-token-read`, `sim-token-restricted` and the expired-token variant – verify: tests for scenarios "Wrong token" and "Token without access to one project"
+- [x] 3.6 Variants `version`, `bulkRead`, `documentList`, `expiredToken` – verify: one test per variant shows only the named difference
+- [x] 3.7 Control endpoint `/_sim` with control key, faults (status, `Retry-After`, delay with cancellation, drop), and a request log without `Authorization` – verify: tests for the scenarios "Missing control key", "429 once with Retry-After", "Slow answer" (full set), "Dropped connection" and "Request log"
 - [ ] 3.8 Standalone start with `--port`, `--seed`, `--variant`, `--control-key` – verify: manual check: `dotnet run --project tests/PolarionSimulator -- --port 8443`, then `polarion-mcp connection add SIM --url https://127.0.0.1:8443/polarion` with "sim-token-read" in a test data folder lists the simulator projects (Windows)
-- [ ] 3.9 Check simulator answers against the contract – verify: test `Simulator_answers_follow_the_contract` calls every endpoint in every variant (2xx and errors) and validates the body
+- [x] 3.9 Check simulator answers against the contract – verify: test `Simulator_answers_follow_the_contract` calls every endpoint in every variant (2xx and errors) and validates the body
 
 ## 4. End-to-end tests over stdio (stage 3)
 
