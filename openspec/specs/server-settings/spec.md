@@ -1,7 +1,7 @@
 # server-settings Specification
 
 ## Purpose
-TBD - created by archiving change add-polarion-tools. Update Purpose after archive.
+The per-user `settings.json` of the server (response budget), its defaults and validation.
 
 ## Requirements
 

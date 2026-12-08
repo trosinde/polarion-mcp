@@ -76,12 +76,18 @@ Write "?" (unknown) until phase 2 can test it. Read "no" SHALL block every tool 
 
 ### Requirement: Probe command
 
-`polarion-mcp.exe probe <short name> [--out <folder>]` SHALL call a fixed list of GET endpoints for
-version, projects, work item list with `fields[workitems]=@basic`, the "changed since" query on the
-field `updated`, linked work items, incoming links query, field options of `type`, `status` and
-`linkedWorkItems`, fields metadata, spaces, documents, document parts and revisions. It SHALL print
-one line per endpoint with status, time and the feature it decides, and SHALL write the responses
-with names, IDs, URLs and texts replaced by placeholders into the output folder.
+`polarion-mcp.exe probe <short name> [--out <folder>]` SHALL call a fixed list of GET endpoints that
+covers every endpoint the detection and the tools depend on. It SHALL print one line per endpoint with
+status, time and the feature it decides, and SHALL write the responses with names, IDs, URLs and texts
+replaced by placeholders into the output folder.
+
+#### Scenario: Endpoints covered
+
+- **WHEN** the probe runs against an instance with projects, work items and documents
+- **THEN** it calls version, projects, the work item list with `fields[workitems]=@basic`, the
+  "changed since" query on `updated`, linked work items, the incoming links query, the field options
+  of `type`, `status` and `linkedWorkItems`, fields metadata, spaces, documents, document parts and
+  revisions
 
 #### Scenario: Probe against the company instance
 

@@ -1,7 +1,7 @@
 # requirement-types Specification
 
 ## Purpose
-TBD - created by archiving change add-polarion-tools. Update Purpose after archive.
+Which work item types count as requirements in each project: detection of types and link roles, the automatic and manual mapping, the `project types` command and the types in the tool schemas.
 
 ## Requirements
 

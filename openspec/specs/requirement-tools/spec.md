@@ -1,7 +1,7 @@
 # requirement-tools Specification
 
 ## Purpose
-TBD - created by archiving change add-polarion-tools. Update Purpose after archive.
+The phase 1 read tools: document list, field list, requirement IDs with cursor, requirements with chosen fields and links, each answer compact and inside the response budget, GET only.
 
 ## Requirements
 
