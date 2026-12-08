@@ -1,0 +1,23 @@
+schema: spec-driven
+
+context: |
+  Polarion MCP Manager: an MCP server for Siemens Polarion (read requirements in phase 1,
+  write field values in phase 2) plus a WPF tray app that manages connections/tokens,
+  tool permissions and approvals. Same foundation as AzDO MCP v2 (trosinde/AzDO-mcp).
+  - Concept: docs/konzept/polarion-mcp-konzept.md (German); UI design: docs/konzept/ui-proposal/.
+  - Platform: Windows 10/11 only, .NET 10. Everything runs as the normal user:
+    no admin rights, no UAC, no writes outside the user profile (%LOCALAPPDATA%, %APPDATA%, HKCU).
+  - Product names: PolarionMcp (code, paths), PolarionMcp.Manager.exe (tray), polarion-mcp.exe (server).
+  - Only the Polarion REST API (OpenAPI spec from Siemens); no SOAP web services.
+  - Development and tests run without a real Polarion, against tests/PolarionSimulator.
+  - No new NuGet packages in Core/Server/Manager.Core without asking the owner.
+  - Secrets: tokens never in plain text on disk, in logs, in client configs, in tests or commits.
+    No real server URLs, tokens, names or customer data anywhere in the repo; use placeholders
+    such as https://polarion.example.local/polarion.
+  - Everything in English: artifacts, user-facing UI strings, server messages and the manual.
+
+rules:
+  specs:
+    - Quote UI strings exactly as the application shows them.
+  tasks:
+    - Every task states how it is verified (test name, command or manual check).
