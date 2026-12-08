@@ -28,11 +28,11 @@
 ## 4. End-to-end tests over stdio (stage 3)
 
 - [ ] 4.1 Test fixture: start the simulator per variant; prepare a data folder with the connection, a DPAPI token and all tools Allowed; run `polarion-mcp connection test SIM`; start `--stdio`. Skip off Windows and without a trusted certificate, with the reason from the spec – verify: on Linux the tests report as skipped with the reason; on Windows they run
-- [ ] 4.2 Every offered tool with a success and an error result – verify: test `Every_listed_tool_is_called` compares the calls made with `tools/list`
-- [ ] 4.3 Staged reading of `SIM_MEDIUM` (IDs → packages of 200 → links) within the response budget – verify: test `Staged_reading_returns_every_requirement_once`
-- [ ] 4.4 Variants and types end to end – verify: tests for the scenarios "Instance before Polarion 2512", "Bulk read off", "Document list off", "Requirement types per project", "Restricted token"
-- [ ] 4.5 Faults end to end – verify: tests for the scenarios "429 once", "503 twice", "Expired token", "Dropped connection"
-- [ ] 4.6 Token scan and GET-only check after every test class – verify: test `Nothing_secret_nothing_written` scans stdout, stderr, the audit log and the data folder, and reads the simulator request log
+- [x] 4.2 Every offered tool with a success and an error result – verify: test `Every_listed_tool_is_called` compares the calls made with `tools/list`
+- [x] 4.3 Staged reading of `SIM_MEDIUM` (IDs → packages of 200 → links) within the response budget – verify: test `Staged_reading_returns_every_requirement_once`
+- [x] 4.4 Variants and types end to end – verify: tests for the scenarios "Instance before Polarion 2512", "Bulk read off", "Document list off", "Requirement types per project", "Restricted token"
+- [x] 4.5 Faults end to end – verify: tests for the scenarios "429 once", "503 twice", "Expired token", "Dropped connection"
+- [x] 4.6 Token scan and GET-only check after every test class – verify: test `Nothing_secret_nothing_written` scans stdout, stderr, the audit log and the data folder, and reads the simulator request log
 - [ ] 4.7 Full set with `[Trait("Set", "Full")]`: `SIM_LARGE` with 10 000 IDs via cursor, the 35 s slow answer, every variant – verify: `dotnet run --project tests/PolarionMcp.IntegrationTests -c Release -- -trait "Set=Full"` passes on Windows
 
 ## 5. Workflows
