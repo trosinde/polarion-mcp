@@ -51,4 +51,4 @@
 ## 7. Documentation and finish
 
 - [x] 7.1 `docs/developer.md`: tools, `project types`, `settings.json`; CLAUDE.md unchanged unless commands change. Verify: review in the pull request.
-- [ ] 7.2 `openspec validate --all --strict`, pull request green, merge, archive. Verify: command output; change under `openspec/changes/archive/`.
+- [x] 7.2 `openspec validate --all --strict`, pull request green, merge, archive. Verify: command output; change under `openspec/changes/archive/`.

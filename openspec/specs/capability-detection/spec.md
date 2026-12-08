@@ -10,8 +10,8 @@ The server detects with GET calls what each Polarion instance and token support 
 The server SHALL detect per connection, with harmless GET calls only, at connection test, after a
 token change and at every server start: whether the REST API answers, the Polarion version if the
 instance reports it, the page size limit, the readable projects, and the features "bulk read",
-"changed since filter", "links", "field list" and "history". Setting up a connection SHALL need only
-URL and token.
+"changed since filter", "links", "field list", "document list", "fields metadata" and "history".
+Setting up a connection SHALL need only URL and token.
 
 #### Scenario: Fresh connection
 
@@ -24,6 +24,11 @@ URL and token.
 - **WHEN** `<server URL>/rest/v1/projects` answers 404 or a non-JSON page
 - **THEN** the connection test reports "Polarion REST API not available on this server" and the
   connection offers no tools except `polarion_ping`
+
+#### Scenario: Instance before Polarion 2512
+
+- **WHEN** the fields metadata request answers 404
+- **THEN** "fields metadata" is "no" and `polarion_list_fields` stays listed with the sample source
 
 ### Requirement: Detection result controls the tools
 
@@ -71,11 +76,18 @@ Write "?" (unknown) until phase 2 can test it. Read "no" SHALL block every tool 
 
 ### Requirement: Probe command
 
-`polarion-mcp.exe probe <short name> [--out <folder>]` SHALL call a fixed list of GET endpoints for
-version, projects, work item list with `fields[workitems]=@basic`, the "changed since" query on the
-field `updated`, linked work items, field options and revisions, print one line per endpoint with
-status, time and the feature it decides, and write the responses with names, IDs, URLs and texts
+`polarion-mcp.exe probe <short name> [--out <folder>]` SHALL call a fixed list of GET endpoints that
+covers every endpoint the detection and the tools depend on. It SHALL print one line per endpoint with
+status, time and the feature it decides, and SHALL write the responses with names, IDs, URLs and texts
 replaced by placeholders into the output folder.
+
+#### Scenario: Endpoints covered
+
+- **WHEN** the probe runs against an instance with projects, work items and documents
+- **THEN** it calls version, projects, the work item list with `fields[workitems]=@basic`, the
+  "changed since" query on `updated`, linked work items, the incoming links query, the field options
+  of `type`, `status` and `linkedWorkItems`, fields metadata, spaces, documents, document parts and
+  revisions
 
 #### Scenario: Probe against the company instance
 
