@@ -4,13 +4,13 @@
   Brings the GitHub repository to the desired state of OpenSpec change setup-repository and proves it.
 .DESCRIPTION
   Applies repository settings, security features, Actions settings and the ruleset "main protection",
-  creates the code signing certificate and the signing secrets (Windows only), then runs the audit
+  creates the code signing certificate and the signing secrets (any system), then runs the audit
   (Test-RepositorySetup.ps1). Idempotent: safe to run again.
-  Exit codes: 0 everything matches, 1 deviations, 2 signing skipped on a non-Windows system.
+  Exit codes: 0 everything matches, 1 deviations or a failed signing step.
 .PARAMETER SkipSigning
   Apply and audit the GitHub settings only.
 .PARAMETER SigningOnly
-  Create or reuse the certificate and set the secrets only (Windows).
+  Create or reuse the certificate and set the secrets only.
 .PARAMETER RenewCertificate
   Create a new certificate and overwrite the secrets even if both already exist.
 .EXAMPLE
@@ -76,70 +76,87 @@ function Set-GitHubSettings {
     }
 }
 
+# Design D4: certificate built in memory with .NET, same on Windows, Linux and macOS.
+# The private key leaves the process only through the two secrets (stdin of gh).
 function Set-SigningCertificate {
     $secrets = @(& gh secret list -R $Repository --json name --jq '.[].name' 2>$null)
     $haveSecrets = @($SecretNames | Where-Object { $_ -in $secrets }).Count -eq $SecretNames.Count
-    $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert |
-        Where-Object { $_.Subject -eq $CertSubject -and $_.NotAfter -gt (Get-Date) } |
-        Sort-Object NotAfter -Descending | Select-Object -First 1
 
-    if ($cert -and $haveSecrets -and -not $RenewCertificate) {
-        Write-Host "Signing certificate: reused $($cert.Thumbprint) (valid until $($cert.NotAfter.ToString('yyyy-MM-dd'))); secrets unchanged."
-        if (-not (Test-Path $CerPath)) { Export-PublicCertificate $cert }
-        return
+    if ($haveSecrets -and -not $RenewCertificate) {
+        if (-not (Test-Path $CerPath)) {
+            Write-Host 'Signing secrets exist but build/signing/PolarionMcp.cer is missing – pass -RenewCertificate'
+            return $false
+        }
+        $pub = [Security.Cryptography.X509Certificates.X509Certificate2]::new($CerPath)
+        if ($pub.NotAfter -gt (Get-Date)) {
+            Write-Host "Signing certificate: reused $($pub.Thumbprint) (valid until $($pub.NotAfter.ToString('yyyy-MM-dd'))); secrets unchanged."
+            return $true
+        }
+        Write-Host "Signing certificate $($pub.Thumbprint) expired on $($pub.NotAfter.ToString('yyyy-MM-dd')) – creating a new one."
     }
-    if (-not $PSCmdlet.ShouldProcess($Repository, "create certificate '$CertSubject' and set $($SecretNames -join ', ')")) { return }
+    if (-not $PSCmdlet.ShouldProcess($Repository, "create certificate '$CertSubject' and set $($SecretNames -join ', ')")) { return $true }
 
-    $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $CertSubject `
-        -CertStoreLocation Cert:\CurrentUser\My -KeyAlgorithm RSA -KeyLength 3072 `
-        -HashAlgorithm SHA256 -KeyExportPolicy Exportable -NotAfter (Get-Date).AddYears(3)
-
-    $pfxPath = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName() + '.pfx')
-    $password = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+    $cert = New-CodeSigningCertificate
+    $password = $null; $pfxBase64 = $null; $pfx = $null
     try {
-        $secure = ConvertTo-SecureString $password -AsPlainText -Force
-        Export-PfxCertificate -Cert $cert -FilePath $pfxPath -Password $secure | Out-Null
-        $pfxBase64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($pfxPath))
-        # Secrets only via stdin, never as command-line arguments or output.
+        $password = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+        $pfx = $cert.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pkcs12, $password)
+        $pfxBase64 = [Convert]::ToBase64String($pfx)
+        # Secrets only via stdin, never as command-line arguments, files or output.
         $pfxBase64 | & gh secret set SIGNING_PFX_BASE64 -R $Repository | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'gh secret set SIGNING_PFX_BASE64 failed.' }
         $password | & gh secret set SIGNING_PFX_PASSWORD -R $Repository | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'gh secret set SIGNING_PFX_PASSWORD failed.' }
     } finally {
-        if (Test-Path $pfxPath) { Remove-Item $pfxPath -Force }
+        if ($pfx) { [Array]::Clear($pfx, 0, $pfx.Length) }
         $password = $null; $pfxBase64 = $null
     }
-    Export-PublicCertificate $cert
+
+    New-Item -ItemType Directory -Force -Path (Split-Path $CerPath) | Out-Null
+    [IO.File]::WriteAllBytes($CerPath, $cert.Export([Security.Cryptography.X509Certificates.X509ContentType]::Cert))
     Write-Host "Signing certificate: created $($cert.Thumbprint) (valid until $($cert.NotAfter.ToString('yyyy-MM-dd'))); secrets set."
-    Write-Host "Next: commit build/signing/PolarionMcp.cer and add the thumbprint to SECURITY.md."
+    Write-Host "Public certificate written to $CerPath"
+    Write-Host 'Next: commit build/signing/PolarionMcp.cer and add the thumbprint to SECURITY.md.'
+    $cert.Dispose()
+    return $true
 }
 
-function Export-PublicCertificate($cert) {
-    New-Item -ItemType Directory -Force -Path (Split-Path $CerPath) | Out-Null
-    Export-Certificate -Cert $cert -FilePath $CerPath -Type CERT | Out-Null
-    Write-Host "Public certificate written to $CerPath"
+# Self-signed code signing certificate, RSA 3072, SHA-256, 3 years; never stored in a certificate store.
+function New-CodeSigningCertificate {
+    $rsa = [Security.Cryptography.RSA]::Create(3072)
+    try {
+        $req = [Security.Cryptography.X509Certificates.CertificateRequest]::new(
+            $CertSubject, $rsa, [Security.Cryptography.HashAlgorithmName]::SHA256,
+            [Security.Cryptography.RSASignaturePadding]::Pkcs1)
+        $req.CertificateExtensions.Add([Security.Cryptography.X509Certificates.X509BasicConstraintsExtension]::new($false, $false, 0, $true))
+        $req.CertificateExtensions.Add([Security.Cryptography.X509Certificates.X509KeyUsageExtension]::new(
+            [Security.Cryptography.X509Certificates.X509KeyUsageFlags]::DigitalSignature, $true))
+        $eku = [Security.Cryptography.OidCollection]::new()
+        $eku.Add([Security.Cryptography.Oid]::new('1.3.6.1.5.5.7.3.3', 'Code Signing')) | Out-Null
+        $req.CertificateExtensions.Add([Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new($eku, $false))
+        $req.CertificateExtensions.Add([Security.Cryptography.X509Certificates.X509SubjectKeyIdentifierExtension]::new($req.PublicKey, $false))
+        $now = [DateTimeOffset]::UtcNow
+        return $req.CreateSelfSigned($now.AddMinutes(-5), $now.AddYears(3))
+    } finally {
+        $rsa.Dispose()
+    }
 }
 
 Assert-Gh
 Write-Host "Setup of $Repository"
-$signingSkipped = $false
+$signingFailed = $false
 
 if (-not $SigningOnly) { Set-GitHubSettings }
-
-if (-not $SkipSigning) {
-    if ($IsWindows) { Set-SigningCertificate }
-    else {
-        Write-Host 'Signing certificate: skipped (Windows only) – run on Windows or pass -SkipSigning'
-        $signingSkipped = $true
-    }
-}
+if (-not $SkipSigning) { $signingFailed = -not (Set-SigningCertificate) }
 
 Write-Host ''
 $diff = Write-RepositoryAudit (Get-RepositoryAudit $Repository)
-if (-not $SkipSigning -and $IsWindows -and -not $WhatIfPreference) {
+if (-not $SkipSigning -and -not $WhatIfPreference) {
     $secrets = @(& gh secret list -R $Repository --json name --jq '.[].name' 2>$null)
-    foreach ($s in $SecretNames) { Write-Host ($(if ($s -in $secrets) { "OK   secret.$s" } else { $diff++; "DIFF secret.$s expected=set actual=<missing>" })) }
+    foreach ($s in $SecretNames) {
+        if ($s -in $secrets) { Write-Host "OK   secret.$s" }
+        else { $diff++; Write-Host "DIFF secret.$s expected=set actual=<missing>" }
+    }
 }
-if ($diff -gt 0) { exit 1 }
-if ($signingSkipped) { exit 2 }
+if ($diff -gt 0 -or $signingFailed) { exit 1 }
 exit 0
