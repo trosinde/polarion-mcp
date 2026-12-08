@@ -54,7 +54,7 @@
 
 ## 7. Close-out
 
-- [ ] 7.1 Full check – verify: `dotnet build PolarionMcp.sln -c Release`, both test projects (fast set), and `openspec validate --all --strict` pass; the pull request names any production fix found by the tests, each with its stage 1 test
+- [x] 7.1 Full check – verify: `dotnet build PolarionMcp.sln -c Release`, both test projects (fast set), and `openspec validate --all --strict` pass; the pull request names any production fix found by the tests, each with its stage 1 test
 
 ## Production fixes found by the tests
 
