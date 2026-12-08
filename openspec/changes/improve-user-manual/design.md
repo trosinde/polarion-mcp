@@ -51,12 +51,17 @@ simulator plumbing.
 One ordered replacement table turns simulator values into manual placeholders before rendering:
 `SIM` → `POLARION`, `SIM_SMALL` → `PROJ-X`, `SIM_MEDIUM` → `PROJ-Y`, the simulator base URL →
 `https://polarion.example.local/polarion`, the temporary data folder →
-`%LOCALAPPDATA%\PolarionMcpData`, timestamps and durations → fixed values. The simulator user name
-becomes "Max Muster". After replacement the generator asserts that no `SIM_`, `127.0.0.1`,
+`%LOCALAPPDATA%\PolarionMcpData`, timestamps and durations → fixed values. After replacement the generator asserts that no `SIM_`, `127.0.0.1`,
 `localhost`, `sim-token` or user profile path is left; the documentation tests assert the same on the
 committed files, so a hand-edited image is caught too. Alternative: a simulator option to use the
 manual's names directly. Rejected for now because the simulator's names are used by many tests and
 the mapping is small.
+
+### Questions with no screenshot
+
+Steps that happen in Polarion's own web interface (creating a token) or in an AI client's own setup
+(`claude mcp list`) get no screenshot: the generator cannot make them from a real run, and a drawn
+picture of another product would be invented. The text says what the user sees instead.
 
 ### Token entry shown honestly
 

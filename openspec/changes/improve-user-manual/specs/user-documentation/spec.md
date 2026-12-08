@@ -60,7 +60,8 @@ them.
 The chapter "Getting started" SHALL lead a first-time user in one sequence from an installed server
 to the first answer in an AI client: add a connection, test it, check a project's requirement types,
 register the server in one AI client, and ask a first question. Each step SHALL say what to do, why,
-and what the user sees, with a screenshot, and SHALL link the chapter that explains it in depth.
+and what the user sees, and SHALL link the chapter that explains it in depth. A step that runs
+Polarion MCP SHALL show a screenshot of it.
 
 #### Scenario: Walkthrough is complete
 
