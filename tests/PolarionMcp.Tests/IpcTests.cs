@@ -181,7 +181,8 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
         _h.Permissions.Save(s);
         _host = new ManagerHost(_hub);
         _host.Start();
-        _channel = new ManagerChannel(_hub, approvalTimeout: TimeSpan.FromMilliseconds(400), retryInterval: TimeSpan.FromMilliseconds(100));
+        // Long enough for a slow CI runner to answer; the timeout test uses its own short channel.
+        _channel = new ManagerChannel(_hub, approvalTimeout: TimeSpan.FromSeconds(60), retryInterval: TimeSpan.FromMilliseconds(100));
         _channel.Start();
         _executor = _h.Executor(TestTools.Catalog(TestTools.Read()), _channel);
     }
@@ -233,10 +234,13 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
     [Fact] // Scenario: No answer
     public async Task No_answer_is_denied_after_timeout_and_withdrawn()
     {
-        await Eventually.True(() => _channel.IsConnected);
+        await using var shortChannel = new ManagerChannel(_hub, approvalTimeout: TimeSpan.FromMilliseconds(400), retryInterval: TimeSpan.FromMilliseconds(100));
+        shortChannel.Start();
+        var executor = _h.Executor(TestTools.Catalog(TestTools.Read()), shortChannel);
+        await Eventually.True(() => shortChannel.IsConnected);
         var closed = new List<string>();
         _host.ApprovalClosed += (_, id) => closed.Add(id);
-        var call = Read();
+        var call = executor.ExecuteAsync("polarion_test_read", Args.Of(("project", "XPR_FW")), "Claude Code", TestContext.Current.CancellationToken);
         var req = await NextRequest();
         var result = await call;
         Assert.Equal("No answer – denied", result.Text);

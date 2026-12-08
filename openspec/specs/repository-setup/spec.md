@@ -105,11 +105,18 @@ The ruleset `main protection` SHALL require the status checks `Build and test (W
 The workflow `.github/workflows/ci.yml` SHALL contain the jobs `Build and test (Windows)` (on
 `windows-latest`) and `OpenSpec validate` (on `ubuntu-latest`), run on push to `main`, on every pull
 request and manually, and grant the token only `contents: read`. The build job SHALL restore, build
-(Release, warnings as errors) and test `PolarionMcp.sln` and fail when a test fails.
+(Release, warnings as errors) and test `PolarionMcp.sln`, including the fast set of the integration
+tests against the Polarion simulator, and fail when a test fails.
 
 #### Scenario: Pull request with a failing test
 
 - **WHEN** a pull request makes a test in `tests/PolarionMcp.Tests` fail
+- **THEN** the check `Build and test (Windows)` fails, names the failed test as annotation, and the
+  pull request cannot be merged
+
+#### Scenario: Pull request with a failing integration test
+
+- **WHEN** a pull request makes a test of the fast set in `tests/PolarionMcp.IntegrationTests` fail
 - **THEN** the check `Build and test (Windows)` fails, names the failed test as annotation, and the
   pull request cannot be merged
 
@@ -200,3 +207,20 @@ summary. The exit code SHALL be 0 when everything matches and 1 when any setting
 
 - **WHEN** the owner runs `./build/Setup-Repository.ps1 -WhatIf`
 - **THEN** the script prints what it would change and sends no write request to GitHub
+
+### Requirement: Nightly integration workflow
+
+The workflow `.github/workflows/integration.yml` SHALL run the full set of the integration tests on
+`windows-latest` every night and on manual start. It SHALL grant the token only `contents: read`,
+SHALL NOT be a required check, and SHALL upload the test results.
+
+#### Scenario: Nightly failure
+
+- **WHEN** a test of the full set fails in the nightly run
+- **THEN** the run fails, names the failed test as annotation and keeps the test results as an
+  artifact
+
+#### Scenario: Manual start
+
+- **WHEN** the owner starts `integration.yml` manually on a branch
+- **THEN** the full set runs against that branch
