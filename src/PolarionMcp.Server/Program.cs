@@ -16,6 +16,7 @@ Console.SetError(new StreamWriter(Console.OpenStandardError(), new System.Text.U
 const string Usage = """
     Usage:  polarion-mcp --stdio
             polarion-mcp connection add|set-token|remove|list|test …
+            polarion-mcp project types <connection>/<project> [--set <types> | --auto]
             polarion-mcp probe <short name> [--out <folder>]
             polarion-mcp --version
 
@@ -29,7 +30,7 @@ if (args.Contains("--version"))
 }
 
 var command = args.FirstOrDefault();
-if (command is not ("--stdio" or "connection" or "probe"))
+if (command is not ("--stdio" or "connection" or "probe" or "project"))
 {
     Console.Error.WriteLine($"{McpSetup.ServerName} {McpSetup.Version} – MCP server for Polarion\n\n{Usage}");
     return 2;
@@ -44,7 +45,7 @@ try
 catch (PlatformNotSupportedException ex)
 {
     Console.Error.WriteLine(ex.Message);
-    if (command != "--stdio")
+    if (command is not ("--stdio" or "project"))
     {
         return 3;
     }
@@ -65,6 +66,11 @@ if (command == "connection")
 {
     return await new ConnectionCommand(store, clients, ConnectionCommand.ReadTokenFromConsole, Console.Out, Console.Error)
         .RunAsync(args[1..], cts.Token);
+}
+
+if (command == "project")
+{
+    return new ProjectCommand(store, Console.Out, Console.Error).Run(args[1..]);
 }
 
 if (command == "probe")
@@ -103,7 +109,8 @@ await using var manager = new ManagerChannel(new NamedPipeClientTransport(PipeNa
 manager.Start();
 
 var permissions = new PermissionStore(paths);
-var executor = new ToolExecutor(store, clients, audit, permissions, manager);
+var settings = new PolarionMcp.Core.Settings.SettingsStore(paths);
+var executor = new ToolExecutor(store, clients, audit, permissions, manager, settings: settings);
 var options = McpSetup.CreateOptions(executor);
 
 var transport = new StdioServerTransport(McpSetup.ServerName, NullLoggerFactory.Instance);
@@ -129,6 +136,17 @@ _ = Task.Run(async () =>
     catch (Exception ex) when (ex is OperationCanceledException or IOException or ConfigurationException or TimeoutException)
     {
         Console.Error.WriteLine($"Detection at start incomplete: {ex.Message}");
+    }
+
+    // Types and link roles per project follow in the background (design D2): stale projects only,
+    // saved every 20 projects; each save may change the schemas.
+    try
+    {
+        await executor.DetectTypesAsync(null, staleOnly: true, monitor.CheckAsync, cts.Token);
+    }
+    catch (Exception ex) when (ex is OperationCanceledException or IOException or ConfigurationException or TimeoutException or PolarionException)
+    {
+        Console.Error.WriteLine($"Type detection incomplete: {ex.Message}");
     }
 });
 

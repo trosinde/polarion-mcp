@@ -32,6 +32,8 @@ public sealed class AppPaths
 
     public string PermissionsFile => Path.Combine(Root, "permissions.json");
 
+    public string SettingsFile => Path.Combine(Root, "settings.json");
+
     public string SecretsDirectory => Path.Combine(Root, "secrets");
 
     public string LogsDirectory => Path.Combine(Root, "logs");

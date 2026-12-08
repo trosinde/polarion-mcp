@@ -7,6 +7,7 @@ using PolarionMcp.Core.Detection;
 using PolarionMcp.Core.Ipc;
 using PolarionMcp.Core.Permissions;
 using PolarionMcp.Core.Polarion;
+using PolarionMcp.Core.Settings;
 
 namespace PolarionMcp.Core.Tools;
 
@@ -25,10 +26,12 @@ public sealed class ToolExecutor
     private readonly IManagerChannel _manager;
     private readonly TimeProvider _time;
     private readonly IReadOnlyList<ToolDefinition> _catalog;
+    private readonly SettingsStore _settings;
 
     public ToolExecutor(ConnectionStore store, IPolarionClientFactory clients, AuditLog audit, PermissionStore permissions,
-        IManagerChannel manager, TimeProvider? time = null, IReadOnlyList<ToolDefinition>? catalog = null)
+        IManagerChannel manager, TimeProvider? time = null, IReadOnlyList<ToolDefinition>? catalog = null, SettingsStore? settings = null)
     {
+        _settings = settings ?? new SettingsStore(store.Paths);
         _store = store;
         _clients = clients;
         _audit = audit;
@@ -123,10 +126,13 @@ public sealed class ToolExecutor
             return sb.ToString().TrimEnd();
         }
 
-        sb.AppendLine("Projects (project ID = name (connection)):");
+        sb.AppendLine("Projects (project ID = name (connection) – requirement types):");
         foreach (var (c, p) in projects.OrderBy(x => x.p.Id, StringComparer.OrdinalIgnoreCase))
         {
-            sb.AppendLine($"- {p.Id} = {p.Name} ({c.ShortName})");
+            var types = p.RequirementTypeIds.Count > 0
+                ? "requirement types: " + string.Join(", ", p.RequirementTypeIds.Order(StringComparer.Ordinal))
+                : $"no requirement types set (polarion-mcp project types {c.ShortName}/{p.Id} --set <types>)";
+            sb.AppendLine($"- {p.Id} = {p.Name} ({c.ShortName}) – {types}");
         }
 
         var example = projects[0].p.Id;
@@ -135,6 +141,9 @@ public sealed class ToolExecutor
         {
             sb.AppendLine("A project ID that exists in several connections is written as CONNECTION/PROJECT.");
         }
+
+        sb.AppendLine("The tools return only requirements (the requirement types above); other work items appear only as link targets.");
+        sb.AppendLine("Read in stages and keep answers small: polarion_list_requirement_ids for the IDs, then polarion_get_requirements with only the fields you need (polarion_list_fields lists them), then polarion_get_links. Follow `nextCursor` and `remainingIds` while `more` is true.");
 
         return sb.ToString().TrimEnd();
     }
@@ -209,7 +218,7 @@ public sealed class ToolExecutor
 
         if (effective.Mode == PermissionMode.Ask)
         {
-            var (denied, requestId) = await AskAsync(tool, project, client, record, ct).ConfigureAwait(false);
+            var (denied, requestId) = await AskAsync(tool, args, project, client, record, ct).ConfigureAwait(false);
             record = record with { RequestId = requestId };
             if (denied is not null)
             {
@@ -227,6 +236,7 @@ public sealed class ToolExecutor
 
             var output = await tool.Handler!(new ToolInvocation
             {
+                ResponseBudget = _settings.Get().ResponseBudgetChars,
                 Args = args,
                 Store = _store,
                 Clients = _clients,
@@ -362,10 +372,27 @@ public sealed class ToolExecutor
         return outcomes;
     }
 
+    /// <summary>
+    /// Runs the type and link role detection (design D2): all offered projects, or only those without
+    /// types or with types older than 24 h. <paramref name="onSaved"/> runs after each save.
+    /// </summary>
+    public Task<int> DetectTypesAsync(string? onlyConnection, bool staleOnly, Func<CancellationToken, Task>? onSaved, CancellationToken ct) =>
+        new TypeDetector(_store, _clients, _time).DetectAsync(onlyConnection, staleOnly, onSaved, ct);
+
     // ---------------------------------------------------------------- helpers
 
-    private async Task<(string? Denied, string RequestId)> AskAsync(ToolDefinition tool, ProjectContext? project, string client, AuditRecord record, CancellationToken ct)
+    private async Task<(string? Denied, string RequestId)> AskAsync(ToolDefinition tool, ToolArgs args, ProjectContext? project, string client, AuditRecord record, CancellationToken ct)
     {
+        string? describe = null;
+        try
+        {
+            describe = tool.Describe?.Invoke(args);
+        }
+        catch (ToolArgumentException)
+        {
+            // Invalid arguments fail in the handler with their own message.
+        }
+
         var now = _time.GetUtcNow();
         var request = new ApprovalRequest
         {
@@ -373,7 +400,7 @@ public sealed class ToolExecutor
             Tool = tool.Name,
             Connection = project?.Connection.ShortName,
             Project = project?.Project.Id,
-            Title = $"{client} wants to {(tool.IsWrite ? "change data" : "read data")} in {project?.Project.Id ?? "Polarion"}",
+            Title = $"{client} wants to {describe ?? (tool.IsWrite ? "change data" : "read data")} in {project?.Project.Id ?? "Polarion"}",
             Summary = $"{tool.Name}{(project is null ? "" : " in " + project.Project.Id)}",
             CreatedAt = now,
             ExpiresAt = now + _manager.ApprovalTimeout,
@@ -444,8 +471,18 @@ public sealed class ToolExecutor
         }
     }
 
-    private static SchemaContext SchemaContextFor(IReadOnlyList<Connection> connections) =>
-        new(ProjectValues(connections), connections.Select(c => c.ShortName).ToList());
+    private static SchemaContext SchemaContextFor(IReadOnlyList<Connection> connections)
+    {
+        var usable = connections.Where(c => c.Detection is not { RestAvailable: false }).ToList();
+        var offered = usable.SelectMany(c => c.Projects.Where(p => p.IsOffered)).ToList();
+        return new SchemaContext(
+            ProjectValues(connections),
+            connections.Select(c => c.ShortName).ToList(),
+            offered.SelectMany(p => p.RequirementTypeIds).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
+            offered.SelectMany(p => p.LinkRoles ?? []).Select(r => r.Id).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
+            usable.Any(c => c.Detection?.Offers(Feature.ChangedSince) ?? true),
+            usable.Any(c => c.Detection?.Offers(Feature.DocumentList) ?? true));
+    }
 }
 
 /// <summary>A tool as listed, with the description that names its restrictions.</summary>

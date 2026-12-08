@@ -14,6 +14,8 @@ public enum Feature
     ChangedSince,
     Links,
     FieldList,
+    DocumentList,
+    FieldsMetadata,
     History,
 }
 
@@ -34,6 +36,8 @@ public static class FeatureText
         Feature.ChangedSince => "filter «changed since»",
         Feature.Links => "links & link types",
         Feature.FieldList => "field list & allowed values",
+        Feature.DocumentList => "document list",
+        Feature.FieldsMetadata => "fields metadata",
         Feature.History => "change history",
         _ => f.ToString(),
     };
@@ -60,6 +64,12 @@ public sealed class DetectionResult
     public string? Error { get; set; }
 
     public double DurationSeconds { get; set; }
+
+    /// <summary>Which candidate path answered for the fields metadata ("project" or "global"); null = none.</summary>
+    public string? FieldsMetadataScope { get; set; }
+
+    /// <summary>How documents are listed ("spaces" or "default-space"); null = none.</summary>
+    public string? DocumentListScope { get; set; }
 
     [JsonIgnore]
     public bool RestAvailable => Interface is not null;
@@ -240,8 +250,51 @@ public sealed class CapabilityDetector(TimeProvider? time = null)
             result.Features[Feature.Links] = await OkAsync(client, $"/projects/{p}/workitems/{Uri.EscapeDataString(ids[0])}/linkedworkitems?page%5Bsize%5D=1", ct).ConfigureAwait(false);
 
             result.Features[Feature.FieldList] = await OkAsync(client, $"/projects/{p}/workitems/fields/status/actions/getAvailableOptions?page%5Bsize%5D=1", ct).ConfigureAwait(false);
+
+            var type = FirstType(list.Body);
+            if (type is not null)
+            {
+                (result.Features[Feature.FieldsMetadata], result.FieldsMetadataScope) =
+                    await FirstOkAsync(client, PolarionPaths.FieldsMetadata(projectId, type), ct).ConfigureAwait(false);
+            }
+
+            (result.Features[Feature.DocumentList], result.DocumentListScope) =
+                await FirstOkAsync(client, PolarionPaths.DocumentListProbes(projectId), ct).ConfigureAwait(false);
             return;
         }
+    }
+
+    /// <summary>Tries candidate paths: the first 200 decides "yes"; all "no" (404, 400 …) decide "no".</summary>
+    private static async Task<(FeatureState, string?)> FirstOkAsync(PolarionClient client, IEnumerable<(string Scope, string Path)> candidates, CancellationToken ct)
+    {
+        var state = FeatureState.No;
+        foreach (var (scope, path) in candidates)
+        {
+            var r = await OkAsync(client, path, ct).ConfigureAwait(false);
+            if (r == FeatureState.Yes)
+            {
+                return (FeatureState.Yes, scope);
+            }
+
+            if (r == FeatureState.Unknown)
+            {
+                state = FeatureState.Unknown;
+            }
+        }
+
+        return (state, null);
+    }
+
+    /// <summary>The type of the first work item of a list (attributes.type), if the list carries it.</summary>
+    internal static string? FirstType(string body)
+    {
+        using var doc = JsonDocument.Parse(body);
+        if (!doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        return data.EnumerateArray().Select(e => Attr(e, "type")).FirstOrDefault(t => !string.IsNullOrEmpty(t));
     }
 
     private static async Task<FeatureState> OkAsync(PolarionClient client, string path, CancellationToken ct)
