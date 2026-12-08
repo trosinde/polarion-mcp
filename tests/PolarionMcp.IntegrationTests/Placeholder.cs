@@ -1,0 +1,1 @@
+namespace PolarionMcp.IntegrationTests;
