@@ -377,7 +377,7 @@ public sealed class FeatureDetectionTests : IDisposable
     {
         var d = await Detect();
         Assert.Equal(FeatureState.Yes, d[Feature.DocumentList]);
-        Assert.Equal("spaces", d.DocumentListScope);
+        Assert.Equal("project", d.DocumentListScope);
     }
 
     [Fact]
@@ -425,7 +425,7 @@ public sealed class ProbeEndpointTests : IDisposable
         await new Probe(_h.Clients.Create(c, Harness.Token), console).RunAsync(outDir, TestContext.Current.CancellationToken);
 
         var text = console.ToString();
-        foreach (var decides in new[] { "incoming links query", "work item types", "link roles", "fields metadata, project path", "fields metadata, global path", "document list: spaces", "document list: documents of the default space", "document filter: work items of a document" })
+        foreach (var decides in new[] { "incoming links query", "work item types", "link roles", "fields metadata, project path", "fields metadata, global path", "document list: all documents of the project", "document list: documents of the default space", "document filter: work items of a document" })
         {
             Assert.Contains("→ " + decides, text);
         }

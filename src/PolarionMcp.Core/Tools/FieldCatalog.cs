@@ -215,13 +215,30 @@ public static partial class FieldCatalog
         return strings.All(x => EnumLike().IsMatch(x)) ? "enum" : "string";
     }
 
-    /// <summary>Fields of the metadata answer; the shape is checked loosely until the probe confirms it.</summary>
+    /// <summary>
+    /// Fields of the metadata answer. The Siemens specification sends <c>data.attributes</c> and
+    /// <c>data.relationships</c> as maps from field ID to label and type; list shapes are still
+    /// accepted until the probe confirms the company instance.
+    /// </summary>
     internal static List<FieldInfo> ParseMetadata(string body)
     {
         using var doc = JsonDocument.Parse(body);
         var root = doc.RootElement;
         JsonElement list = default;
-        if (root.TryGetProperty("data", out var data))
+        if (root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object
+            && data.TryGetProperty("attributes", out var map) && map.ValueKind == JsonValueKind.Object && !map.TryGetProperty("fields", out _))
+        {
+            var fromMap = new List<FieldInfo>();
+            AddMapped(fromMap, map);
+            if (data.TryGetProperty("relationships", out var rels) && rels.ValueKind == JsonValueKind.Object)
+            {
+                AddMapped(fromMap, rels);
+            }
+
+            return fromMap;
+        }
+
+        if (root.TryGetProperty("data", out data))
         {
             if (data.ValueKind == JsonValueKind.Array)
             {
@@ -264,6 +281,34 @@ public static partial class FieldCatalog
         }
 
         return fields;
+    }
+
+    /// <summary>Adds the entries of a metadata map: key = field ID, value = {label, type: {kind}}.</summary>
+    private static void AddMapped(List<FieldInfo> fields, JsonElement map)
+    {
+        foreach (var entry in map.EnumerateObject())
+        {
+            var e = entry.Value;
+            if (e.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            var id = entry.Name;
+            var name = CapabilityDetector.Str(e, "label") ?? CapabilityDetector.Str(e, "name");
+            var kind = e.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.Object ? CapabilityDetector.Str(t, "kind") : null;
+            var type = Standard.TryGetValue(id, out var s) ? s.Type : kind switch
+            {
+                null => "unknown",
+                "text-html" => "text/html",
+                "text-plain" => "text",
+                "date-time" => "datetime",
+                _ => kind,
+            };
+            var required = Bool(e, "required") ?? Bool(e, "isRequired");
+            fields.Add(new FieldInfo(id, name ?? (Standard.TryGetValue(id, out var n) ? n.Name : id), type,
+                Bool(e, "custom") ?? Bool(e, "isCustom") ?? !Standard.ContainsKey(id), required is null ? "?" : required.Value ? "yes" : "no"));
+        }
     }
 
     private static bool? Bool(JsonElement e, string name) =>

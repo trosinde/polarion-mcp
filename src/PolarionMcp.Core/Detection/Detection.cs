@@ -68,7 +68,7 @@ public sealed class DetectionResult
     /// <summary>Which candidate path answered for the fields metadata ("project" or "global"); null = none.</summary>
     public string? FieldsMetadataScope { get; set; }
 
-    /// <summary>How documents are listed ("spaces" or "default-space"); null = none.</summary>
+    /// <summary>How documents are listed ("project": all documents, or "default-space"); null = none.</summary>
     public string? DocumentListScope { get; set; }
 
     [JsonIgnore]

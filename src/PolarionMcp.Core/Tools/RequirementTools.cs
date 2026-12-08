@@ -27,29 +27,32 @@ public static class RequirementTools
         var ct = inv.CancellationToken;
         var p = project.Project.Id;
 
-        var spaces = new List<string>();
+        var documents = new List<(string Space, string Id, string? Title)>();
+        var listed = false;
         if (project.Connection.Detection?.DocumentListScope != "default-space")
         {
             try
             {
-                var page = await client.GetAllAsync(PolarionPaths.Spaces(p), 1000, ct).ConfigureAwait(false);
-                spaces.AddRange(page.Items.Select(s => CapabilityDetector.Str(s, "id")).OfType<string>().Select(WorkItemReader.ShortId));
+                var page = await client.GetAllAsync(PolarionPaths.ProjectDocuments(p) + "?" + "fields%5Bdocuments%5D=title", 10_000, ct).ConfigureAwait(false);
+                foreach (var d in page.Items)
+                {
+                    if (SpaceAndDocument(CapabilityDetector.Str(d, "id") ?? "") is var (space, id))
+                    {
+                        documents.Add((space, id, CapabilityDetector.Attr(d, "title")));
+                    }
+                }
+
+                listed = true;
             }
             catch (PolarionException ex) when (ex.Status is HttpStatusCode.NotFound or HttpStatusCode.BadRequest)
             {
             }
         }
 
-        if (spaces.Count == 0)
+        if (!listed)
         {
-            spaces.Add(PolarionPaths.DefaultSpace);
-        }
-
-        var documents = new List<(string Space, string Id, string? Title)>();
-        foreach (var space in spaces.Distinct(StringComparer.Ordinal))
-        {
-            var page = await client.GetAllAsync(PolarionPaths.Documents(p, space) + "?" + "fields%5Bdocuments%5D=title", 10_000, ct).ConfigureAwait(false);
-            documents.AddRange(page.Items.Select(d => (space, Id: DocumentId(CapabilityDetector.Str(d, "id") ?? ""), CapabilityDetector.Attr(d, "title")))
+            var page = await client.GetAllAsync(PolarionPaths.Documents(p, PolarionPaths.DefaultSpace) + "?" + "fields%5Bdocuments%5D=title", 10_000, ct).ConfigureAwait(false);
+            documents.AddRange(page.Items.Select(d => (PolarionPaths.DefaultSpace, Id: DocumentId(CapabilityDetector.Str(d, "id") ?? ""), CapabilityDetector.Attr(d, "title")))
                 .Where(d => d.Id.Length > 0));
         }
 
@@ -71,6 +74,13 @@ public static class RequirementTools
         var more = next < documents.Count;
         var summary = documents.Count == 0 ? $"No documents in {p}." : $"{builder.Count} of {documents.Count} document(s) in {p}.";
         return new ToolOutput(builder.Build(summary, documents.Count, more, more ? new Cursor(next + 1).Encode(hash) : null), builder.Count);
+    }
+
+    /// <summary>Space and document ID from "PROJ/space/doc"; null for any other shape.</summary>
+    private static (string Space, string Id)? SpaceAndDocument(string resourceId)
+    {
+        var parts = resourceId.Split('/');
+        return parts.Length >= 3 ? (parts[1], string.Join('/', parts[2..])) : null;
     }
 
     /// <summary>Document ID from "PROJ/space/doc".</summary>

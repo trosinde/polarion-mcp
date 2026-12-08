@@ -46,7 +46,7 @@ public sealed partial class Probe(PolarionClient client, TextWriter output)
         new("field-options-linkedWorkItems", "link roles", s => s.Project is null ? null : PolarionPaths.FieldOptions(s.Project, "linkedWorkItems") + "?page%5Bsize%5D=50"),
         new("fields-metadata-project", "fields metadata, project path (Polarion 2512+)", s => s.Project is null || s.WorkItemType is null ? null : PolarionPaths.FieldsMetadata("project", s.Project, s.WorkItemType)),
         new("fields-metadata-global", "fields metadata, global path (Polarion 2512+)", s => s.Project is null || s.WorkItemType is null ? null : PolarionPaths.FieldsMetadata("global", s.Project, s.WorkItemType)),
-        new("spaces", "document list: spaces", s => s.Project is null ? null : PolarionPaths.Spaces(s.Project) + "?page%5Bsize%5D=5"),
+        new("documents-project", "document list: all documents of the project", s => s.Project is null ? null : PolarionPaths.ProjectDocuments(s.Project) + "?page%5Bsize%5D=5"),
         new("documents", "document list: documents of the default space", s => s.Project is null ? null : PolarionPaths.Documents(s.Project, PolarionPaths.DefaultSpace) + "?page%5Bsize%5D=5"),
         new("document-parts", "document filter: work items of a document", s => s.Document is not { } d ? null : PolarionPaths.DocumentParts(s.Project!, d.Space, d.Document) + "?page%5Bsize%5D=5"),
         new("revisions", "history (path C, postponed)", _ => "/revisions?page%5Bsize%5D=1"),

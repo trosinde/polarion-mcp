@@ -230,7 +230,27 @@ public sealed class ListDocumentsTests : IDisposable
         _h.Polarion.Documents["XPR_FW"] = [new("_default", "Notes", "Notes", [])];
         var (_, json) = await _h.Call("polarion_list_documents", ("project", "XPR_FW"));
         Assert.Equal(1, json!["total"]!.GetValue<int>());
-        Assert.DoesNotContain(_h.Polarion.Paths(), p => p.EndsWith("/spaces", StringComparison.Ordinal) || p.Contains("/spaces?", StringComparison.Ordinal));
+        Assert.DoesNotContain(_h.Polarion.Paths(), p => p.Contains("/XPR_FW/documents", StringComparison.Ordinal));
+    }
+
+    [Fact] // Contract finding: the specification lists a project's documents with /projects/{id}/documents, not by spaces
+    public async Task Documents_of_every_space_come_from_the_project_document_list()
+    {
+        _h.Polarion.Documents["XPR_FW"] = [new("Specs", "SRS", "System Requirements", []), new("Archive", "Old", "Old", [])];
+        var (_, json) = await _h.Call("polarion_list_documents", ("project", "XPR_FW"));
+        Assert.Equal(["Archive", "Specs"], json!["documents"]!.AsArray().Select(d => d!["space"]!.GetValue<string>()));
+        Assert.Contains(_h.Polarion.Paths(), p => p.Contains("/projects/XPR_FW/documents?", StringComparison.Ordinal));
+        Assert.DoesNotContain(_h.Polarion.Paths(), p => p.Contains("/spaces?", StringComparison.Ordinal) || p.EndsWith("/spaces", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Default_space_when_the_project_document_list_answers_404()
+    {
+        _h.Polarion.Documents["XPR_FW"] = [new("_default", "Notes", "Notes", [])];
+        _h.Polarion.Override("/projects/XPR_FW/documents?", System.Net.HttpStatusCode.NotFound, """{"errors":[{"status":"404"}]}""");
+        var (r, json) = await _h.Call("polarion_list_documents", ("project", "XPR_FW"));
+        Assert.False(r.IsError, r.Text);
+        Assert.Equal("Notes", json!["documents"]![0]!["id"]!.GetValue<string>());
     }
 }
 
@@ -261,6 +281,30 @@ public sealed class ListFieldsTests : IDisposable
         Assert.Equal("a", asil["allowedValues"]![0]!["id"]!.GetValue<string>());
         Assert.Equal(["sysReq", "softwareRequirement"], json["requirementTypes"].Strings());
         Assert.Equal("verifies", json["linkRoles"]![0]!["id"]!.GetValue<string>());
+    }
+
+    [Fact] // Contract finding: the specification sends the metadata as a map from field ID to label and type
+    public async Task Fields_from_metadata_in_the_shape_of_the_specification()
+    {
+        _h.EditConnection("POLARION", c => { c.Detection!.Features[Feature.FieldsMetadata] = FeatureState.Yes; c.Detection.FieldsMetadataScope = "project"; });
+        _h.Polarion.Override("/actions/getFieldsMetadata", System.Net.HttpStatusCode.OK, """
+            {"data":{"type":"fieldsmetadata","attributes":{
+              "title":{"label":"Title","type":{"kind":"string"}},
+              "status":{"label":"Status","type":{"kind":"enum","enumName":"status"}},
+              "asil":{"label":"ASIL","type":{"kind":"enum","enumName":"asil"}},
+              "reviewNote":{"label":"Review note","type":{"kind":"text-html"}}},
+             "relationships":{"author":{"label":"Author","type":{"kind":"relationship","targetResourceTypes":["users"]}}}}}
+            """);
+        var (r, json) = await _h.Call("polarion_list_fields", ("project", "XPR_FW"));
+        Assert.False(r.IsError, r.Text);
+        Assert.Equal("fields metadata", json!["source"]!.GetValue<string>());
+        var fields = json["fields"]!.AsArray().ToDictionary(f => f!["id"]!.GetValue<string>(), f => f!);
+        Assert.Equal(["asil", "author", "reviewNote", "status", "title"], fields.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal("standard", fields["title"]["kind"]!.GetValue<string>());
+        Assert.Equal("custom", fields["asil"]["kind"]!.GetValue<string>());
+        Assert.Equal("Review note", fields["reviewNote"]["name"]!.GetValue<string>());
+        Assert.Equal("text/html", fields["reviewNote"]["type"]!.GetValue<string>());
+        Assert.Equal("?", fields["title"]["required"]!.GetValue<string>());
     }
 
     [Fact] // Scenario: Instance without fields metadata

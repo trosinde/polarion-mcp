@@ -342,25 +342,26 @@ internal sealed class FakePolarion : HttpMessageHandler
 
         if (parts is ["projects", _, "actions", "getFieldsMetadata"])
         {
+            // Siemens specification: attributes as a map from field ID to label and type.
             return !FieldsMetadata ? NotFound() : Json(HttpStatusCode.OK, JsonSerializer.Serialize(new
             {
                 data = new
                 {
                     type = "fieldsmetadata",
-                    attributes = new { fields = MetadataFields.Select(f => new { id = f.Id, name = f.Name, type = new { kind = f.Type }, custom = f.Custom, required = f.Required }) },
+                    attributes = MetadataFields.ToDictionary(f => f.Id, f => (object)new { label = f.Name, type = new { kind = f.Type }, custom = f.Custom, required = f.Required }),
                 },
             }));
         }
 
-        if (parts is ["projects", _, "spaces", ..] && !DocumentsSupported)
+        if (parts is ["projects", _, "spaces", ..] or ["projects", _, "documents"] && !DocumentsSupported)
         {
             return NotFound();
         }
 
         var docs = parts.Length > 1 ? Documents.GetValueOrDefault(parts[1]) ?? [] : [];
-        if (parts is ["projects", var p5, "spaces"])
+        if (parts is ["projects", var p5, "documents"])
         {
-            return List(docs.Select(d => d.Space).Append("_default").Distinct().Select(sp => (object)new { type = "spaces", id = $"{p5}/{sp}" }).ToList(), size, number);
+            return List(docs.Select(d => (object)new { type = "documents", id = $"{p5}/{d.Space}/{d.Id}", attributes = new { title = d.Title } }).ToList(), size, number);
         }
 
         if (parts is ["projects", var p6, "spaces", var space, "documents"])
