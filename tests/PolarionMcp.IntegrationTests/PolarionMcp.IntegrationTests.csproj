@@ -17,4 +17,21 @@
     <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
     <None Include="..\fixtures\**\*.json" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!--
+    The simulator brings the ASP.NET Core framework into this output folder, so the server's own
+    package assemblies are left out here. The stdio tests therefore start the server from a copy of
+    its own build output in server/.
+  -->
+  <Target Name="CopyServerOutput" AfterTargets="Build">
+    <MSBuild Projects="..\..\src\PolarionMcp.Server\PolarionMcp.Server.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="ServerTargetPath" />
+    </MSBuild>
+    <PropertyGroup>
+      <ServerOutputDir>@(ServerTargetPath->'%(RootDir)%(Directory)')</ServerOutputDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <ServerOutputFile Include="$(ServerOutputDir)**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ServerOutputFile)" DestinationFolder="$(OutDir)server\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

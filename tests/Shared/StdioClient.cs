@@ -58,8 +58,14 @@ public sealed class StdioClient : IAsyncDisposable
 
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(60);
 
-    /// <summary>Path of polarion-mcp.dll next to the test assembly.</summary>
-    public static string ServerDll => Path.Combine(AppContext.BaseDirectory, "polarion-mcp.dll");
+    /// <summary>
+    /// Path of polarion-mcp.dll: the copy of the server's build output in server/ when there is one
+    /// (integration tests), otherwise next to the test assembly.
+    /// </summary>
+    public static string ServerDll =>
+        File.Exists(Path.Combine(AppContext.BaseDirectory, "server", "polarion-mcp.dll"))
+            ? Path.Combine(AppContext.BaseDirectory, "server", "polarion-mcp.dll")
+            : Path.Combine(AppContext.BaseDirectory, "polarion-mcp.dll");
 
     public static StdioClient Start(IReadOnlyDictionary<string, string> environment, params string[] args) =>
         new(Process.Start(StartInfo(environment, args))!);
