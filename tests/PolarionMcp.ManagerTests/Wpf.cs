@@ -86,7 +86,8 @@ internal static class Wpf
         window.Show();
         window.UpdateLayout();
         Settle();
-        var content = (FrameworkElement)window.Content;
+        // The window's root visual (below the non-client area) keeps the content's margins.
+        var content = (FrameworkElement)VisualTreeHelper.GetChild(window, 0);
         content.UpdateLayout();
         var width = (int)Math.Ceiling(content.ActualWidth * scale);
         var height = (int)Math.Ceiling(content.ActualHeight * scale);

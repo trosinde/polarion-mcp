@@ -193,6 +193,19 @@
     <Setter Property="Padding" Value="10,8" />
     <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="ContentTemplate">
+      <Setter.Value>
+        <DataTemplate>
+          <TextBlock Text="{Binding}" TextWrapping="NoWrap" Foreground="{DynamicResource SubtleTextBrush}" />
+        </DataTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <!-- Cells do not wrap: a wrapping TextBlock makes auto-sized columns and rows grow. -->
+  <Style x:Key="CellText" TargetType="TextBlock">
+    <Setter Property="TextWrapping" Value="NoWrap" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
   </Style>
   <Style TargetType="DataGridCell">
     <Setter Property="Padding" Value="10,0" />

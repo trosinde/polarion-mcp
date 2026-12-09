@@ -20,11 +20,11 @@
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="200" />
-                    <ColumnDefinition Width="120" />
-                    <ColumnDefinition Width="200" />
+                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="130" />
+                    <ColumnDefinition Width="140" />
                   </Grid.ColumnDefinitions>
-                  <TextBlock VerticalAlignment="Center">
+                  <TextBlock VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
                     <TextBlock.Style>
                       <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                         <Setter Property="Margin" Value="20,0,0,0" />
@@ -41,7 +41,7 @@
                   <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" IsEnabled="{Binding Editable}"
                             Opacity="{Binding IsInherited, Converter={StaticResource InheritedOpacity}}"
                             Visibility="{Binding Editable, Converter={StaticResource Visible}}" AutomationProperties.Name="{Binding Text, StringFormat=Mode of {0}}" />
-                  <Button Grid.Column="2" Style="{StaticResource Link}" Content="Remove override" HorizontalAlignment="Left"
+                  <Button Grid.Column="2" Style="{StaticResource Link}" Content="Remove override" HorizontalAlignment="Left" Margin="8,0,0,0"
                           Command="{Binding DataContext.ResetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
                           Visibility="{Binding CanReset, Converter={StaticResource Visible}}" />
                   <TextBlock Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource Subtle}" Text="{Binding Effective, StringFormat=Effective: {0}}" />

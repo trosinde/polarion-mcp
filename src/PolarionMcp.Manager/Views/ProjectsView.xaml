@@ -8,7 +8,7 @@
     </StackPanel>
     <Grid>
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="320" />
+        <ColumnDefinition Width="260" />
         <ColumnDefinition Width="16" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
@@ -60,17 +60,17 @@
             <StackPanel>
               <TextBlock Style="{StaticResource SectionTitle}" Text="Fields" />
               <StackPanel Orientation="Horizontal">
-                <ComboBox ItemsSource="{Binding RequirementTypes}" SelectedItem="{Binding FieldType}" Width="220" Margin="0,0,8,0" AutomationProperties.Name="Requirement type" />
-                <Button Content="Read fields from Polarion" Command="{Binding ReadFieldsCommand}" />
+                <ComboBox ItemsSource="{Binding RequirementTypes}" SelectedItem="{Binding FieldType}" Width="200" Margin="0,0,8,0" AutomationProperties.Name="Requirement type" />
+                <Button Content="Read fields" Command="{Binding ReadFieldsCommand}" />
               </StackPanel>
               <TextBlock Style="{StaticResource Subtle}" Margin="0,6,0,6" Text="{Binding FieldSource}" />
               <DataGrid ItemsSource="{Binding Fields}" MaxHeight="360" Visibility="{Binding Fields.Count, Converter={StaticResource Visible}}">
                 <DataGrid.Columns>
-                  <DataGridTextColumn Header="Field" Binding="{Binding Id}" Width="180" />
-                  <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" />
-                  <DataGridTextColumn Header="Type" Binding="{Binding DataType}" Width="110" />
-                  <DataGridCheckBoxColumn Header="Custom" Binding="{Binding Custom}" Width="70" />
-                  <DataGridTextColumn Header="Required" Binding="{Binding Required}" Width="80" />
+                  <DataGridTextColumn Header="Field" Binding="{Binding Id}" Width="*" ElementStyle="{StaticResource CellText}" />
+                  <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" ElementStyle="{StaticResource CellText}" />
+                  <DataGridTextColumn Header="Type" Binding="{Binding DataType}" Width="Auto" ElementStyle="{StaticResource CellText}" />
+                  <DataGridCheckBoxColumn Header="Custom" Binding="{Binding Custom}" Width="Auto" />
+                  <DataGridTextColumn Header="Required" Binding="{Binding Required}" Width="Auto" ElementStyle="{StaticResource CellText}" />
                 </DataGrid.Columns>
               </DataGrid>
             </StackPanel>

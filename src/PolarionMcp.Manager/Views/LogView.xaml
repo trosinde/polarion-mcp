@@ -23,12 +23,12 @@
     <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Subtle}" Margin="0,8,0,0" Text="{Binding Message}" />
     <DataGrid ItemsSource="{Binding Rows}">
       <DataGrid.Columns>
-        <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="140" />
-        <DataGridTextColumn Header="Client" Binding="{Binding Client}" Width="120" />
-        <DataGridTextColumn Header="Tool" Binding="{Binding Tool}" Width="230" />
-        <DataGridTextColumn Header="Project" Binding="{Binding Project}" Width="160" />
-        <DataGridTextColumn Header="Items" Binding="{Binding Items}" Width="70" />
-        <DataGridTextColumn Header="Duration" Binding="{Binding Duration}" Width="80" />
+        <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="Auto" ElementStyle="{StaticResource CellText}" />
+        <DataGridTextColumn Header="Client" Binding="{Binding Client}" Width="Auto" ElementStyle="{StaticResource CellText}" />
+        <DataGridTextColumn Header="Tool" Binding="{Binding Tool}" Width="Auto" ElementStyle="{StaticResource CellText}" />
+        <DataGridTextColumn Header="Project" Binding="{Binding Project}" Width="Auto" ElementStyle="{StaticResource CellText}" />
+        <DataGridTextColumn Header="Items" Binding="{Binding Items}" Width="Auto" ElementStyle="{StaticResource CellText}" />
+        <DataGridTextColumn Header="Duration" Binding="{Binding Duration}" Width="Auto" ElementStyle="{StaticResource CellText}" />
         <DataGridTemplateColumn Header="Result" Width="*">
           <DataGridTemplateColumn.CellTemplate>
             <DataTemplate>
