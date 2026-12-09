@@ -127,6 +127,21 @@ public sealed class ManagerViewModelTests : IAsyncDisposable
         Assert.Equal(["requirement"], p.RequirementTypes);
     }
 
+    [Fact] // Scenario: Hide a project (running servers refuse it without a restart)
+    public async Task Hidden_project_is_refused_by_the_executor()
+    {
+        _h.AddConnection("POLARION", "XPR_FW");
+        var executor = _h.Executor();
+        var vm = new ProjectsViewModel(_ctx);
+        vm.Load();
+        vm.Items[0].Visible = false;
+
+        var r = await executor.ExecuteAsync("polarion_list_requirement_ids", Args.Of(("project", "XPR_FW")), "Claude Code", Ct);
+        Assert.True(r.IsError);
+        Assert.Contains("XPR_FW", r.Text);
+        Assert.Empty(_h.Polarion.Requests);
+    }
+
     [Fact]
     public async Task Fields_of_a_requirement_type_are_read_on_request()
     {
@@ -191,6 +206,43 @@ public sealed class ManagerViewModelTests : IAsyncDisposable
         Assert.True(row.IsInherited);
         Assert.Equal(PermissionMode.Blocked, row.Inherited);
         Assert.Equal("Blocked", row.Effective);
+    }
+
+    [Fact]
+    public void Effective_mode_matches_the_resolver()
+    {
+        _h.AddConnection("POLARION", "XPR_FW");
+        var s = new PermissionSettings { Global = new LevelModes { Groups = { [ToolGroup.ReadStructure] = PermissionMode.Ask } } };
+        s.Projects["POLARION/XPR_FW"] = new LevelModes { Tools = { ["polarion_get_links"] = PermissionMode.Blocked } };
+        _h.Permissions.Save(s);
+        var vm = new PermissionsViewModel(_ctx);
+        vm.Load();
+        vm.Scope = vm.Scopes[2];
+        var connection = _h.Store.Find("POLARION")!;
+        foreach (var row in vm.Rows.Where(r => !r.IsGroup && r.Editable))
+        {
+            var tool = PolarionMcp.Core.Tools.ToolCatalog.Find(row.Name)!;
+            var expected = PermissionResolver.Effective(_h.Permissions.Get(), tool.Name, tool.Group, connection, connection.FindProject("XPR_FW"));
+            Assert.Equal(expected.Mode.ToString(), row.Effective);
+        }
+    }
+
+    [Fact] // Scenario: Timeout
+    public async Task Approval_window_closes_when_the_server_withdraws_the_request()
+    {
+        _h.AddConnection("POLARION", "XPR_FW");
+        var s = new PermissionSettings();
+        s.Projects["POLARION/XPR_FW"] = new LevelModes { Groups = { [ToolGroup.ReadRequirements] = PermissionMode.Ask } };
+        _h.Permissions.Save(s);
+        await using var channel = new ManagerChannel(_hub, approvalTimeout: TimeSpan.FromMilliseconds(600), retryInterval: TimeSpan.FromMilliseconds(100));
+        channel.Start();
+        await Eventually.True(() => channel.IsConnected);
+        var vm = new ApprovalsViewModel(_ctx);
+        var r = _h.Executor(manager: channel).ExecuteAsync("polarion_list_requirement_ids", Args.Of(("project", "XPR_FW")), "Claude Code", Ct);
+        await Eventually.True(() => vm.HasRequest);
+        Assert.Equal("No answer – denied", (await r).Text);
+        await Eventually.True(() => !vm.HasRequest);
+        Assert.Equal("", vm.Countdown);
     }
 
     [Fact] // Scenario: Filter and export

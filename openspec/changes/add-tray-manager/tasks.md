@@ -2,7 +2,7 @@
 
 - [x] 1.1 Move the connection test (add, test, set-token, report) from `ConnectionCommand` into a connection service in `PolarionMcp.Core`, `ConnectionCommand` prints its report; verify with the existing connection command tests unchanged and green.
 - [x] 1.2 Add view model base, command and `IUiDispatcher` to `PolarionMcp.Manager.Core`; verify with a unit test that a property change raises `PropertyChanged` and a command honours `CanExecute`.
-- [ ] 1.3 Create `src/PolarionMcp.Manager` (net10.0-windows, WPF, `EnableWindowsTargeting`, package `H.NotifyIcon.Wpf` pinned in `Directory.Packages.props`) and add it to the solution; verify `dotnet build PolarionMcp.sln -c Release` on Linux and on Windows CI without warnings.
+- [x] 1.3 Create `src/PolarionMcp.Manager` (net10.0-windows, WPF, `EnableWindowsTargeting`, package `H.NotifyIcon.Wpf` pinned in `Directory.Packages.props`) and add it to the solution; verify `dotnet build PolarionMcp.sln -c Release` on Linux and on Windows CI without warnings.
 - [ ] 1.4 Single instance with the mutex and the `show` message; verify with a Windows test that starts two Manager processes and sees the second exit with code 0.
 
 ## 2. Tray and approvals
@@ -14,12 +14,12 @@
 ## 3. Views
 
 - [ ] 3.1 Main window with navigation and light/dark theme; verify with a Windows render test in both themes.
-- [ ] 3.2 Overview (instances, connections, calls and errors today, approvals, clients, "Pause", "Resume"); verify with Linux view model tests on a fixture audit log and a fake host, including "Paused by the user" end to end over the pipe.
-- [ ] 3.3 Connections & tokens (add, test, replace token, remove, features, expiry colours, token field never filled); verify with Linux view model tests against the fake Polarion including the 401 case "nothing saved".
-- [ ] 3.4 Projects & fields (visibility switch, requirement types auto/manual, work item types, link roles, fields on demand); verify with Linux view model tests and that a hidden project is refused by `ToolExecutor`.
-- [ ] 3.5 Tools & permissions (groups and tools per level, inherited faded, reset, effective mode, System not editable, no write or history group); verify with Linux view model tests that save and reload `permissions.json` and compare with `PermissionResolver`.
-- [ ] 3.6 MCP clients (states, write with backup, refuse invalid JSON, copy command, WSL snippet, remove); verify with Linux service tests on temporary files and a test that no written file contains the token of a test connection.
-- [ ] 3.7 Log (period, client, project and result filters, summary, Export CSV, Open folder); verify with Linux view model tests on a fixture log and the exported CSV.
+- [x] 3.2 Overview (instances, connections, calls and errors today, approvals, clients, "Pause", "Resume"); verify with Linux view model tests on a fixture audit log and a fake host, including "Paused by the user" end to end over the pipe.
+- [x] 3.3 Connections & tokens (add, test, replace token, remove, features, expiry colours, token field never filled); verify with Linux view model tests against the fake Polarion including the 401 case "nothing saved".
+- [x] 3.4 Projects & fields (visibility switch, requirement types auto/manual, work item types, link roles, fields on demand); verify with Linux view model tests and that a hidden project is refused by `ToolExecutor`.
+- [x] 3.5 Tools & permissions (groups and tools per level, inherited faded, reset, effective mode, System not editable, no write or history group); verify with Linux view model tests that save and reload `permissions.json` and compare with `PermissionResolver`.
+- [x] 3.6 MCP clients (states, write with backup, refuse invalid JSON, copy command, WSL snippet, remove); verify with Linux service tests on temporary files and a test that no written file contains the token of a test connection.
+- [x] 3.7 Log (period, client, project and result filters, summary, Export CSV, Open folder); verify with Linux view model tests on a fixture log and the exported CSV.
 - [ ] 3.8 First-start wizard (Connection, MCP clients, Done, "Skip, set up later"); verify with Linux view model tests and a Windows render test.
 
 ## 4. Build, docs and checks

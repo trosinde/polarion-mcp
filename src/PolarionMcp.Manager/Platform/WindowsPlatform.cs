@@ -9,10 +9,12 @@ using PolarionMcp.Manager.Core.Services;
 namespace PolarionMcp.Manager.Platform;
 
 /// <summary>"Start with Windows": one value under HKCU\…\Run, nowhere else (spec "Start with Windows").</summary>
-public sealed class RegistryAutostart(string exePath) : IAutostart
+public sealed class RegistryAutostart(string exePath, string valueName = RegistryAutostart.DefaultValueName) : IAutostart
 {
     public const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    public const string ValueName = "PolarionMcpManager";
+    public const string DefaultValueName = "PolarionMcpManager";
+
+    public string ValueName { get; } = valueName;
 
     public bool IsEnabled
     {

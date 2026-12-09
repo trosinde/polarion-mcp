@@ -289,16 +289,84 @@ public sealed class ManagerUiTests
     });
 }
 
-/// <summary>Single instance and autostart on the real Windows APIs.</summary>
+/// <summary>Single instance and autostart on the real Windows APIs; one class, so nothing runs in parallel.</summary>
 public sealed class ManagerPlatformTests
 {
-    [Fact] // Scenario: Started twice
-    public async Task Second_instance_signals_show_and_gets_no_mutex()
+    private static string ManagerExe()
     {
-        using var first = SingleInstance.TryAcquire();
-        Assert.NotNull(first);
-        var second = await Task.Run(SingleInstance.TryAcquire);
-        Assert.Null(second);
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PolarionMcp.sln")))
+        {
+            dir = dir.Parent;
+        }
+
+        var exe = Path.Combine(dir!.FullName, "src", "PolarionMcp.Manager", "bin", "Release", "net10.0-windows", "PolarionMcp.Manager.exe");
+        Assert.True(File.Exists(exe), $"{exe} not built");
+        return exe;
+    }
+
+    [Fact] // Scenario: Started twice
+    public async Task Second_process_signals_the_first_and_exits_with_0()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var data = Path.Combine(Path.GetTempPath(), "polarion-mcp-tests", Guid.NewGuid().ToString("N"));
+        var pipe = "PolarionMcp-test-" + Guid.NewGuid().ToString("N");
+        System.Diagnostics.Process Start()
+        {
+            var info = new System.Diagnostics.ProcessStartInfo(ManagerExe(), "--tray") { UseShellExecute = false };
+            info.Environment["POLARIONMCP_DATA"] = data;
+            info.Environment["POLARIONMCP_PIPE"] = pipe;
+            return System.Diagnostics.Process.Start(info)!;
+        }
+
+        using var first = Start();
+        try
+        {
+            // Running once its pipe accepts connections.
+            var transport = new NamedPipeClientTransport(pipe);
+            var end = DateTime.UtcNow.AddSeconds(30);
+            while (true)
+            {
+                await using var probe = await transport.ConnectAsync(TimeSpan.FromMilliseconds(500), ct);
+                if (probe is not null)
+                {
+                    break;
+                }
+
+                Assert.False(first.HasExited, $"first Manager exited with {(first.HasExited ? first.ExitCode : 0)}");
+                Assert.True(DateTime.UtcNow < end, "first Manager did not open its pipe");
+            }
+
+            using var second = Start();
+            await second.WaitForExitAsync(ct).WaitAsync(TimeSpan.FromSeconds(30), ct);
+            Assert.Equal(0, second.ExitCode);
+            Assert.False(first.HasExited);
+        }
+        finally
+        {
+            if (!first.HasExited)
+            {
+                first.Kill();
+            }
+
+            try
+            {
+                Directory.Delete(data, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Mutex_is_taken_once_and_show_reaches_the_host()
+    {
+        using (var first = SingleInstance.TryAcquire())
+        {
+            Assert.NotNull(first);
+            Assert.Null(await Task.Run(SingleInstance.TryAcquire));
+        }
 
         var pipe = "PolarionMcp-test-" + Guid.NewGuid().ToString("N");
         await using var host = new ManagerHost(new NamedPipeServerTransport(pipe));
@@ -312,20 +380,24 @@ public sealed class ManagerPlatformTests
     [Fact] // Scenario: Switched on
     public void Start_with_windows_writes_only_the_run_value()
     {
-        var autostart = new RegistryAutostart(@"C:\Users\max.muster\AppData\Local\PolarionMcp\PolarionMcp.Manager.exe");
-        var before = autostart.IsEnabled;
+        var name = "PolarionMcpManagerTest" + Guid.NewGuid().ToString("N")[..8];
+        var autostart = new RegistryAutostart(@"C:\Users\max.muster\AppData\Local\PolarionMcp\PolarionMcp.Manager.exe", name);
         try
         {
+            Assert.False(autostart.IsEnabled);
             autostart.Set(true);
             Assert.True(autostart.IsEnabled);
-            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RegistryAutostart.RunKey)!;
-            Assert.Equal(@"""C:\Users\max.muster\AppData\Local\PolarionMcp\PolarionMcp.Manager.exe"" --tray", key.GetValue(RegistryAutostart.ValueName));
+            using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RegistryAutostart.RunKey)!)
+            {
+                Assert.Equal(@"""C:\Users\max.muster\AppData\Local\PolarionMcp\PolarionMcp.Manager.exe"" --tray", key.GetValue(name));
+            }
+
             autostart.Set(false);
             Assert.False(autostart.IsEnabled);
         }
         finally
         {
-            autostart.Set(before);
+            autostart.Set(false);
         }
     }
 }
