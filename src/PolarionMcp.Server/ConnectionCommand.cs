@@ -52,17 +52,15 @@ internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFa
         }
     }
 
+    private ConnectionService Service => new(store, clients, _time);
+
     private async Task<int> AddAsync(string shortName, string url, DateOnly? expires, CancellationToken ct)
     {
-        var candidate = new Connection
+        var name = ConnectionRules.NormalizeShortName(shortName);
+        ConnectionRules.NormalizeUrl(url);
+        if (store.Find(name) is not null)
         {
-            ShortName = ConnectionRules.NormalizeShortName(shortName),
-            Url = ConnectionRules.NormalizeUrl(url),
-            TokenExpires = expires,
-        };
-        if (store.Find(candidate.ShortName) is not null)
-        {
-            throw new ConfigurationException($"Short name “{candidate.ShortName}” is already in use");
+            throw new ConfigurationException($"Short name “{name}” is already in use");
         }
 
         var token = ReadTokenOrFail();
@@ -71,19 +69,14 @@ internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFa
             return 1;
         }
 
-        output.WriteLine($"Testing {candidate.ShortName} …");
-        var outcome = await new CapabilityDetector(_time).DetectAsync(clients.Create(candidate, token), ct);
-        if (outcome.Unauthorized || !outcome.Result.RestAvailable)
+        output.WriteLine($"Testing {name} …");
+        var result = await Service.AddAsync(name, url, token, expires, ct);
+        if (!Print(result))
         {
-            error.WriteLine(outcome.Result.Error ?? "Connection test failed");
-            error.WriteLine("Nothing saved.");
             return 1;
         }
 
-        store.Add(candidate.ShortName, candidate.Url, token, expires, c => CapabilityDetector.Apply(c, outcome));
-        await DetectTypesAsync(candidate.ShortName, ct);
-        Report(store.Find(candidate.ShortName)!);
-        output.WriteLine($"Saved {candidate.ShortName}.");
+        output.WriteLine($"Saved {name}.");
         return 0;
     }
 
@@ -96,18 +89,12 @@ internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFa
             return 1;
         }
 
-        var outcome = await new CapabilityDetector(_time).DetectAsync(clients.Create(connection, token), ct);
-        if (outcome.Unauthorized)
+        var result = await Service.SetTokenAsync(connection.ShortName, token, expires, ct);
+        if (!Print(result))
         {
-            error.WriteLine(outcome.Result.Error);
-            error.WriteLine("Token not replaced.");
             return 1;
         }
 
-        store.SetToken(connection.ShortName, token, expires);
-        store.Update(doc => CapabilityDetector.Apply(ConnectionStore.Require(doc, connection.ShortName), outcome));
-        await DetectTypesAsync(connection.ShortName, ct);
-        Report(store.Find(connection.ShortName)!);
         output.WriteLine($"Token of {connection.ShortName} replaced.");
         return 0;
     }
@@ -139,63 +126,46 @@ internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFa
 
     private async Task<int> TestAsync(string shortName, CancellationToken ct)
     {
-        var connection = store.Find(shortName) ?? throw new ConfigurationException($"Unknown connection “{shortName}”");
-        string token;
-        try
+        var result = await Service.TestAsync(shortName, ct);
+        if (result.Errors.Count > 0)
         {
-            token = store.ReadToken(connection);
-        }
-        catch (SecretUnreadableException)
-        {
-            error.WriteLine(SecretUnreadableException.ShortText);
+            foreach (var e in result.Errors)
+            {
+                error.WriteLine(e);
+            }
+
             return 1;
         }
 
-        var outcome = await new CapabilityDetector(_time).DetectAsync(clients.Create(connection, token), ct);
-        store.Update(doc => CapabilityDetector.Apply(ConnectionStore.Require(doc, connection.ShortName), outcome));
-        await DetectTypesAsync(connection.ShortName, ct);
-        Report(store.Find(connection.ShortName)!);
-        return outcome.Result.Error is null ? 0 : 1;
+        Print(result);
+        return result.Ok ? 0 : 1;
     }
 
-    private void Report(Connection c)
+    /// <summary>Errors to stderr and false; otherwise warnings to stderr, the report to stdout and true.</summary>
+    private bool Print(ConnectionResult result)
     {
-        var d = c.Detection;
-        var today = DateOnly.FromDateTime(_time.GetLocalNow().DateTime);
-        output.WriteLine($"Server            {(d?.Error is { } e ? e : $"reachable · {d?.DurationSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s")}");
-        output.WriteLine($"Interface         {d?.Interface ?? "–"}");
-        output.WriteLine($"Polarion version  {d?.Version ?? "unknown"}");
-        output.WriteLine($"Page size (max.)  {d?.PageSizeLimit} per call");
-        output.WriteLine($"Token             {ExpiryStatus.For(c, today).Text}");
-        if (d is not null)
+        if (result.Errors.Count > 0)
         {
-            foreach (var f in Enum.GetValues<Feature>())
+            foreach (var e in result.Errors)
             {
-                output.WriteLine($"  {f.Display(),-30} {(d[f] switch { FeatureState.Yes => "yes", FeatureState.No => f == Feature.History ? "not in REST API · postponed" : "no", _ => "?" })}");
+                error.WriteLine(e);
             }
+
+            return false;
         }
 
-        output.WriteLine($"Projects readable {c.Projects.Count(p => p.Read == Right.Yes)}");
-        var offered = c.Projects.Where(p => p.IsOffered).ToList();
-        var withoutTypes = offered.Where(p => p.RequirementTypeIds.Count == 0).Select(p => p.Id).ToList();
-        output.WriteLine($"Requirement types set for {offered.Count - withoutTypes.Count} of {offered.Count} projects");
-        if (withoutTypes.Count > 0)
+        foreach (var w in result.Warnings)
         {
-            output.WriteLine($"  none in: {string.Join(", ", withoutTypes.Take(10))}{(withoutTypes.Count > 10 ? ", …" : "")} – set them with: polarion-mcp project types {c.ShortName}/<project> --set <types>");
+            error.WriteLine(w);
         }
-    }
 
-    /// <summary>Full type and link role pass in the foreground (design D2).</summary>
-    private async Task DetectTypesAsync(string shortName, CancellationToken ct)
-    {
-        try
+        var today = DateOnly.FromDateTime(_time.GetLocalNow().DateTime);
+        foreach (var line in ConnectionService.ReportLines(result.Connection!, today))
         {
-            await new TypeDetector(store, clients, _time).DetectAsync(shortName, staleOnly: false, null, ct);
+            output.WriteLine(line);
         }
-        catch (PolarionException ex)
-        {
-            error.WriteLine($"Type detection incomplete: {ex.Message}");
-        }
+
+        return true;
     }
 
     private string? ReadTokenOrFail()
