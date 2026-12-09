@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="703" height="149" viewBox="0 0 703 149" role="img">
+  <title>Adding a connection with a wrong token</title>
+  <style>
+    .m { font: 13px Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace; white-space: pre; }
+    .o { fill: #d6dde5; } .c { fill: #ffffff; } .p { fill: #7ee787; } .e { fill: #ff9b8f; } .i { fill: #9aa4af; }
+    .t { font: 12px 'Segoe UI', Arial, sans-serif; fill: #c9d1d9; }
+    .h { font: bold 14px 'Segoe UI', Arial, sans-serif; fill: #24292f; }
+    .l { font: bold 12px 'Segoe UI', Arial, sans-serif; fill: #57606a; }
+    .s { font: 14px 'Segoe UI', Arial, sans-serif; fill: #24292f; white-space: pre; }
+    .k { font: 12px Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace; fill: #24292f; white-space: pre; }
+    .f { font: italic 12px 'Segoe UI', Arial, sans-serif; fill: #57606a; }
+  </style>
+  <rect width="703" height="149" rx="8" fill="#1f2328"/>
+  <rect width="703" height="30" rx="8" fill="#3a3f46"/>
+  <rect y="22" width="703" height="8" fill="#3a3f46"/>
+  <circle cx="16" cy="15" r="5" fill="#6e7681"/><circle cx="32" cy="15" r="5" fill="#6e7681"/><circle cx="48" cy="15" r="5" fill="#6e7681"/>
+  <text x="351" y="19" text-anchor="middle" class="t">Adding a connection with a wrong token</text>
+  <text x="16" y="50" class="m"><tspan class="p">PS&gt; </tspan><tspan class="c">polarion-mcp connection add POLARION --url https://polarion.example.local/polarion</tspan></text>
+  <text x="16" y="69" class="m i">Token (input hidden):</text>
+  <text x="16" y="88" class="m o">Testing POLARION …</text>
+  <text x="16" y="107" class="m e">401 Token expired or invalid</text>
+  <text x="16" y="126" class="m e">Nothing saved.</text>
+</svg>

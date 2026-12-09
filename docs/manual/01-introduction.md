@@ -1,9 +1,29 @@
 # 1. Introduction
 
-Polarion MCP connects AI clients with Siemens Polarion. An AI client – Claude Code, Claude Desktop,
-OpenCode or VS Code with Copilot – starts the program `polarion-mcp.exe` and talks to it through the
-Model Context Protocol (MCP). The server offers tools such as "list the requirement IDs of a
-project" or "read these requirements", and calls the Polarion REST API with your token.
+Polarion MCP lets an AI assistant read your requirements in Siemens Polarion. You ask in plain
+language – "Which system requirements of PROJ-X are still in draft?" – and the AI fetches the
+answer from Polarion itself, with your rights, instead of you copying requirements into the chat.
+
+## How it works
+
+```text
+You ──question──▶ AI client ──tool call──▶ polarion-mcp.exe ──REST API, your token──▶ Polarion
+    ◀──answer───           ◀──result─────                   ◀──────────────────────
+```
+
+An AI client – Claude Code, Claude Desktop, OpenCode or VS Code with Copilot – starts the program
+`polarion-mcp.exe` on your computer and talks to it through the Model Context Protocol (MCP). The
+program offers the AI a small set of tools, such as "list the requirement IDs of a project" or
+"read these requirements". When the AI calls one, the program checks your permissions, calls the
+Polarion REST API with your token and returns the result.
+
+A typical exchange looks like this:
+
+![A chat in which the user asks which system requirements of PROJ-X are in draft and the AI calls polarion_list_requirement_ids](images/chat-requirement-ids.svg)
+
+*Illustration: real tool call and result against a test server; the AI's wording varies.*
+
+To set it up, follow [chapter 2](02-getting-started.md).
 
 ## What you control
 

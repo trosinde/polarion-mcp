@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="780" height="344" viewBox="0 0 780 344" role="img">
+  <title>A call the permissions block</title>
+  <style>
+    .m { font: 13px Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace; white-space: pre; }
+    .o { fill: #d6dde5; } .c { fill: #ffffff; } .p { fill: #7ee787; } .e { fill: #ff9b8f; } .i { fill: #9aa4af; }
+    .t { font: 12px 'Segoe UI', Arial, sans-serif; fill: #c9d1d9; }
+    .h { font: bold 14px 'Segoe UI', Arial, sans-serif; fill: #24292f; }
+    .l { font: bold 12px 'Segoe UI', Arial, sans-serif; fill: #57606a; }
+    .s { font: 14px 'Segoe UI', Arial, sans-serif; fill: #24292f; white-space: pre; }
+    .k { font: 12px Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace; fill: #24292f; white-space: pre; }
+    .f { font: italic 12px 'Segoe UI', Arial, sans-serif; fill: #57606a; }
+  </style>
+  <rect width="780" height="344" rx="8" fill="#f6f7f9" stroke="#d0d5dc"/>
+  <text x="16" y="26" class="h">A call the permissions block</text>
+  <line x1="0" y1="36" x2="780" y2="36" stroke="#d0d5dc"/>
+  <rect x="495" y="46" width="269" height="50" rx="10" fill="#dbe9ff" stroke="#b6d1f7"/>
+  <text x="509" y="64" class="l">You</text>
+  <text x="509" y="84" class="s">List the requirements of PROJ-Y.</text>
+  <rect x="16" y="108" width="748" height="78" rx="10" fill="#eef0f3" stroke="#d0d5dc"/>
+  <text x="30" y="126" class="l">Tool call · polarion_list_requirement_ids</text>
+  <text x="30" y="144" class="k">{</text>
+  <text x="30" y="160" class="k">  "project": "PROJ-Y"</text>
+  <text x="30" y="176" class="k">}</text>
+  <rect x="16" y="198" width="748" height="46" rx="10" fill="#fdecec" stroke="#f2b8b8"/>
+  <text x="30" y="216" class="l">Tool result (error) · polarion_list_requirement_ids</text>
+  <text x="30" y="234" class="k">Tool blocked</text>
+  <rect x="16" y="256" width="584" height="50" rx="10" fill="#ffffff" stroke="#d0d5dc"/>
+  <text x="30" y="274" class="l">AI</text>
+  <text x="30" y="294" class="s">I may not read PROJ-Y: your Polarion MCP permissions block it. I can read PROJ-X.</text>
+  <text x="16" y="332" class="f">Illustration: real tool call and result against a test server; the AI's wording varies.</text>
+</svg>

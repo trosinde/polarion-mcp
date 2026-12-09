@@ -1,0 +1,115 @@
+# 4. Connections and tokens
+
+A **connection** is a Polarion server plus your personal access token for it, under a short name
+such as `POLARION`. You need one connection per Polarion server; most people have exactly one. The
+AI never sees the token: it names projects, and Polarion MCP picks the connection and the token.
+
+You set up connections once, on the command line. Afterwards you come back here when a token
+expires, when you get access to a second server, or when the AI cannot read a project.
+
+In the examples, `polarion-mcp` stands for the full path of `polarion-mcp.exe`
+([chapter 3](03-installation.md) shows how to set the alias).
+
+## Add a connection
+
+```powershell
+polarion-mcp connection add POLARION --url https://polarion.example.local/polarion --expires 2027-02-01
+```
+
+The command asks for the token without showing it, tests it, and saves the connection only if the
+test passes:
+
+![The connection add command asks for the token without echo, tests the server and prints a report ending in Saved POLARION](images/cli-connection-add.svg)
+
+The screenshot was taken without `--expires`, so the token line says "expiry unknown". With the
+option it shows how many days are left and warns you in time.
+
+The rules for the parts of the command:
+
+- **Short name**: 2–16 characters (letters, digits, `-` and `_`), starting with a letter. It is
+  stored in upper case.
+- **URL**: the base address of Polarion, with HTTPS, ending in `/polarion`, without a query or a user
+  name.
+- **`--expires`**: the expiry date of the token as `yyyy-mm-dd`. It drives the token status
+  (green, yellow, red); without it the status is "expiry unknown".
+- **Token**: typed or pasted without echo. You can also pipe it in, for example from a password
+  manager's command line. **Never pass the token as an argument**: the command refuses `--token`.
+
+If the test fails, nothing is saved and the command says why:
+
+![The connection add command with a wrong token prints 401 Token expired or invalid and Nothing saved](images/cli-connection-add-wrong-token.svg)
+
+## What the test checks
+
+`connection add`, `connection test` and `connection set-token` run the same detection. It answers
+three questions: can Polarion MCP reach the server with this token, what can this server do, and
+which projects can the token read. You see the answers in the report:
+
+```powershell
+polarion-mcp connection test POLARION
+```
+
+![The connection test command prints a report: server reachable, REST API v1, Polarion version 2512, the features and 4 readable projects](images/cli-connection-test.svg)
+
+| Line | Meaning |
+|---|---|
+| Server | "reachable" with the answer time, or the error, for example "401 Token expired or invalid" |
+| Interface | the Polarion REST API version that answered |
+| Polarion version | the server version; some features depend on it |
+| Page size (max.) | the most items Polarion returns per call; the tools page through larger results |
+| Token | the token status from the expiry date: days left, "expired" or "expiry unknown" |
+| features | "yes", "no" or "?" (not determined); a "no" removes the matching tool or option for this connection |
+| Projects readable | the projects the token can read; each appears for the AI |
+| Requirement types set | for how many projects Polarion MCP knows the requirement types ([chapter 5](05-projects-and-requirement-types.md)) |
+
+The server also repeats the detection in the background each time an AI client starts it, so a
+feature switched on later in Polarion appears without you doing anything.
+
+When Polarion refuses the token, the report keeps the features found last time and marks the
+token as expired:
+
+![The connection test command with an expired token prints 401 Token expired or invalid in the Server line and Token expired](images/cli-connection-test-expired.svg)
+
+## See all connections
+
+```powershell
+polarion-mcp connection list
+```
+
+![The connection list command prints one line for POLARION with its URL, token status, 4 projects and the interface](images/cli-connection-list.svg)
+
+## Replace an expired token
+
+Create a new token in Polarion, then:
+
+```powershell
+polarion-mcp connection set-token POLARION --expires 2027-08-01
+```
+
+The new token is tested first; if Polarion refuses it, the old one stays and the command says
+"Token not replaced.". Running AI clients use the new token from their next call.
+
+## Remove a connection
+
+```powershell
+polarion-mcp connection remove POLARION
+```
+
+This removes the connection, its encrypted token and its project settings. Your permissions file
+and the activity log stay.
+
+## Several servers
+
+Add one connection per server, each with its own short name and token:
+
+```powershell
+polarion-mcp connection add POLARION --url https://polarion.example.local/polarion
+polarion-mcp connection add POLARION-TEST --url https://polarion-test.example.local/polarion
+```
+
+The AI writes a project ID as it is (`PROJ-X`) when only one server has it. A project ID that exists
+on several servers is written with the short name in front: `POLARION/PROJ-X`.
+
+## With the tray Manager
+
+Follows with the tray Manager (Change 4).
