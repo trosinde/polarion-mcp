@@ -216,6 +216,8 @@ public sealed class MainViewModel : ObservableObject
         Tray.StoppedAll += (_, _) => RefreshLive();
     }
 
+    public ManagerContext Context => _ctx;
+
     public bool NeedsFirstStart => _ctx.Store.Connections.Count == 0;
 
     public Page Page

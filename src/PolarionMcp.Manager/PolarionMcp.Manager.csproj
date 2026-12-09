@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- The solution also builds on Linux (CI, cloud sessions); the app runs on Windows only. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>PolarionMcp.Manager</AssemblyName>
+    <RootNamespace>PolarionMcp.Manager</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="H.NotifyIcon.Wpf" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PolarionMcp.Core\PolarionMcp.Core.csproj" />
+    <ProjectReference Include="..\PolarionMcp.Manager.Core\PolarionMcp.Manager.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\*.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PolarionMcp.ManagerTests" />
+  </ItemGroup>
+</Project>

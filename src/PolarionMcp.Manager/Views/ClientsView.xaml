@@ -1,0 +1,36 @@
+<UserControl x:Class="PolarionMcp.Manager.Views.ClientsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="0,0,0,20">
+      <TextBlock Style="{StaticResource PageTitle}" Text="MCP clients" />
+      <TextBlock Style="{StaticResource Lead}" Text="Register the server with your AI tools. The entries hold only the path to polarion-mcp.exe – never a token." />
+      <TextBlock Style="{StaticResource Subtle}" Margin="0,0,0,12" Text="{Binding ServerExe, StringFormat=Server: {0}}" />
+      <ItemsControl ItemsSource="{Binding Items}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Tag="{Binding State, Converter={StaticResource PillColor}}">
+                    <TextBlock Style="{StaticResource PillText}" Text="{Binding StateText}" />
+                  </Border>
+                  <TextBlock Style="{StaticResource SectionTitle}" Text="{Binding Name}" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource Subtle}" Text="{Binding Hint}" Margin="0,0,0,8" />
+                <TextBlock Style="{StaticResource Subtle}" Text="{Binding ConfigFile}" Visibility="{Binding CanWrite, Converter={StaticResource Visible}}" Margin="0,0,0,8" />
+                <TextBox Style="{StaticResource Mono}" Text="{Binding Snippet, Mode=OneWay}" />
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                  <Button Style="{StaticResource Primary}" Content="Write to configuration" Command="{Binding WriteCommand}" Visibility="{Binding CanWrite, Converter={StaticResource Visible}}" />
+                  <Button Content="Remove entry" Command="{Binding RemoveCommand}" Visibility="{Binding CanWrite, Converter={StaticResource Visible}}" />
+                  <Button Content="Copy" Command="{Binding CopyCommand}" />
+                  <TextBlock Text="{Binding Message}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
