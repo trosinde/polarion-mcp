@@ -8,7 +8,7 @@ All examples use placeholders: the server `https://polarion.example.local/polari
 `POLARION`, the project `PROJ-X` and the user "Max Muster". The screenshots were made against a test
 server that simulates Polarion; your projects, IDs and numbers will differ.
 
-Chapters about parts that are not yet delivered, such as the tray Manager, show their headings and
+Chapters about parts that are not yet delivered, such as the installer, show their headings and
 say when they follow.
 
 1. [Introduction](01-introduction.md) – what Polarion MCP does and what you control

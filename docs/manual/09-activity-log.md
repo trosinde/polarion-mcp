@@ -36,4 +36,8 @@ The log holds metadata only: no field values, no requirement texts, no tokens.
 
 ## Viewing the log
 
-Follows with the tray Manager (Change 4). Until then, open the files in any text editor.
+"Log" in the Manager shows the calls with filters for period, client, project and result, and a
+summary line. "Export CSV" saves what the filter shows; "Open folder" opens the log folder. The files
+are plain JSON lines, so any text editor works as well.
+
+![Log: tool calls of today with client, tool, project, items, duration and result](images/manager-log.png)

@@ -83,7 +83,8 @@ not offered for that connection. `connection test` lists the features.
 ### Polarion MCP Manager not running – approval not possible
 
 The permission for this call is Ask, and approvals need the tray Manager
-([chapter 7](07-approvals.md)). Until it is available, set the mode to Allowed or Blocked.
+([chapter 7](07-approvals.md)). Start `PolarionMcp.Manager.exe`, or set the mode to Allowed or
+Blocked.
 
 ## The command line says
 

@@ -146,4 +146,11 @@ the projects where a tool is not available, and a call for another project of `P
 
 *Illustration: real tool call and result against a test server; the AI's wording varies.*
 
-Editing permissions with a user interface follows with the tray Manager (Change 4).
+## In the Manager
+
+"Tools & permissions" edits `permissions.json`. Choose the level (global, a connection or a project),
+then a mode per group or tool. Rows without their own value show the inherited mode, faded;
+"Remove override" brings a row back to the inherited mode. "Effective" is what the next call gets.
+Running servers apply every change from their next call.
+
+![Tools & permissions at the level POLARION / PROJ-X: polarion_get_links is set to Ask, the other tools inherit](images/manager-permissions.png)

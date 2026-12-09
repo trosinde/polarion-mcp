@@ -98,4 +98,11 @@ The client configuration never contains a token.
 
 ## Automatic setup
 
-Follows with the tray Manager (Change 4).
+"MCP clients" in the Manager shows each client with its state. For Claude Desktop and VS Code,
+"Write to configuration" adds the entry `polarion` to the client's file and keeps the old file as
+`.bak`; other servers in the file stay. A file that is not valid JSON is left unchanged. For Claude
+Code and OpenCode in WSL, "Copy" puts the command or the JSON on the clipboard.
+
+![MCP clients: Claude Code, Claude Desktop (set up), VS Code and OpenCode with their entries](images/manager-clients.png)
+
+Restart the client after writing its configuration.

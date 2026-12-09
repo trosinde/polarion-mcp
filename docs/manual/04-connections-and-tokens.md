@@ -112,4 +112,11 @@ on several servers is written with the short name in front: `POLARION/PROJ-X`.
 
 ## With the tray Manager
 
-Follows with the tray Manager (Change 4).
+"Connections & tokens" does the same as the commands above, with the same test: "Test and save"
+saves a connection only when the test passed, "Replace token" tests the new token first. The token
+field stays empty for a saved connection – the token cannot be shown again.
+
+![Connections & tokens: the connection POLARION with token expiry, detected features and test report](images/manager-connections.png)
+
+The token expiry is green, yellow when the reminder period has started, and red when it has
+expired.

@@ -91,8 +91,12 @@ Every project your token can read appears automatically after `connection add` o
 A project the token can no longer read keeps its settings and gets read "no"; the tools refuse it.
 `polarion_list_projects` shows the AI exactly the projects it may use.
 
-Hiding single projects follows with the tray Manager (Change 4). Until then you can block the
-tools for a project in `permissions.json` ([chapter 6](06-tools-and-permissions.md)).
+In the Manager, "Projects & fields" lists the projects with a check box "visible". A hidden project
+is refused at the next call and left out of what the AI is told; no restart needed. The same view
+sets the requirement types ("Save requirement types" or "Choose automatically") and reads the fields
+of a type from Polarion on request.
+
+![Projects & fields: PROJ-X with its work item types, the requirement types and the fields read from Polarion](images/manager-projects.png)
 
 ## Refresh
 

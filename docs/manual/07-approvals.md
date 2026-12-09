@@ -3,20 +3,31 @@
 When a call has the permission Ask, you decide before it runs: the call waits, you see which tool
 wants to do what on which project, and you allow or deny it.
 
-## Without the tray Manager
-
-Approvals are shown by Polarion MCP Manager. While it is not running, every call with the permission
-Ask is refused with "Polarion MCP Manager not running – approval not possible", and the activity log
-records it. Calls with the permission Allowed work as usual.
-
 ## Approve or deny a call
 
-Follows with the tray Manager (Change 4).
+Polarion MCP Manager shows a window in front of all others, bottom right:
 
-## Approve for a while
+![Approval window: Claude Code wants to read links in PROJ-X, with tool, project, why asked, countdown and the buttons Allow and Deny](images/manager-approval.png)
 
-Follows with the tray Manager (Change 4).
+- **Allow** runs the call; **Deny** refuses it with "Denied by the user".
+- "Why asked" names the level that set Ask, so you know where to change it
+  ([chapter 6](06-tools-and-permissions.md)).
+- Without a decision the call is denied after two minutes: "No answer – denied".
+- Further requests wait and come one after the other; the window shows how many are waiting.
+
+Closing the window does not decide: the request stays open, and the tray menu offers
+"Show open approval (n)". Approvals work while the main window is closed and the Manager runs only in
+the tray.
 
 ## Pause all calls
 
-Follows with the tray Manager (Change 4).
+"Pause" on the Overview stops every call of every client until you choose "Resume". A paused call
+fails with "Paused by the user" and is logged.
+
+![Overview: server running, calls and requirements read today, errors, open approvals, connections and clients](images/manager-overview.png)
+
+## Without the tray Manager
+
+While the Manager is not running, every call with the permission Ask is refused with
+"Polarion MCP Manager not running – approval not possible", and the activity log records it. Calls
+with the permission Allowed work as usual.
