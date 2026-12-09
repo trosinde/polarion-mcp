@@ -1,4 +1,4 @@
-# 6. Approvals
+# 7. Approvals
 
 When a call has the permission Ask, you decide before it runs: the call waits, you see which tool
 wants to do what on which project, and you allow or deny it.

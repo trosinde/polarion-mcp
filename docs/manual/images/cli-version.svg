@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="640" height="92" viewBox="0 0 640 92" role="img">
+  <title>polarion-mcp --version</title>
+  <style>
+    .m { font: 13px Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace; white-space: pre; }
+    .o { fill: #d6dde5; } .c { fill: #ffffff; } .p { fill: #7ee787; } .e { fill: #ff9b8f; } .i { fill: #9aa4af; }
+    .t { font: 12px 'Segoe UI', Arial, sans-serif; fill: #c9d1d9; }
+    .h { font: bold 14px 'Segoe UI', Arial, sans-serif; fill: #24292f; }
+    .l { font: bold 12px 'Segoe UI', Arial, sans-serif; fill: #57606a; }
+    .s { font: 14px 'Segoe UI', Arial, sans-serif; fill: #24292f; white-space: pre; }
+    .k { font: 12px Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace; fill: #24292f; white-space: pre; }
+    .f { font: italic 12px 'Segoe UI', Arial, sans-serif; fill: #57606a; }
+  </style>
+  <rect width="640" height="92" rx="8" fill="#1f2328"/>
+  <rect width="640" height="30" rx="8" fill="#3a3f46"/>
+  <rect y="22" width="640" height="8" fill="#3a3f46"/>
+  <circle cx="16" cy="15" r="5" fill="#6e7681"/><circle cx="32" cy="15" r="5" fill="#6e7681"/><circle cx="48" cy="15" r="5" fill="#6e7681"/>
+  <text x="320" y="19" text-anchor="middle" class="t">polarion-mcp --version</text>
+  <text x="16" y="50" class="m"><tspan class="p">PS&gt; </tspan><tspan class="c">polarion-mcp --version</tspan></text>
+  <text x="16" y="69" class="m o">polarion-mcp 0.1.0</text>
+</svg>

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="780" height="668" viewBox="0 0 780 668" role="img">
+  <title>First question</title>
+  <style>
+    .m { font: 13px Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace; white-space: pre; }
+    .o { fill: #d6dde5; } .c { fill: #ffffff; } .p { fill: #7ee787; } .e { fill: #ff9b8f; } .i { fill: #9aa4af; }
+    .t { font: 12px 'Segoe UI', Arial, sans-serif; fill: #c9d1d9; }
+    .h { font: bold 14px 'Segoe UI', Arial, sans-serif; fill: #24292f; }
+    .l { font: bold 12px 'Segoe UI', Arial, sans-serif; fill: #57606a; }
+    .s { font: 14px 'Segoe UI', Arial, sans-serif; fill: #24292f; white-space: pre; }
+    .k { font: 12px Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace; fill: #24292f; white-space: pre; }
+    .f { font: italic 12px 'Segoe UI', Arial, sans-serif; fill: #57606a; }
+  </style>
+  <rect width="780" height="668" rx="8" fill="#f6f7f9" stroke="#d0d5dc"/>
+  <text x="16" y="26" class="h">First question</text>
+  <line x1="0" y1="36" x2="780" y2="36" stroke="#d0d5dc"/>
+  <rect x="458" y="46" width="306" height="50" rx="10" fill="#dbe9ff" stroke="#b6d1f7"/>
+  <text x="472" y="64" class="l">You</text>
+  <text x="472" y="84" class="s">Which Polarion projects can you read?</text>
+  <rect x="16" y="108" width="748" height="46" rx="10" fill="#eef0f3" stroke="#d0d5dc"/>
+  <text x="30" y="126" class="l">Tool call · polarion_list_projects</text>
+  <text x="30" y="144" class="k">{}</text>
+  <rect x="16" y="166" width="748" height="382" rx="10" fill="#eef0f3" stroke="#d0d5dc"/>
+  <text x="30" y="184" class="l">Tool result · polarion_list_projects</text>
+  <text x="30" y="202" class="k">{</text>
+  <text x="30" y="218" class="k">  "summary": "4 project(s) in 1 connection(s).",</text>
+  <text x="30" y="234" class="k">  "connections": [</text>
+  <text x="30" y="250" class="k">    {</text>
+  <text x="30" y="266" class="k">      "connection": "POLARION",</text>
+  <text x="30" y="282" class="k">      "token": "expiry unknown",</text>
+  <text x="30" y="298" class="k">      "interface": "REST API v1",</text>
+  <text x="30" y="314" class="k">      "projects": [</text>
+  <text x="30" y="330" class="k">        {</text>
+  <text x="30" y="346" class="k">          "id": "PROJ-ARCHIVE",</text>
+  <text x="30" y="362" class="k">          "name": "Archive",</text>
+  <text x="30" y="378" class="k">          "read": "yes",</text>
+  <text x="30" y="394" class="k">          "write": "off"</text>
+  <text x="30" y="410" class="k">        },</text>
+  <text x="30" y="426" class="k">        {</text>
+  <text x="30" y="442" class="k">          "id": "PROJ-Z",</text>
+  <text x="30" y="458" class="k">          "name": "Project Z",</text>
+  <text x="30" y="474" class="k">          "read": "yes",</text>
+  <text x="30" y="490" class="k">          "write": "off"</text>
+  <text x="30" y="506" class="k">        },</text>
+  <text x="30" y="522" class="k">        {</text>
+  <text x="30" y="538" class="k">  …</text>
+  <rect x="16" y="560" width="584" height="70" rx="10" fill="#ffffff" stroke="#d0d5dc"/>
+  <text x="30" y="578" class="l">AI</text>
+  <text x="30" y="598" class="s">I can read 4 projects on the connection POLARION, for example PROJ-X (Project X) and PROJ-Y</text>
+  <text x="30" y="618" class="s">  (Project Y).</text>
+  <text x="16" y="656" class="f">Illustration: real tool call and result against a test server; the AI's wording varies.</text>
+</svg>

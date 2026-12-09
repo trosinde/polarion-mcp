@@ -187,7 +187,7 @@ public sealed class McpSession : IAsyncDisposable
     /// The server detects in the background after its start (design D5 of the server change). Faults set
     /// by a test must not hit that detection, so wait until it has sent its requests and gone quiet.
     /// </summary>
-    private static async Task WaitForStartDetectionAsync(SimulatorHost host, int before)
+    internal static async Task WaitForStartDetectionAsync(SimulatorHost host, int before)
     {
         var deadline = DateTime.UtcNow.AddSeconds(20);
         var last = -1;
@@ -208,7 +208,7 @@ public sealed class McpSession : IAsyncDisposable
         }
     }
 
-    private static async Task<bool> CertificateTrustedAsync(string baseUrl)
+    internal static async Task<bool> CertificateTrustedAsync(string baseUrl)
     {
         // The server uses the default certificate check; the same check here decides whether to skip.
         using var http = new HttpClient();

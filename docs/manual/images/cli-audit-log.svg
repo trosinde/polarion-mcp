@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="937" height="206" viewBox="0 0 937 206" role="img">
+  <title>The last three entries of the activity log</title>
+  <style>
+    .m { font: 13px Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace; white-space: pre; }
+    .o { fill: #d6dde5; } .c { fill: #ffffff; } .p { fill: #7ee787; } .e { fill: #ff9b8f; } .i { fill: #9aa4af; }
+    .t { font: 12px 'Segoe UI', Arial, sans-serif; fill: #c9d1d9; }
+    .h { font: bold 14px 'Segoe UI', Arial, sans-serif; fill: #24292f; }
+    .l { font: bold 12px 'Segoe UI', Arial, sans-serif; fill: #57606a; }
+    .s { font: 14px 'Segoe UI', Arial, sans-serif; fill: #24292f; white-space: pre; }
+    .k { font: 12px Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace; fill: #24292f; white-space: pre; }
+    .f { font: italic 12px 'Segoe UI', Arial, sans-serif; fill: #57606a; }
+  </style>
+  <rect width="937" height="206" rx="8" fill="#1f2328"/>
+  <rect width="937" height="30" rx="8" fill="#3a3f46"/>
+  <rect y="22" width="937" height="8" fill="#3a3f46"/>
+  <circle cx="16" cy="15" r="5" fill="#6e7681"/><circle cx="32" cy="15" r="5" fill="#6e7681"/><circle cx="48" cy="15" r="5" fill="#6e7681"/>
+  <text x="468" y="19" text-anchor="middle" class="t">The last three entries of the activity log</text>
+  <text x="16" y="50" class="m"><tspan class="p">PS&gt; </tspan><tspan class="c">Get-Content "$env:LOCALAPPDATA\PolarionMcpData\logs\audit-2026-12-01.jsonl" -Tail 3</tspan></text>
+  <text x="16" y="69" class="m o">{"time":"2026-12-01T09:15:03.120+01:00","client":"ai-client","tool":"polarion_get_links","connection":"POLARION",</text>
+  <text x="16" y="88" class="m o">  "project":"PROJ-X","durationMs":412,"outcome":"Ok","result":"OK","isWrite":false,"items":1,"processId":4711}</text>
+  <text x="16" y="107" class="m o">{"time":"2026-12-01T09:15:03.120+01:00","client":"ai-client","tool":"polarion_ping","durationMs":412,"outcome":"Ok",</text>
+  <text x="16" y="126" class="m o">  "result":"OK","isWrite":false,"items":1,"processId":4711}</text>
+  <text x="16" y="145" class="m o">{"time":"2026-12-01T09:15:03.120+01:00","client":"ai-client","tool":"polarion_list_requirement_ids",</text>
+  <text x="16" y="164" class="m o">  "connection":"POLARION","project":"PROJ-Y","durationMs":412,"outcome":"Blocked","result":"blocked",</text>
+  <text x="16" y="183" class="m o">  "isWrite":false,"processId":4711}</text>
+</svg>

@@ -27,23 +27,29 @@ Writing field values to Polarion is planned for a later phase. Today the server 
 
 ## Quick start
 
+The manual's [Getting started](docs/manual/02-getting-started.md) chapter walks you through these
+steps with screenshots of what you should see at each one.
+
 ```powershell
 # 1. Build the server into your user profile
 dotnet publish src/PolarionMcp.Server -c Release -o "$env:LOCALAPPDATA\PolarionMcp\bin"
-$mcp = "$env:LOCALAPPDATA\PolarionMcp\bin\polarion-mcp.exe"
+Set-Alias polarion-mcp "$env:LOCALAPPDATA\PolarionMcp\bin\polarion-mcp.exe"
 
 # 2. Add a connection; the token is asked for without echo and tested before it is saved
-& $mcp connection add POLARION --url https://polarion.example.local/polarion
+polarion-mcp connection add POLARION --url https://polarion.example.local/polarion
 
 # 3. Check the requirement types the detection proposed for a project
-& $mcp project types POLARION/PROJ-X
+polarion-mcp project types POLARION/PROJ-X
 
 # 4. Register the server with your MCP client, for example Claude Code
-claude mcp add --scope user polarion -- "$mcp" --stdio
+claude mcp add --scope user polarion -- "$env:LOCALAPPDATA\PolarionMcp\bin\polarion-mcp.exe" --stdio
 ```
 
-Then ask the AI, for example: "List the requirement IDs in PROJ-X and summarise the ones with status
-draft." The manual explains each step: [docs/manual](docs/manual/README.md).
+Then ask the AI, for example: "Which system requirements of PROJ-X are still in draft?"
+
+![A chat in which the user asks which system requirements of PROJ-X are in draft and the AI calls polarion_list_requirement_ids](docs/manual/images/chat-requirement-ids.svg)
+
+*Illustration: real tool call and result against a test server; the AI's wording varies.*
 
 ## Tools
 
