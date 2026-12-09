@@ -375,7 +375,11 @@ public sealed class ManagerPlatformTests
         using (var first = SingleInstance.TryAcquire())
         {
             Assert.NotNull(first);
-            Assert.Null(Task.Run(SingleInstance.TryAcquire).GetAwaiter().GetResult());
+            SingleInstance? second = null;
+            var other = new Thread(() => second = SingleInstance.TryAcquire());
+            other.Start();
+            other.Join();
+            Assert.Null(second);
         }
 
         var pipe = "PolarionMcp-test-" + Guid.NewGuid().ToString("N");
