@@ -69,6 +69,7 @@ jobs:
       # Renders the real WPF windows off-screen and writes the Manager screenshots of the manual.
       - name: Manager UI tests
         if: (success() || failure()) && steps.build.outcome == 'success'
+        timeout-minutes: 8
         env:
           POLARIONMCP_WRITE_SCREENSHOTS: '1'
         run: dotnet run --project tests/PolarionMcp.ManagerTests -c Release --no-build -- -result-trx TestResults/PolarionMcp.ManagerTests.trx

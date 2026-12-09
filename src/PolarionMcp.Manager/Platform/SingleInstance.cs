@@ -42,7 +42,15 @@ public sealed class SingleInstance : IDisposable
 
     public void Dispose()
     {
-        _mutex.ReleaseMutex();
+        try
+        {
+            _mutex.ReleaseMutex();
+        }
+        catch (ApplicationException)
+        {
+            // Not the owning thread: closing the handle below frees the mutex as well.
+        }
+
         _mutex.Dispose();
     }
 }

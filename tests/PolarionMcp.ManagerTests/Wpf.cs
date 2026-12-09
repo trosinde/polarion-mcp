@@ -17,6 +17,9 @@ internal static class Wpf
 
     public static BindingErrors Errors { get; } = new();
 
+    /// <summary>Exceptions on the UI thread; handled so the thread keeps serving the other tests.</summary>
+    public static List<string> Unhandled { get; } = [];
+
     public static Task<T> Run<T>(Func<T> work) => Ui.Value.InvokeAsync(work).Task;
 
     public static Task Run(Action work) => Ui.Value.InvokeAsync(work).Task;
@@ -37,6 +40,15 @@ internal static class Wpf
                 PresentationTraceSources.Refresh();
                 PresentationTraceSources.DataBindingSource.Listeners.Add(Errors);
                 PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+                Dispatcher.CurrentDispatcher.UnhandledException += (_, e) =>
+                {
+                    lock (Unhandled)
+                    {
+                        Unhandled.Add(e.Exception.ToString());
+                    }
+
+                    e.Handled = true;
+                };
                 ready.SetResult(Dispatcher.CurrentDispatcher);
                 Dispatcher.Run();
             }

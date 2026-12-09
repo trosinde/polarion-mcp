@@ -136,6 +136,8 @@ internal sealed class Scene : IAsyncDisposable
     {
         await Channel.DisposeAsync();
         await Host.DisposeAsync();
+        // Let host events posted during shutdown run before the data folder goes away.
+        await Task.Delay(200);
         H.Dispose();
     }
 }
@@ -161,6 +163,7 @@ public sealed class ManagerUiTests
         Assert.True(png.Length > 1000, $"{name}: empty picture");
         if (WriteScreenshots)
         {
+            Directory.CreateDirectory(ImagesFolder());
             File.WriteAllBytes(Path.Combine(ImagesFolder(), name + ".png"), png);
         }
     }
@@ -169,6 +172,12 @@ public sealed class ManagerUiTests
     {
         var errors = Wpf.Errors.Take();
         Assert.True(errors.Count == 0, $"{what}: binding errors:\n{string.Join("\n", errors)}");
+        lock (Wpf.Unhandled)
+        {
+            var unhandled = Wpf.Unhandled.ToList();
+            Wpf.Unhandled.Clear();
+            Assert.True(unhandled.Count == 0, $"{what}: exceptions on the UI thread:\n{string.Join("\n", unhandled)}");
+        }
     }
 
     public static TheoryData<Page> Pages => new(Enum.GetValues<Page>());
@@ -362,10 +371,11 @@ public sealed class ManagerPlatformTests
     [Fact]
     public async Task Mutex_is_taken_once_and_show_reaches_the_host()
     {
+        // The mutex belongs to the thread that took it: no await while it is held.
         using (var first = SingleInstance.TryAcquire())
         {
             Assert.NotNull(first);
-            Assert.Null(await Task.Run(SingleInstance.TryAcquire));
+            Assert.Null(Task.Run(SingleInstance.TryAcquire).GetAwaiter().GetResult());
         }
 
         var pipe = "PolarionMcp-test-" + Guid.NewGuid().ToString("N");

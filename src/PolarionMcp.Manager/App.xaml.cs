@@ -43,6 +43,13 @@ public partial class App : Application
             return;
         }
 
+        // An error in one view must not end the Manager: approvals have to keep working.
+        DispatcherUnhandledException += (_, args) =>
+        {
+            args.Handled = true;
+            MessageBox.Show(args.Exception.Message, "Polarion MCP Manager", MessageBoxButton.OK, MessageBoxImage.Warning);
+        };
+
         Theme.Apply(this, Theme.IsDark());
         SystemEvents.UserPreferenceChanged += (_, args) =>
         {
