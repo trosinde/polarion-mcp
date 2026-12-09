@@ -193,6 +193,7 @@ public sealed class MainViewModel : ObservableObject
     public MainViewModel(ManagerContext ctx)
     {
         _ctx = ctx;
+        DataFolder = ctx.Paths.Root;
         Clients = new ClientsViewModel(ctx);
         Overview = new OverviewViewModel(ctx, Clients);
         Connections = new ConnectionsViewModel(ctx);
@@ -250,7 +251,8 @@ public sealed class MainViewModel : ObservableObject
 
     public RelayCommand NavigateCommand { get; }
 
-    public string DataFolder => _ctx.Paths.Root;
+    /// <summary>Shown in the navigation footer; screenshots replace it with a placeholder.</summary>
+    public string DataFolder { get; set; } = "";
 
     /// <summary>Loads everything; the app calls it once at start.</summary>
     public void Load()
