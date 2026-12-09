@@ -13,8 +13,14 @@ public sealed class SingleInstance : IDisposable
 
     private SingleInstance(Mutex mutex) => _mutex = mutex;
 
+    /// <summary>
+    /// <c>Local\PolarionMcp.Manager.&lt;SID&gt;</c>; with POLARIONMCP_PIPE set (tests, side-by-side use) the
+    /// pipe name takes the SID's place, so such a Manager never meets the user's real one.
+    /// </summary>
     public static string MutexName =>
-        @"Local\PolarionMcp.Manager." + (WindowsIdentity.GetCurrent().User?.Value ?? Environment.UserName);
+        @"Local\PolarionMcp.Manager." + (Environment.GetEnvironmentVariable("POLARIONMCP_PIPE") is { Length: > 0 } pipe
+            ? pipe
+            : WindowsIdentity.GetCurrent().User?.Value ?? Environment.UserName);
 
     /// <summary>The instance when this process is the first, otherwise null.</summary>
     public static SingleInstance? TryAcquire()

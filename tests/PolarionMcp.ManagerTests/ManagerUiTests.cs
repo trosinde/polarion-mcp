@@ -246,7 +246,7 @@ public sealed class ManagerUiTests
         };
         var pending = scene.Channel.RequestApprovalAsync(request, CancellationToken.None);
         await Scene.Until(() => window is not null && vm.Approvals.HasRequest);
-        Assert.Equal("Tool polarion_get_links is set to Ask for PROJ-X", vm.Approvals.WhyAsked);
+        Assert.Equal("polarion_get_links is set to Ask for PROJ-X", vm.Approvals.WhyAsked);
         Assert.Equal(1, vm.Tray.OpenApprovals);
         Assert.Equal("Show open approval (1)", vm.Tray.ShowApprovalText);
 
