@@ -266,9 +266,18 @@ public static class WriteTools
         };
     }
 
-    private static async Task<string?> JournalAsync(ToolInvocation inv, RequirementScope scope, List<PlannedItem> done, CancellationToken ct)
+    private static Task<string?> JournalAsync(ToolInvocation inv, RequirementScope scope, List<PlannedItem> done, CancellationToken ct) =>
+        SaveJournalAsync(inv, scope, UpdateFieldsName, [.. done.Select(p => new JournalItem
+        {
+            Id = p.Id,
+            OldValues = p.Fields.ToDictionary(f => f.Field, f => f.Old?.DeepClone(), StringComparer.Ordinal),
+            NewValues = p.Fields.ToDictionary(f => f.Field, f => f.New?.DeepClone(), StringComparer.Ordinal),
+        })], ct);
+
+    /// <summary>Saves the undo data of a job with the state right after it; null when no journal is set up or it fails.</summary>
+    internal static async Task<string?> SaveJournalAsync(ToolInvocation inv, RequirementScope scope, string tool, List<JournalItem> items, CancellationToken ct)
     {
-        if (inv.Journal is null)
+        if (inv.Journal is null || items.Count == 0)
         {
             return null;
         }
@@ -277,29 +286,28 @@ public static class WriteTools
         Dictionary<string, JsonElement> after = [];
         try
         {
-            after = (await WorkItemReader.ReadAsync(scope.Client, scope.ProjectId, [.. done.Select(p => p.Id)], null, ["updated"], scope.BulkRead, ct).ConfigureAwait(false)).Found;
+            after = (await WorkItemReader.ReadAsync(scope.Client, scope.ProjectId, [.. items.Select(i => i.Id)], null, ["updated"], scope.BulkRead, ct).ConfigureAwait(false)).Found;
         }
         catch (PolarionException)
         {
             // Without it, undo refuses these items ("state after the job unknown").
         }
 
+        foreach (var item in items)
+        {
+            item.UpdatedAfter = after.TryGetValue(item.Id, out var a) ? WorkItemReader.FieldValue(a, "updated")?.ToString() : null;
+        }
+
         var entry = new JournalEntry
         {
             JobId = inv.Journal.NewJobId(),
-            Tool = UpdateFieldsName,
+            Tool = tool,
             Time = inv.Time.GetUtcNow(),
             Client = inv.ClientName,
             ConnectionId = scope.Project.Connection.Id,
             Connection = scope.Project.Connection.ShortName,
             Project = scope.ProjectId,
-            Items = [.. done.Select(p => new JournalItem
-            {
-                Id = p.Id,
-                UpdatedAfter = after.TryGetValue(p.Id, out var a) ? WorkItemReader.FieldValue(a, "updated")?.ToString() : null,
-                OldValues = p.Fields.ToDictionary(f => f.Field, f => f.Old?.DeepClone(), StringComparer.Ordinal),
-                NewValues = p.Fields.ToDictionary(f => f.Field, f => f.New?.DeepClone(), StringComparer.Ordinal),
-            })],
+            Items = items,
         };
         try
         {
@@ -454,5 +462,5 @@ public static class WriteTools
 
     internal static string Plural(int n, string noun) => $"{n} {noun}{(n == 1 ? "" : "s")}";
 
-    private static string Serialize(object value) => JsonSerializer.Serialize(value, Json.Compact);
+    internal static string Serialize(object value) => JsonSerializer.Serialize(value, Json.Compact);
 }
