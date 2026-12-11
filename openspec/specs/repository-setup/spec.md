@@ -105,7 +105,7 @@ The ruleset `main protection` SHALL require the status checks `Build and test (W
 The workflow `.github/workflows/ci.yml` SHALL contain the jobs `Build and test (Windows)` (on
 `windows-latest`) and `OpenSpec validate` (on `ubuntu-latest`), run on push to `main`, on every pull
 request and manually, and grant the token only `contents: read`. The build job SHALL restore, build
-(Release, warnings as errors) and test `PolarionMcp.sln`, including the fast set of the integration
+(Release, warnings as errors) and test `PolarionMcp.slnx`, including the fast set of the integration
 tests against the Polarion simulator, and fail when a test fails.
 
 #### Scenario: Pull request with a failing test
@@ -127,8 +127,8 @@ tests against the Polarion simulator, and fail when a test fails.
 
 #### Scenario: Pull request without solution
 
-- **WHEN** a pull request deletes or renames `PolarionMcp.sln`
-- **THEN** the check `Build and test (Windows)` fails with "PolarionMcp.sln not found"
+- **WHEN** a pull request deletes or renames `PolarionMcp.slnx`
+- **THEN** the check `Build and test (Windows)` fails with "PolarionMcp.slnx not found"
 
 ### Requirement: Own code signing certificate and secrets
 
@@ -224,3 +224,16 @@ SHALL NOT be a required check, and SHALL upload the test results.
 
 - **WHEN** the owner starts `integration.yml` manually on a branch
 - **THEN** the full set runs against that branch
+
+### Requirement: Setup command for a local session
+The command `/setup-repository` SHALL exist in `.claude/commands/` like in Intranet MCP and Outlook MCP: it checks
+`gh auth` and admin rights, runs `build/Setup-Repository.ps1 -WhatIf`, applies only after the owner's OK and ends
+with `build/Test-RepositorySetup.ps1`.
+
+#### Scenario: Audit after the alignment
+- **WHEN** the owner runs `/setup-repository` after this change is merged
+- **THEN** the dry run lists no change and every audit line reads `OK`
+
+#### Scenario: Missing admin rights
+- **WHEN** `gh api repos/trosinde/polarion-mcp --jq .permissions.admin` prints `false`
+- **THEN** the command stops before the dry run and says that admin rights are needed
