@@ -27,7 +27,7 @@ Set-Alias polarion-mcp "$env:LOCALAPPDATA\PolarionMcp\bin\polarion-mcp.exe"
 polarion-mcp --version
 ```
 
-![PowerShell running polarion-mcp --version, which prints polarion-mcp 0.1.0](images/cli-version.svg)
+![PowerShell running polarion-mcp --version, which prints polarion-mcp 0.0.0-dev](images/cli-version.svg)
 
 **If you see something else:** "The term 'polarion-mcp' is not recognized" means the alias is
 missing in this window – run the `Set-Alias` line again. If `dotnet` is unknown, install the .NET 10

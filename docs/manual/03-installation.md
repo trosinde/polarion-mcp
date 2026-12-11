@@ -24,7 +24,7 @@ polarion-mcp --version
 
 The last command prints the program name and its version:
 
-![PowerShell running polarion-mcp --version, which prints polarion-mcp 0.1.0](images/cli-version.svg)
+![PowerShell running polarion-mcp --version, which prints polarion-mcp 0.0.0-dev](images/cli-version.svg)
 
 `Set-Alias` lasts for the current PowerShell window. The rest of this manual writes `polarion-mcp`
 for the program; to have the alias in every window, add the `Set-Alias` line to your PowerShell

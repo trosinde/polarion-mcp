@@ -1,13 +1,33 @@
 <Project>
+  <!-- Settings shared by every project. Same settings as the other MCP servers (Outlook MCP, Intranet MCP). -->
   <PropertyGroup>
+    <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
     <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Needed so IDE0005 (unused usings) is reported on the command line; no XML docs are shipped. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591: not every public member needs XML docs; CS1573: documenting one record parameter is enough. -->
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <!-- Windows-targeted projects (the tray manager) also compile under WSL/Linux. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Culture-specific formatting stays available (dates and numbers on the command line). -->
     <InvariantGlobalization>false</InvariantGlobalization>
-    <Version Condition="'$(Version)' == ''">0.1.0</Version>
-    <Authors>PolarionMcp</Authors>
+    <!-- English only, like the other MCP servers; no satellite assemblies. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <!-- Version: a release build passes -p:Version=<tag>; local builds are 0.0.0-dev. -->
+    <Version Condition="'$(Version)' == ''">0.0.0-dev</Version>
+    <Authors>Thorsten Rosin</Authors>
     <Product>Polarion MCP Manager</Product>
+    <Company>Thorsten Rosin</Company>
+    <Copyright>© Thorsten Rosin</Copyright>
+    <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
 </Project>

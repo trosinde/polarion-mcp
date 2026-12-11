@@ -1,8 +1,6 @@
-using System.Net;
 using System.Text.Json.Nodes;
 using PolarionMcp.Core.Connections;
 using PolarionMcp.Core.Detection;
-using PolarionMcp.Core.Ipc;
 using PolarionMcp.Core.Permissions;
 using PolarionMcp.Core.Settings;
 using PolarionMcp.Core.Tools;

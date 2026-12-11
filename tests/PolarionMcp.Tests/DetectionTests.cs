@@ -206,7 +206,7 @@ public sealed class ReadOnlyGuardTests : IDisposable
     public void Read_client_has_no_method_that_changes_data()
     {
         var names = typeof(PolarionClient).GetMethods().Select(m => m.Name).ToList();
-        Assert.DoesNotContain(names, n => n.StartsWith("Post") || n.StartsWith("Patch") || n.StartsWith("Put") || n.StartsWith("Delete"));
+        Assert.DoesNotContain(names, n => n.StartsWith("Post", StringComparison.Ordinal) || n.StartsWith("Patch", StringComparison.Ordinal) || n.StartsWith("Put", StringComparison.Ordinal) || n.StartsWith("Delete", StringComparison.Ordinal));
     }
 }
 

@@ -1,6 +1,5 @@
 using PolarionMcp.Core.Audit;
 using PolarionMcp.Core.Connections;
-using PolarionMcp.Core.Detection;
 using PolarionMcp.Core.Ipc;
 using PolarionMcp.Core.Permissions;
 using PolarionMcp.Core.Tools;
@@ -247,7 +246,7 @@ public sealed class ToolPipelineTests : IDisposable
         var r = await Executor().ExecuteAsync("polarion_test_read", Args.Of(("project", "XPR_FW")), "Claude Code", TestContext.Current.CancellationToken);
         Assert.True(r.IsError);
         Assert.Equal(text, r.Text);
-        Assert.Equal("denied", _h.Records().Last().Result);
+        Assert.Equal("denied", _h.Records()[^1].Result);
         Assert.Empty(_h.Polarion.Requests);
     }
 

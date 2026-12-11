@@ -49,7 +49,7 @@ owner approved the proposal (`/opsx:apply`), then pull request, then `/opsx:arch
 | `tests/PolarionSimulator` | ASP.NET minimal API that simulates the Polarion REST API |
 | `tests/fixtures` | contract schema and example answers |
 | `openspec/` | specs and changes; read before changing behaviour |
-| `build/` | `Setup-Repository.ps1` / `Test-RepositorySetup.ps1` (GitHub settings), later release scripts |
+| `build/` | repository setup and audit, coverage gate, licence check, manual builder, CI helpers |
 | `docs/manual/` | user manual, one file per chapter |
 | `docs/konzept/` | concept and UI proposal (German, historical once implemented) |
 
@@ -58,12 +58,14 @@ owner approved the proposal (`/opsx:apply`), then pull request, then `/opsx:arch
 Details in `docs/developer.md`.
 
 ```powershell
-dotnet build PolarionMcp.sln -c Release           # warnings are errors
-dotnet run --project tests/PolarionMcp.Tests -c Release
-dotnet run --project tests/PolarionMcp.IntegrationTests -c Release -- -trait- "Set=Full"   # fast set
+dotnet build PolarionMcp.slnx -c Release          # warnings and analyzer findings are errors
+dotnet test --solution PolarionMcp.slnx -c Release --filter-not-trait "Set=Full"   # unit tests + fast integration set
+dotnet test --project tests/PolarionMcp.Tests -c Release   # unit tests only (also on WSL/Linux)
 dotnet dev-certs https --trust                     # once, for the stdio integration tests
 dotnet run --project tests/PolarionSimulator -- --port 8443   # simulator on its own
 openspec validate --all --strict
+pwsh build/Build-Manual.ps1                        # manual as HTML in artifacts/manual
+python3 build/check-licenses.py PolarionMcp.slnx   # no GPL/AGPL
 $env:POLARIONMCP_DATA = "$env:TEMP\polarion-mcp-try"   # keep a test setup apart from real data
 dotnet run --project src/PolarionMcp.Server -- connection add POLARION --url https://polarion.example.local/polarion
 dotnet run --project src/PolarionMcp.Server -- project types POLARION/PROJ-X   # requirement type mapping
@@ -74,6 +76,7 @@ pwsh ./build/Setup-Repository.ps1 -WhatIf         # show what the setup would ch
 
 ## Conventions
 
-- C# latest, nullable on, warnings are errors.
+- C# 14, nullable on, warnings are errors, analyzers `latest-recommended` plus code style from
+  `.editorconfig` (suppressions only there, with a reason).
 - Everything in English: user-facing strings, server messages, docs, code and commits.
 - Small thematic commits, English messages.
