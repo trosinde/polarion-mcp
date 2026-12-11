@@ -238,14 +238,15 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
         shortChannel.Start();
         var executor = _h.Executor(TestTools.Catalog(TestTools.Read()), shortChannel);
         await Eventually.True(() => shortChannel.IsConnected);
-        var closed = new List<string>();
-        _host.ApprovalClosed += (_, id) => closed.Add(id);
+        // Raised on the host's reader thread, after the request left PendingApprovals.
+        var closed = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        _host.ApprovalClosed += (_, id) => closed.Enqueue(id);
         var call = executor.ExecuteAsync("polarion_test_read", Args.Of(("project", "XPR_FW")), "Claude Code", TestContext.Current.CancellationToken);
         var req = await NextRequest();
         var result = await call;
         Assert.Equal("No answer – denied", result.Text);
         await Eventually.True(() => _host.PendingApprovals.Count == 0);
-        Assert.Contains(req.RequestId, closed);
+        await Eventually.True(() => closed.Contains(req.RequestId));
         Assert.Equal(TimeSpan.FromMilliseconds(400), req.ExpiresAt - req.CreatedAt);
         Assert.Empty(_h.Polarion.Requests);
     }

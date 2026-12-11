@@ -34,7 +34,7 @@ internal static class Wpf
         {
             try
             {
-                var app = new PolarionMcp.Manager.App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                var app = new PolarionMcp.Manager.App { ShutdownMode = ShutdownMode.OnExplicitShutdown, IsTestHost = true };
                 app.InitializeComponent();
                 PresentationTraceSources.Refresh();
                 PresentationTraceSources.DataBindingSource.Listeners.Add(Errors);

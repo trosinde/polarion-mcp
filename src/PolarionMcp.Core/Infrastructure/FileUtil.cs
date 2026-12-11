@@ -25,13 +25,35 @@ public static class FileUtil
                 fs.Flush(flushToDisk: true);
             }
 
-            File.Move(tmp, path, overwrite: true);
+            MoveWithRetry(tmp, path);
         }
         finally
         {
             if (File.Exists(tmp))
             {
                 File.Delete(tmp);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Replacing a file fails with "Access denied" while another process holds it open without
+    /// FILE_SHARE_DELETE, typically a virus scanner or the search indexer right after the last write.
+    /// Such locks last milliseconds, so the move is retried briefly before the error is passed on.
+    /// </summary>
+    private static void MoveWithRetry(string source, string target)
+    {
+        const int attempts = 10;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(source, target, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException && attempt < attempts)
+            {
+                Thread.Sleep(20 * attempt);
             }
         }
     }
