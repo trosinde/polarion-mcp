@@ -74,6 +74,9 @@ public static class SimTokens
 {
     public const string Read = "sim-token-read";
     public const string Restricted = "sim-token-restricted";
+
+    /// <summary>Reads like <see cref="Read"/> and may also change data (phase 2).</summary>
+    public const string Write = "sim-token-write";
 }
 
 public sealed record SimRequest(string Method, string Path, string Query);

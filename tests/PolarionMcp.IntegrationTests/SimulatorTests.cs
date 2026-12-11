@@ -244,17 +244,50 @@ public sealed class SimulatorEndpointTests
         Assert.Equal("404", body!["errors"]![0]!["status"]!.GetValue<string>());
     }
 
-    [Theory] // Scenario: Only GET
-    [InlineData("POST")]
-    [InlineData("PATCH")]
-    [InlineData("DELETE")]
-    public async Task Only_get(string method)
+    [Theory] // Scenario: Only the write token changes data
+    [InlineData("POST", "/projects/SIM_SMALL/workitems/SIMS-1/linkedworkitems")]
+    [InlineData("PATCH", "/projects/SIM_SMALL/workitems/SIMS-1")]
+    [InlineData("DELETE", "/projects/SIM_SMALL/workitems/SIMS-1/linkedworkitems/relates_to/SIM_SMALL/SIMS-2")]
+    public async Task Read_token_cannot_change_data(string method, string path)
     {
         await using var sim = await Sim.StartAsync();
         var before = (await sim.GetAsync("/projects/SIM_SMALL/workitems/SIMS-1")).Body!.ToJsonString();
-        var (status, _, _) = await sim.GetAsync("/projects/SIM_SMALL/workitems/SIMS-1", method: new HttpMethod(method));
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, status);
+        var (status, _, _) = await sim.GetAsync(path, method: new HttpMethod(method));
+        Assert.Equal(HttpStatusCode.Forbidden, status);
         Assert.Equal(before, (await sim.GetAsync("/projects/SIM_SMALL/workitems/SIMS-1")).Body!.ToJsonString());
+    }
+
+    [Fact] // Scenario: Unsupported change
+    public async Task Change_on_another_resource_is_not_allowed()
+    {
+        await using var sim = await Sim.StartAsync();
+        var (status, _, _) = await sim.GetAsync("/projects/SIM_SMALL", SimTokens.Write, HttpMethod.Delete);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, status);
+    }
+
+    [Fact] // Scenario: Write token changes a work item
+    public async Task Write_token_patches_fields_and_links()
+    {
+        await using var sim = await Sim.StartAsync();
+        var before = (await sim.GetAsync("/projects/SIM_SMALL/workitems/SIMS-1?fields[workitems]=title,updated")).Body!;
+        using var patch = new HttpRequestMessage(HttpMethod.Patch, "projects/SIM_SMALL/workitems/SIMS-1")
+        {
+            Content = new StringContent("""{"data":{"type":"workitems","id":"SIM_SMALL/SIMS-1","attributes":{"title":"Changed"}}}""", System.Text.Encoding.UTF8, "application/json"),
+        };
+        patch.Headers.Authorization = new("Bearer", SimTokens.Write);
+        Assert.Equal(HttpStatusCode.NoContent, (await sim.Http.SendAsync(patch, TestContext.Current.CancellationToken)).StatusCode);
+        var after = (await sim.GetAsync("/projects/SIM_SMALL/workitems/SIMS-1?fields[workitems]=title,updated")).Body!;
+        Assert.Equal("Changed", after["data"]!["attributes"]!["title"]!.GetValue<string>());
+        Assert.NotEqual(before["data"]!["attributes"]!["updated"]!.GetValue<string>(), after["data"]!["attributes"]!["updated"]!.GetValue<string>());
+
+        using var post = new HttpRequestMessage(HttpMethod.Post, "projects/SIM_SMALL/workitems/SIMS-1/linkedworkitems")
+        {
+            Content = new StringContent("""{"data":[{"type":"linkedworkitems","attributes":{"role":"relates_to"},"relationships":{"workItem":{"data":{"type":"workitems","id":"SIM_SMALL/SIMS-3"}}}}]}""", System.Text.Encoding.UTF8, "application/json"),
+        };
+        post.Headers.Authorization = new("Bearer", SimTokens.Write);
+        Assert.Equal(HttpStatusCode.Created, (await sim.Http.SendAsync(post, TestContext.Current.CancellationToken)).StatusCode);
+        var (deleted, _, _) = await sim.GetAsync("/projects/SIM_SMALL/workitems/SIMS-1/linkedworkitems/relates_to/SIM_SMALL/SIMS-3", SimTokens.Write, HttpMethod.Delete);
+        Assert.Equal(HttpStatusCode.NoContent, deleted);
     }
 }
 

@@ -28,16 +28,16 @@ internal sealed class SimApi(SimulatorHost host)
             return;
         }
 
-        if (!HttpMethods.IsGet(ctx.Request.Method))
+        var token = Token(ctx);
+        if (Variants.ExpiredToken || token is not (SimTokens.Read or SimTokens.Restricted or SimTokens.Write))
         {
-            await WriteError(ctx, 405, "The simulator serves only GET").ConfigureAwait(false);
+            await WriteError(ctx, 401, "Token expired or invalid").ConfigureAwait(false);
             return;
         }
 
-        var token = Token(ctx);
-        if (Variants.ExpiredToken || token is not (SimTokens.Read or SimTokens.Restricted))
+        if (!HttpMethods.IsGet(ctx.Request.Method))
         {
-            await WriteError(ctx, 401, "Token expired or invalid").ConfigureAwait(false);
+            await ChangeAsync(ctx, rest, token).ConfigureAwait(false);
             return;
         }
 
@@ -83,6 +83,144 @@ internal sealed class SimApi(SimulatorHost host)
         }
     }
 
+    /// <summary>
+    /// Phase 2 writes: PATCH of a work item, POST and DELETE of links. Only <see cref="SimTokens.Write"/> may
+    /// change data; the other tokens get 403 like a Polarion user without write permission.
+    /// </summary>
+    private async Task ChangeAsync(HttpContext ctx, string rest, string? token)
+    {
+        var parts = rest.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(Uri.UnescapeDataString).ToArray();
+        var method = ctx.Request.Method;
+        var known = (HttpMethods.IsPatch(method) && parts is ["projects", _, "workitems", _])
+            || (HttpMethods.IsPost(method) && parts is ["projects", _, "workitems", _, "linkedworkitems"])
+            || (HttpMethods.IsDelete(method) && parts is ["projects", _, "workitems", _, "linkedworkitems", _, _, _]);
+        if (!known)
+        {
+            await WriteError(ctx, 405, "Method not allowed on this resource").ConfigureAwait(false);
+            return;
+        }
+
+        if (token != SimTokens.Write)
+        {
+            await WriteError(ctx, 403, "You are not permitted to modify this work item").ConfigureAwait(false);
+            return;
+        }
+
+        try
+        {
+            var project = Project(parts[1]);
+            var item = Item(project, parts[3]);
+            JsonNode? body = null;
+            if (!HttpMethods.IsDelete(method))
+            {
+                try
+                {
+                    body = await JsonNode.ParseAsync(ctx.Request.Body, cancellationToken: ctx.RequestAborted).ConfigureAwait(false);
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    throw new SimHttpException(400, "Body is not JSON");
+                }
+            }
+
+            lock (item)
+            {
+                if (HttpMethods.IsPatch(method))
+                {
+                    Patch(project, item, body?["data"]?["attributes"] as JsonObject ?? throw new SimHttpException(400, "data.attributes missing"));
+                }
+                else if (HttpMethods.IsPost(method))
+                {
+                    foreach (var link in body?["data"]?.AsArray() ?? throw new SimHttpException(400, "data missing"))
+                    {
+                        var role = link?["attributes"]?["role"]?.GetValue<string>() ?? throw new SimHttpException(400, "role missing");
+                        var target = link["relationships"]?["workItem"]?["data"]?["id"]?.GetValue<string>()?.Split('/') ?? throw new SimHttpException(400, "workItem missing");
+                        if (!SimData.LinkRoles.Any(r => r.Id == role))
+                        {
+                            throw new SimHttpException(400, $"Unknown link role {role}");
+                        }
+
+                        var targetItem = Item(Project(target[0]), target[1]);
+                        if (item.Links.Any(l => l.Role == role && l.Project == target[0] && l.Id == targetItem.Id))
+                        {
+                            throw new SimHttpException(409, "Link exists already");
+                        }
+
+                        item.Links.Add(new SimLink(role, target[0], targetItem.Id));
+                    }
+                }
+                else if (item.Links.RemoveAll(l => l.Role == parts[5] && l.Project == parts[6] && l.Id == parts[7]) == 0)
+                {
+                    throw new SimHttpException(404, "Link not found");
+                }
+
+                item.Updated = DateTimeOffset.UtcNow;
+            }
+
+            ctx.Response.StatusCode = HttpMethods.IsPost(method) ? 201 : 204;
+            if (HttpMethods.IsPost(method))
+            {
+                ctx.Response.ContentType = "application/json";
+                await ctx.Response.WriteAsync("{\"data\":[]}", ctx.RequestAborted).ConfigureAwait(false);
+            }
+        }
+        catch (SimHttpException ex)
+        {
+            await WriteError(ctx, ex.Status, ex.Message).ConfigureAwait(false);
+        }
+    }
+
+    private static void Patch(SimProject project, SimWorkItem item, JsonObject attributes)
+    {
+        foreach (var (name, value) in attributes)
+        {
+            string? text = value switch
+            {
+                null => null,
+                JsonObject o => o["value"]?.GetValue<string>(),
+                JsonValue v when v.TryGetValue<string>(out var s) => s,
+                _ => value.ToJsonString(),
+            };
+            if (project.Options.TryGetValue(name, out var allowed) && text is not null && !allowed.Any(o => o.Id == text))
+            {
+                throw new SimHttpException(400, $"Value {text} is not allowed for {name}");
+            }
+
+            switch (name)
+            {
+                case "id" or "type" or "created" or "updated" or "author":
+                    throw new SimHttpException(400, $"Field {name} is read-only");
+                case "title":
+                    item.Title = text ?? "";
+                    break;
+                case "status":
+                    item.Status = text ?? "";
+                    break;
+                case "priority":
+                    item.Priority = text ?? "";
+                    break;
+                case "description":
+                    item.Description = text ?? "";
+                    break;
+                default:
+                    if (value is JsonValue jv && jv.TryGetValue<bool>(out var b))
+                    {
+                        item.Custom[name] = b;
+                    }
+                    else if (text is null)
+                    {
+                        item.Custom.Remove(name);
+                    }
+                    else
+                    {
+                        item.Custom[name] = text;
+                    }
+
+                    break;
+            }
+        }
+    }
+
     public static Task WriteError(HttpContext ctx, int status, string detail)
     {
         ctx.Response.StatusCode = status;
@@ -106,6 +244,7 @@ internal sealed class SimApi(SimulatorHost host)
         403 => "Forbidden",
         404 => "Not Found",
         405 => "Method Not Allowed",
+        409 => "Conflict",
         429 => "Too Many Requests",
         500 => "Internal Server Error",
         503 => "Service Unavailable",
