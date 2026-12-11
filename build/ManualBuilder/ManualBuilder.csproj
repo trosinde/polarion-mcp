@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Build tool (spec build-frame, requirement Manual builds in CI): docs/manual/*.md -> one printable HTML;
+       build/Build-Manual.ps1 prints it to PDF with Edge. Not part of PolarionMcp.slnx and not shipped. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- A plain console tool: runs on Windows and Linux, not part of the product. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <AssemblyTitle>PolarionMcp ManualBuilder</AssemblyTitle>
+    <!-- Build tool copied from the MCP family (Intranet MCP); the product's code-style analyzers do not apply to it. -->
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <AnalysisLevel>latest-minimum</AnalysisLevel>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Version pinned centrally in Directory.Packages.props. -->
+    <PackageReference Include="Markdig" />
+  </ItemGroup>
+
+</Project>
