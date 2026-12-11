@@ -15,5 +15,5 @@
 
 ## 3. Release gate (follows with packaging)
 
-- [ ] 3.1 Packaging change: SBOM, Grype gate and SBOM asset `PolarionMcp-<version>-sbom.cdx.json` (in `SHA256SUMS.txt`,
-      mandatory) in the release workflow, as in the other MCP servers
+- [x] 3.1 Packaging change: SBOM, Grype gate and SBOM asset `PolarionMcp-<version>-sbom.cdx.json` (in `SHA256SUMS.txt`,
+      mandatory) in the release workflow, as in the other MCP servers – carried into the tasks of `add-windows-packaging`
