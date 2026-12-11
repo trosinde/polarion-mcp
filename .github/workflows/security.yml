@@ -92,7 +92,7 @@ jobs:
 
       # EnableWindowsTargeting lets the WPF projects restore on Linux (no build needed for the SBOM).
       - name: Restore
-        run: dotnet restore PolarionMcp.sln -p:EnableWindowsTargeting=true
+        run: dotnet restore PolarionMcp.slnx -p:EnableWindowsTargeting=true
 
       - name: SBOM (CycloneDX)
         run: |
