@@ -4,46 +4,47 @@ namespace PolarionMcp.Tests;
 
 public sealed class FileUtilTests : IDisposable
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "polarion-mcp-fileutil-" + Guid.NewGuid().ToString("N"));
+    private readonly string _dir = Path.Join(Path.GetTempPath(), "polarion-mcp-fileutil-" + Guid.NewGuid().ToString("N"));
+
+    private string File1 => Path.Join(_dir, "a.json");
 
     public void Dispose()
     {
-        try
+        if (Directory.Exists(_dir))
         {
             Directory.Delete(_dir, recursive: true);
-        }
-        catch (IOException)
-        {
         }
     }
 
     [Fact]
     public void Atomic_write_creates_and_replaces()
     {
-        var file = Path.Combine(_dir, "a.json");
-        FileUtil.WriteAllTextAtomic(file, "one");
-        FileUtil.WriteAllTextAtomic(file, "two");
-        Assert.Equal("two", File.ReadAllText(file));
+        FileUtil.WriteAllTextAtomic(File1, "one");
+        FileUtil.WriteAllTextAtomic(File1, "two");
+        Assert.Equal("two", File.ReadAllText(File1));
         Assert.Single(Directory.GetFiles(_dir));
     }
 
     [Fact]
     public async Task Atomic_write_waits_for_a_short_foreign_lock()
     {
-        var file = Path.Combine(_dir, "a.json");
-        FileUtil.WriteAllTextAtomic(file, "one");
+        FileUtil.WriteAllTextAtomic(File1, "one");
 
         // Like a virus scanner: open without FileShare.Delete, so replacing the file is denied on Windows.
-        var scanner = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
-        var release = Task.Run(async () =>
+        var locked = new TaskCompletionSource();
+        var scanner = Task.Run(async () =>
         {
-            await Task.Delay(150);
-            await scanner.DisposeAsync();
+            await using (new FileStream(File1, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                locked.SetResult();
+                await Task.Delay(150);
+            }
         }, TestContext.Current.CancellationToken);
+        await locked.Task;
 
-        FileUtil.WriteAllTextAtomic(file, "two");
-        await release;
-        Assert.Equal("two", File.ReadAllText(file));
+        FileUtil.WriteAllTextAtomic(File1, "two");
+        await scanner;
+        Assert.Equal("two", File.ReadAllText(File1));
         Assert.Single(Directory.GetFiles(_dir));
     }
 
@@ -51,14 +52,13 @@ public sealed class FileUtilTests : IDisposable
     public void Atomic_write_gives_up_on_a_lasting_lock_and_leaves_no_temp_file()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows denies replacing a file that is open without FileShare.Delete");
-        var file = Path.Combine(_dir, "a.json");
-        FileUtil.WriteAllTextAtomic(file, "one");
-        using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
+        FileUtil.WriteAllTextAtomic(File1, "one");
+        using (new FileStream(File1, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            Assert.Throws<UnauthorizedAccessException>(() => FileUtil.WriteAllTextAtomic(file, "two"));
+            Assert.Throws<UnauthorizedAccessException>(() => FileUtil.WriteAllTextAtomic(File1, "two"));
         }
 
-        Assert.Equal("one", File.ReadAllText(file));
+        Assert.Equal("one", File.ReadAllText(File1));
         Assert.Single(Directory.GetFiles(_dir));
     }
 }
