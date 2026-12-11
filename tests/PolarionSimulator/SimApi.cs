@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Microsoft.AspNetCore.Http;
 
 namespace PolarionSimulator;
 
@@ -133,7 +132,7 @@ internal sealed class SimApi(SimulatorHost host)
 
     private string Link(string path) => host.BaseUrl + "/rest/v1" + path;
 
-    private JsonObject List(IEnumerable<JsonNode> all, (int Size, int Number) paging)
+    private static JsonObject List(IEnumerable<JsonNode> all, (int Size, int Number) paging)
     {
         var items = all.ToList();
         var page = items.Skip((paging.Number - 1) * paging.Size).Take(paging.Size).Select(n => n.DeepClone()).ToArray();
@@ -195,7 +194,7 @@ internal sealed class SimApi(SimulatorHost host)
         return count;
     }
 
-    private JsonNode WorkItemResource(SimWorkItem i, string? fields)
+    private JsonObject WorkItemResource(SimWorkItem i, string? fields)
     {
         var attributes = new Dictionary<string, Func<JsonNode?>>
         {

@@ -41,3 +41,13 @@ dotnet_diagnostic.IDE0005.severity = warning
 dotnet_diagnostic.CA1707.severity = none
 # Inline arrays in test arguments are clearer than static fields
 dotnet_diagnostic.CA1861.severity = none
+
+[src/PolarionMcp.Core/Ipc/IpcProtocol.cs]
+# CA1001: IpcWriter's SemaphoreSlim never creates a wait handle (AvailableWaitHandle is not used), so there is nothing
+# to dispose; the writer lives exactly as long as its pipe connection, which its owner disposes.
+dotnet_diagnostic.CA1001.severity = none
+
+[src/PolarionMcp.Core/Tools/ToolDefinition.cs]
+# CA1720: SchemaBuilder.Object/String and ToolArgs.String name the JSON Schema types they build or read on purpose;
+# renaming them would touch every tool definition without any gain.
+dotnet_diagnostic.CA1720.severity = none
