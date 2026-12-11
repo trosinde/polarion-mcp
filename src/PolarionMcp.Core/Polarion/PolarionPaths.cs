@@ -16,6 +16,10 @@ public static class PolarionPaths
 
     public static string LinkedWorkItems(string project, string id) => $"{WorkItem(project, id)}/linkedworkitems";
 
+    /// <summary>One link of a work item: role, target project and target ID (Siemens REST: linkedworkitems/{roleId}/{targetProjectId}/{linkedWorkItemId}).</summary>
+    public static string LinkedWorkItem(string project, string id, string role, string targetProject, string targetId) =>
+        $"{LinkedWorkItems(project, id)}/{E(role)}/{E(targetProject)}/{E(targetId)}";
+
     /// <summary>getAvailableOptions of a work item field, optionally for one work item type.</summary>
     public static string FieldOptions(string project, string field, string? type = null) =>
         $"/projects/{E(project)}/workitems/fields/{E(field)}/actions/getAvailableOptions" + (type is null ? "" : $"?type={E(type)}");

@@ -25,6 +25,9 @@ public sealed class ConnectionStore
 
     public AppPaths Paths => _paths;
 
+    /// <summary>The DPAPI protector of the tokens; the undo data of write jobs uses it too.</summary>
+    public ISecretProtector Protector => _protector;
+
     private string MutexName => $@"Local\PolarionMcp-config-{_paths.RootHash}";
 
     /// <summary>Write time of connections.json (DateTime.MinValue when missing); used for reload.</summary>

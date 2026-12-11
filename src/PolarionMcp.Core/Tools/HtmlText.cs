@@ -17,6 +17,27 @@ public static partial class HtmlText
         "blockquote", "pre", "section", "article", "header", "footer", "hr", "dl", "dt", "dd",
     };
 
+    /// <summary>
+    /// Plain text from the AI as Polarion rich text (phase 2): characters escaped, blank lines separate
+    /// paragraphs, single line breaks become &lt;br/&gt;. Empty text gives an empty value.
+    /// </summary>
+    public static string FromText(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return "";
+        }
+
+        var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Trim('\n');
+        var paragraphs = ParagraphBreak().Split(normalized)
+            .Where(p => p.Trim().Length > 0)
+            .Select(p => "<p>" + string.Join("<br/>", p.Split('\n').Select(WebUtility.HtmlEncode)) + "</p>");
+        return string.Concat(paragraphs);
+    }
+
+    [GeneratedRegex("\n[ \t]*\n+")]
+    private static partial Regex ParagraphBreak();
+
     public static string ToText(string? html)
     {
         if (string.IsNullOrEmpty(html))

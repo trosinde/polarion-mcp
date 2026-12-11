@@ -10,7 +10,7 @@ namespace PolarionMcp.Tests;
 public sealed class ToolCatalogTests
 {
     [Fact]
-    public void Catalogue_holds_all_phase_1_tools_in_their_groups()
+    public void Catalogue_holds_all_tools_in_their_groups()
     {
         var byName = ToolCatalog.All.ToDictionary(t => t.Name, t => t.Group);
         Assert.Equal(ToolGroup.System, byName["polarion_list_projects"]);
@@ -21,8 +21,9 @@ public sealed class ToolCatalogTests
         Assert.Equal(ToolGroup.ReadRequirements, byName["polarion_get_requirements"]);
         Assert.Equal(ToolGroup.ReadRequirements, byName["polarion_get_links"]);
         Assert.Equal(ToolGroup.ReadHistory, byName["polarion_get_history"]);
+        Assert.Equal(ToolGroup.WriteRequirements, byName["polarion_update_fields"]);
         Assert.All(ToolCatalog.All, t => Assert.StartsWith("polarion_", t.Name));
-        Assert.All(ToolCatalog.All, t => Assert.False(t.IsWrite));
+        Assert.Equal(["polarion_update_fields"], ToolCatalog.All.Where(t => t.IsWrite).Select(t => t.Name).Order());
     }
 
     [Fact]

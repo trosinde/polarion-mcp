@@ -14,6 +14,13 @@ public sealed class ServerSettings
     public int Schema { get; set; } = CurrentSchema;
 
     public int ResponseBudgetChars { get; set; } = DefaultResponseBudget;
+
+    public const int DefaultWriteLimit = 100;
+    public const int MinWriteLimit = 1;
+    public const int MaxWriteLimit = 1000;
+
+    /// <summary>Most requirements (or links) one write call may change (spec server-settings, "Write limit").</summary>
+    public int WriteLimit { get; set; } = DefaultWriteLimit;
 }
 
 /// <summary>
@@ -80,6 +87,12 @@ public sealed class SettingsStore(AppPaths paths, TextWriter? warnings = null)
         {
             Warn($"settings.json: responseBudgetChars must be between {ServerSettings.MinResponseBudget} and {ServerSettings.MaxResponseBudget} – using {ServerSettings.DefaultResponseBudget}");
             s.ResponseBudgetChars = ServerSettings.DefaultResponseBudget;
+        }
+
+        if (s.WriteLimit is < ServerSettings.MinWriteLimit or > ServerSettings.MaxWriteLimit)
+        {
+            Warn($"settings.json: writeLimit must be between {ServerSettings.MinWriteLimit} and {ServerSettings.MaxWriteLimit} – using {ServerSettings.DefaultWriteLimit}");
+            s.WriteLimit = ServerSettings.DefaultWriteLimit;
         }
 
         return s;

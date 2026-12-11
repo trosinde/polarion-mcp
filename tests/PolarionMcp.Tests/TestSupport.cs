@@ -294,6 +294,11 @@ internal sealed class FakePolarion : HttpMessageHandler
             return Json(HttpStatusCode.Forbidden, """{"errors":[{"status":"403","detail":"Forbidden"}]}""");
         }
 
+        if (request.Method != HttpMethod.Get)
+        {
+            return await WriteAsync(request, parts, ct);
+        }
+
         var rich = parts.Length > 1 && Items.Any(i => i.Project == parts[1]);
         var q = query["query"];
         if (parts is ["projects", var project, "workitems"] && Projects.Any(p => p.Id == project))
@@ -383,6 +388,97 @@ internal sealed class FakePolarion : HttpMessageHandler
         }
 
         return NotFound();
+    }
+
+    /// <summary>Projects whose token may read but not write: changes answer 403.</summary>
+    public HashSet<string> WriteForbidden { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Every change request: method, path below /rest/v1 and body.</summary>
+    public ConcurrentQueue<(HttpMethod Method, string Path, string? Body)> Writes { get; } = new();
+
+    /// <summary>Work items whose PATCH fails with 400 (e.g. a workflow refuses the status).</summary>
+    public HashSet<string> RefusePatch { get; } = new(StringComparer.Ordinal);
+
+    private async Task<HttpResponseMessage> WriteAsync(HttpRequestMessage request, string[] parts, CancellationToken ct)
+    {
+        var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(ct);
+        Writes.Enqueue((request.Method, "/" + string.Join('/', parts), body));
+        if (parts is ["projects", var wp, ..] && WriteForbidden.Contains(wp))
+        {
+            return Json(HttpStatusCode.Forbidden, """{"errors":[{"status":"403","detail":"You are not permitted to modify this work item"}]}""");
+        }
+
+        if (request.Method == HttpMethod.Patch && parts is ["projects", var p, "workitems", var id])
+        {
+            var item = Items.FirstOrDefault(i => i.Project == p && i.Id == id);
+            if (item is null)
+            {
+                return NotFound();
+            }
+
+            if (RefusePatch.Contains(id))
+            {
+                return Json(HttpStatusCode.BadRequest, """{"errors":[{"status":"400","detail":"Workflow does not allow this status"}]}""");
+            }
+
+            using var doc = JsonDocument.Parse(body ?? "{}");
+            foreach (var a in doc.RootElement.GetProperty("data").GetProperty("attributes").EnumerateObject())
+            {
+                object? value = a.Value.ValueKind switch
+                {
+                    JsonValueKind.Null => null,
+                    JsonValueKind.String => a.Value.GetString(),
+                    JsonValueKind.True or JsonValueKind.False => a.Value.GetBoolean(),
+                    JsonValueKind.Number => a.Value.TryGetInt64(out var l) ? l : a.Value.GetDouble(),
+                    JsonValueKind.Object => a.Value.GetProperty("value").GetString(),
+                    _ => a.Value.GetRawText(),
+                };
+                switch (a.Name)
+                {
+                    case "title": item.Title = (string?)value ?? ""; break;
+                    case "status": item.Status = (string?)value ?? ""; break;
+                    case "description": item.Description = (string?)value; break;
+                    default: item.Custom[a.Name] = value; break;
+                }
+            }
+
+            item.Updated = item.Updated.AddMinutes(5);
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
+        if (request.Method == HttpMethod.Post && parts is ["projects", var lp, "workitems", var lid, "linkedworkitems"])
+        {
+            var item = Items.FirstOrDefault(i => i.Project == lp && i.Id == lid);
+            if (item is null)
+            {
+                return NotFound();
+            }
+
+            using var doc = JsonDocument.Parse(body ?? "{}");
+            foreach (var link in doc.RootElement.GetProperty("data").EnumerateArray())
+            {
+                var role = link.GetProperty("attributes").GetProperty("role").GetString()!;
+                var target = link.GetProperty("relationships").GetProperty("workItem").GetProperty("data").GetProperty("id").GetString()!.Split('/');
+                item.Links.Add((role, target[0], target[1]));
+            }
+
+            item.Updated = item.Updated.AddMinutes(5);
+            return Json(HttpStatusCode.Created, """{"data":[]}""");
+        }
+
+        if (request.Method == HttpMethod.Delete && parts is ["projects", var dp, "workitems", var did, "linkedworkitems", var role2, var tp, var tid])
+        {
+            var item = Items.FirstOrDefault(i => i.Project == dp && i.Id == did);
+            if (item is null || item.Links.RemoveAll(l => l.Role == role2 && l.Project == tp && l.Id == tid) == 0)
+            {
+                return NotFound();
+            }
+
+            item.Updated = item.Updated.AddMinutes(5);
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
+        return Json(HttpStatusCode.MethodNotAllowed, """{"errors":[{"status":"405","detail":"Method not allowed"}]}""");
     }
 
     /// <summary>A work item as JSON:API resource with sparse fields (null, "@all", "@basic" or a list).</summary>

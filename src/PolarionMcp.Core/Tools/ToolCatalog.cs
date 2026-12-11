@@ -12,7 +12,7 @@ using static PolarionMcp.Core.Tools.SchemaBuilder;
 namespace PolarionMcp.Core.Tools;
 
 /// <summary>
-/// All phase 1 tools with group, feature and write flag. <c>polarion_get_history</c> has no handler:
+/// All tools with group, feature and write flag (phase 1 reads, phase 2 writes). <c>polarion_get_history</c> has no handler:
 /// it waits for Siemens to offer history in the REST API (concept, path C) and stays unlisted.
 /// </summary>
 public static class ToolCatalog
@@ -47,6 +47,9 @@ public static class ToolCatalog
             ctx => Object(Project(ctx), Ids(), Roles(ctx),
                 ("direction", String("out, in or both (default both).", ["out", "in", "both"]), false)),
             RequirementTools.GetLinksAsync, RequiredFeature: Feature.Links, Describe: a => $"read the links of {Count(a, "requirement")}"),
+        new(WriteTools.UpdateFieldsName, ToolGroup.WriteRequirements,
+            "Changes field values of existing requirements. Pass per requirement its `updated` value from polarion_get_requirements: a requirement changed since is skipped. Several requirements: call with dryRun true first (default for more than one), check the preview, then call again with the same changes, dryRun false and the returned previewId. Field IDs from polarion_list_fields; enum fields take value IDs; rich text (description) takes plain text, blank lines separate paragraphs; null empties a field. The answer lists updated, skipped and failed requirements and a job ID the user can undo.",
+            UpdateFieldsSchema, WriteTools.UpdateFieldsAsync, Describe: WriteTools.Describe, ChangesData: WriteTools.ChangesData),
         new("polarion_get_history", ToolGroup.ReadHistory,
             "Returns the changes of requirements: time, author, field, old and new value.",
             ctx => Object(Project(ctx)), RequiredFeature: Feature.History),
@@ -153,6 +156,25 @@ public static class ToolCatalog
 
         props.Add(Cursor());
         return Object([.. props]);
+    }
+
+    private static JsonObject UpdateFieldsSchema(SchemaContext ctx)
+    {
+        var fields = new JsonObject
+        {
+            ["type"] = "object",
+            ["description"] = "Field ID → new value (text, number, true/false, value ID of an enum field, yyyy-mm-dd, or null to empty it).",
+            ["minProperties"] = 1,
+        };
+        var change = Object(
+            ("id", String("Requirement ID, e.g. PROJ-12."), true),
+            ("updated", String("The `updated` value polarion_get_requirements returned for this requirement."), true),
+            ("fields", fields, true));
+        return Object(
+            Project(ctx),
+            ("changes", ObjectArray("Requirements to change, each with its new field values.", change), true),
+            ("dryRun", Boolean("true: only show what would change (default for more than one requirement)."), false),
+            ("previewId", String("previewId of the dryRun answer; needed to apply changes to more than one requirement."), false));
     }
 
     private static (string, JsonObject, bool) Cursor() =>
