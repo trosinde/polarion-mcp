@@ -1,0 +1,164 @@
+name: Release
+
+# Last gate before publishing: SBOM of the release build, dependency scan (fails on high/critical), SBOM as asset.
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to release, e.g. v0.2.0'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  release:
+    name: Build, sign and publish
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The stdio tests in the build script reach the simulator over HTTPS (runner only).
+      - name: Trust the development certificate
+        shell: pwsh
+        run: ./build/Trust-DevCertificate.ps1
+
+      - name: Check version
+        shell: pwsh
+        run: |
+          if ($env:TAG -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Invalid tag: $env:TAG" }
+
+      - name: Prepare signing certificate
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.SIGNING_PFX_BASE64 }}
+        run: |
+          if ([string]::IsNullOrEmpty($env:PFX_BASE64)) {
+            if (-not $env:TAG.Contains('-')) { throw 'SIGNING_PFX_BASE64 is missing: regular releases must be signed.' }
+            Write-Warning 'No signing certificate: prerelease will be unsigned.'
+            exit 0
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP 'signing.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
+          "PFX_PATH=$pfx" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Trust self-signed test certificate (runner only)
+        if: env.PFX_PATH != ''
+        shell: pwsh
+        env:
+          PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
+        run: |
+          # A CA-issued certificate is trusted already. A self-signed test certificate is trusted
+          # only on this ephemeral runner, so the script's signature check can pass.
+          $cert = [Security.Cryptography.X509Certificates.X509Certificate2]::new($env:PFX_PATH, $env:PFX_PASSWORD)
+          if ($cert.Subject -ne $cert.Issuer) { exit 0 }
+          Write-Warning "Self-signed test certificate: $($cert.Subject). Replace it before a production release."
+          $public = [Security.Cryptography.X509Certificates.X509Certificate2]::new($cert.RawData)
+          foreach ($name in 'Root', 'TrustedPublisher') {
+            $store = [Security.Cryptography.X509Certificates.X509Store]::new($name, 'LocalMachine')
+            $store.Open('ReadWrite'); $store.Add($public); $store.Close()
+          }
+
+      - name: Build, test, sign and package
+        shell: pwsh
+        env:
+          PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
+        run: |
+          $p = @{ Version = $env:TAG.TrimStart('v'); OutputDir = 'artifacts/release' }
+          if ($env:PFX_PATH) {
+            $p.PfxPath = $env:PFX_PATH
+            $p.PfxPassword = ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force
+          }
+          ./build/Build-Release.ps1 @p
+
+      - name: Remove signing certificate
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:PFX_PATH) { Remove-Item $env:PFX_PATH -Force -ErrorAction SilentlyContinue }
+
+      # SCA as the final check (capability security-scanning): SBOM of the shipped projects from this release build,
+      # Grype scan that fails on high or critical, then the SBOM becomes the release asset
+      # PolarionMcp-<version>-sbom.cdx.json and is added to SHA256SUMS.txt.
+      - name: SBOM (CycloneDX)
+        shell: pwsh
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          dotnet tool install --global CycloneDX --version 6.3.2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Build-Release.ps1 restored and published the projects; the SBOM reads exactly that restore.
+          dotnet-CycloneDX build/sbom.slnf --disable-package-restore `
+            --output artifacts/sbom --filename sbom.cdx.json --output-format Json --spec-version 1.6 `
+            --set-name PolarionMcp --set-version $version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path artifacts/sbom/sbom.cdx.json)) { throw 'SBOM missing: artifacts/sbom/sbom.cdx.json' }
+
+      - name: Scan SBOM (Grype, fails on high or critical)
+        uses: anchore/scan-action@v7.4.3
+        with:
+          sbom: artifacts/sbom/sbom.cdx.json
+          fail-build: true
+          severity-cutoff: high
+          output-format: table
+
+      - name: Add SBOM to the release assets
+        shell: pwsh
+        run: |
+          $name = "PolarionMcp-$($env:TAG.TrimStart('v'))-sbom.cdx.json"
+          Copy-Item artifacts/sbom/sbom.cdx.json (Join-Path artifacts/release $name)
+          # SHA256SUMS.txt: '<sha256>  <name>' per line, sorted by name (same format as Build-Release.ps1).
+          $sumsFile = 'artifacts/release/SHA256SUMS.txt'
+          $hash = (Get-FileHash (Join-Path artifacts/release $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+          $lines = @(Get-Content $sumsFile | Where-Object { $_ -and -not $_.EndsWith("  $name") }) + "$hash  $name"
+          $lines | Sort-Object { $_.Substring(66) } | Set-Content $sumsFile -Encoding ascii
+
+      - name: Create GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Case-sensitive (-cmatch): Velopack's PolarionMcp-win-Portable.zip must not match '-portable\.zip'.
+          $filter = '\.(nupkg|json)$|^PolarionMcp-win-Setup\.exe$|^PolarionMcp-.+-portable\.zip$|^PolarionMcp-Manual-.+\.pdf$|^RELEASES$|^SHA256SUMS\.txt$'
+          $files = @(Get-ChildItem artifacts/release -File | Where-Object { $_.Name -cmatch $filter })
+          $names = @($files | ForEach-Object Name)
+          $required = [ordered]@{
+            'setup PolarionMcp-win-Setup.exe'        = '^PolarionMcp-win-Setup\.exe$'
+            'portable zip PolarionMcp-<v>-portable.zip' = '^PolarionMcp-.+-portable\.zip$'
+            'manual PolarionMcp-Manual-<v>.pdf'    = '^PolarionMcp-Manual-.+\.pdf$'
+            'checksums SHA256SUMS.txt'           = '^SHA256SUMS\.txt$'
+            'SBOM PolarionMcp-<v>-sbom.cdx.json'  = '^PolarionMcp-.+-sbom\.cdx\.json$'
+            'full package *-full.nupkg'          = '-full\.nupkg$'
+            'RELEASES'                           = '^RELEASES$'
+            'releases.win.json'                  = '^releases\.win\.json$'
+            'assets.win.json'                    = '^assets\.win\.json$'
+          }
+          foreach ($entry in $required.GetEnumerator()) {
+            if (-not ($names -cmatch $entry.Value)) { throw "Mandatory asset missing in artifacts/release: $($entry.Key)" }
+          }
+          $assets = @($files | ForEach-Object FullName)
+          $flags = @('--generate-notes', '--verify-tag')
+          if ($env:TAG.Contains('-')) { $flags += '--prerelease' }
+          gh release create $env:TAG @assets --title "Polarion MCP Manager $env:TAG" @flags
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

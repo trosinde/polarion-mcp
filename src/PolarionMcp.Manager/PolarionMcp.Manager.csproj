@@ -9,9 +9,12 @@
     <RootNamespace>PolarionMcp.Manager</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <!-- Own Main (Program.cs) so Velopack runs before WPF starts. -->
+    <StartupObject>PolarionMcp.Manager.Program</StartupObject>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="H.NotifyIcon.Wpf" />
+    <PackageReference Include="Velopack" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PolarionMcp.Core\PolarionMcp.Core.csproj" />

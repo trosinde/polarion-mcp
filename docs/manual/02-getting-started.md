@@ -15,23 +15,23 @@ You need:
 The screenshots come from a test server that simulates Polarion. Your project names, IDs and numbers
 will differ.
 
-## Step 1: Install the server and check it
+## Step 1: Install and check it
 
-Until the installer is available, you build the server from the source code into your user profile
-([chapter 3](03-installation.md) has the details). Then give it a short name for this PowerShell
-session, so the commands below work as shown:
+Download `PolarionMcp-win-Setup.exe` from the latest release on GitHub and run it
+([chapter 3](03-installation.md) has the details). It needs no admin rights and starts the Manager,
+which guides you through the following steps as well. This chapter also shows the command line;
+give the server a short name for this PowerShell session, so the commands below work as shown:
 
 ```powershell
-dotnet publish src/PolarionMcp.Server -c Release -o "$env:LOCALAPPDATA\PolarionMcp\bin"
-Set-Alias polarion-mcp "$env:LOCALAPPDATA\PolarionMcp\bin\polarion-mcp.exe"
+Set-Alias polarion-mcp "$env:LOCALAPPDATA\PolarionMcp\current\polarion-mcp.exe"
 polarion-mcp --version
 ```
 
-![PowerShell running polarion-mcp --version, which prints polarion-mcp 0.0.0-dev](images/cli-version.svg)
+![PowerShell running polarion-mcp --version, which prints the program name and version](images/cli-version.svg)
 
 **If you see something else:** "The term 'polarion-mcp' is not recognized" means the alias is
-missing in this window – run the `Set-Alias` line again. If `dotnet` is unknown, install the .NET 10
-SDK first ([chapter 3](03-installation.md)).
+missing in this window – run the `Set-Alias` line again. If the file is not found, the setup did not
+finish; run it again ([chapter 3](03-installation.md)).
 
 ## Step 2: Create a personal access token in Polarion
 
@@ -111,7 +111,7 @@ The AI client starts Polarion MCP itself whenever it needs it. You only tell it 
 is. In Claude Code:
 
 ```powershell
-claude mcp add --scope user polarion -- "$env:LOCALAPPDATA\PolarionMcp\bin\polarion-mcp.exe" --stdio
+claude mcp add --scope user polarion -- "$env:LOCALAPPDATA\PolarionMcp\current\polarion-mcp.exe" --stdio
 claude mcp list
 ```
 

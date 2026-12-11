@@ -1,4 +1,5 @@
 using System.IO;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
@@ -28,6 +29,8 @@ public partial class App : Application
     private MainWindow? _main;
     private ApprovalWindow? _approval;
     private DispatcherTimer? _ticker;
+    private Updater? _updater;
+    private string _updateStatus = "";
 
     internal MainViewModel? ViewModel { get; private set; }
 
@@ -85,6 +88,76 @@ public partial class App : Application
         else if (!e.Args.Contains("--tray"))
         {
             ShowMain();
+        }
+
+        _updater = new Updater();
+        _ = CheckForUpdatesAsync(interactive: false);
+    }
+
+    /// <summary>At start silently; from the tray menu with an answer either way (spec packaging, "Updates").</summary>
+    private async Task CheckForUpdatesAsync(bool interactive)
+    {
+        if (_updater is null || !_updater.IsInstalled)
+        {
+            if (interactive)
+            {
+                MessageBox.Show("Updates are available only in the installed version, not in the portable one.",
+                    "Polarion MCP Manager", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+
+            return;
+        }
+
+        try
+        {
+            var available = await _updater.CheckAsync();
+            _updateStatus = available is null ? "" : $"Update to {available} available";
+            if (!interactive)
+            {
+                return;
+            }
+
+            if (available is null)
+            {
+                MessageBox.Show($"Polarion MCP {Updater.CurrentVersion} is up to date.", "Polarion MCP Manager",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            await OfferUpdateAsync(available);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or TaskCanceledException)
+        {
+            _updateStatus = "";
+            if (interactive)
+            {
+                MessageBox.Show($"Could not check for updates: {ex.Message}", "Polarion MCP Manager",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+    }
+
+    private async Task OfferUpdateAsync(string version)
+    {
+        var answer = MessageBox.Show(
+            $"Polarion MCP {version} is available (installed: {Updater.CurrentVersion}).\n\n" +
+            "Update now? Running server instances are asked to exit and the Manager restarts.",
+            "Polarion MCP Manager", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes || _updater is null || _host is null)
+        {
+            return;
+        }
+
+        try
+        {
+            // Velopack cannot replace a running polarion-mcp.exe; the clients restart it on their next call.
+            await _host.RequestServersExitAsync(TimeSpan.FromSeconds(5));
+            await _updater.ApplyAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or TaskCanceledException)
+        {
+            MessageBox.Show($"The update failed: {ex.Message}", "Polarion MCP Manager",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -190,6 +263,11 @@ public partial class App : Application
         var autostart = new MenuItem { Header = "Start with Windows", IsCheckable = true, IsChecked = vm.Tray.Autostart };
         autostart.Click += (_, _) => vm.Tray.Autostart = autostart.IsChecked;
         menu.Items.Add(autostart);
+        menu.Items.Add(new Separator());
+        menu.Items.Add(_updateStatus.Length > 0 && _updater?.Available is { } available
+            ? Item(_updateStatus + "…", () => _ = OfferUpdateAsync(available))
+            : Item("Check for updates", () => _ = CheckForUpdatesAsync(interactive: true)));
+        menu.Items.Add(new MenuItem { Header = $"Version {Updater.CurrentVersion}", IsEnabled = false });
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Exit", ExitApp));
     }

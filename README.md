@@ -19,8 +19,7 @@ Writing field values to Polarion is planned for a later phase. Today the server 
 
 ## What it needs
 
-- Windows 10 or 11. No admin rights.
-- The .NET 10 SDK (a per-user install is enough) until the installer is available.
+- Windows 10 or 11. No admin rights, no .NET installation.
 - A Polarion server with the REST API enabled, and a personal access token with read access to the
   projects you want to use.
 - An MCP client: Claude Code, Claude Desktop, OpenCode or VS Code with Copilot.
@@ -31,9 +30,8 @@ The manual's [Getting started](docs/manual/02-getting-started.md) chapter walks 
 steps with screenshots of what you should see at each one.
 
 ```powershell
-# 1. Build the server into your user profile
-dotnet publish src/PolarionMcp.Server -c Release -o "$env:LOCALAPPDATA\PolarionMcp\bin"
-Set-Alias polarion-mcp "$env:LOCALAPPDATA\PolarionMcp\bin\polarion-mcp.exe"
+# 1. Run PolarionMcp-win-Setup.exe from the latest release, then name the installed server
+Set-Alias polarion-mcp "$env:LOCALAPPDATA\PolarionMcp\current\polarion-mcp.exe"
 
 # 2. Add a connection; the token is asked for without echo and tested before it is saved
 polarion-mcp connection add POLARION --url https://polarion.example.local/polarion
@@ -42,7 +40,7 @@ polarion-mcp connection add POLARION --url https://polarion.example.local/polari
 polarion-mcp project types POLARION/PROJ-X
 
 # 4. Register the server with your MCP client, for example Claude Code
-claude mcp add --scope user polarion -- "$env:LOCALAPPDATA\PolarionMcp\bin\polarion-mcp.exe" --stdio
+claude mcp add --scope user polarion -- "$env:LOCALAPPDATA\PolarionMcp\current\polarion-mcp.exe" --stdio
 ```
 
 Then ask the AI, for example: "Which system requirements of PROJ-X are still in draft?"
@@ -82,9 +80,9 @@ Report a vulnerability as described in [SECURITY.md](SECURITY.md).
 
 The MCP server and its command line work: connections and tokens, requirement types, all read tools,
 permissions, the activity log and the probe. The Windows tray app Polarion MCP Manager does all of
-this with a user interface and shows approvals; try it with the portable build of any CI run
-(artifact `PolarionMcp-portable-<commit>`, see [Installation](docs/manual/03-installation.md)). The
-installer follows.
+this with a user interface and shows approvals. Install it with `PolarionMcp-win-Setup.exe` from the
+[latest release](https://github.com/trosinde/polarion-mcp/releases) (per user, no admin rights,
+updates included) or use the portable zip; see [Installation](docs/manual/03-installation.md).
 
 ![Polarion MCP Manager, Overview: server running, calls today, connections and MCP clients](docs/manual/images/manager-overview.png)
 
