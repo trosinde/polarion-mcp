@@ -1,0 +1,9 @@
+{
+  "solution": {
+    "path": "../PolarionMcp.sln",
+    "projects": [
+      "src/PolarionMcp.Server/PolarionMcp.Server.csproj",
+      "src/PolarionMcp.Manager.Core/PolarionMcp.Manager.Core.csproj"
+    ]
+  }
+}
