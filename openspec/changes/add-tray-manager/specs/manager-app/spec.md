@@ -150,3 +150,22 @@ profile, the Manager SHALL start from it and register the `polarion-mcp.exe` nex
 
 - **WHEN** the owner downloads the ZIP of a green CI run, unpacks it and starts `PolarionMcp.Manager.exe`
 - **THEN** the first-start wizard opens, and the client setup uses the path of the unpacked `polarion-mcp.exe`
+
+### Requirement: Main window as in the AzDO MCP Manager
+
+The main window SHALL have the frame of the AzDO MCP Manager: a navigation list on the left with one
+icon and one title per page (Overview, Connections & tokens, Projects & fields, Tools & permissions,
+MCP clients, Log), the selected entry marked with an accent bar, and the page in a content panel with
+its own background, a top and left border and a rounded top-left corner. Selecting a navigation entry
+with the mouse or the keyboard SHALL show its page.
+
+#### Scenario: Navigation switches the page
+
+- **WHEN** the user selects "Connections & tokens" in the navigation
+- **THEN** the Connections page is shown, the entry is marked, and with no connection set up the form
+  for a new connection is ready ("Test and save")
+
+#### Scenario: Page changed in code
+
+- **WHEN** the Manager switches to a page itself, for example from the tray menu
+- **THEN** the navigation marks that page's entry

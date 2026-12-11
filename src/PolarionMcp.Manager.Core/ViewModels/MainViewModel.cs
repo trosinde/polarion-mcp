@@ -14,6 +14,9 @@ public enum Page
     Log,
 }
 
+/// <summary>One entry of the navigation: page, title and icon name (as in the AzDO MCP Manager).</summary>
+public sealed record NavItem(Page Page, string Title, string Icon);
+
 /// <summary>The state of one connection in the tray menu.</summary>
 public sealed record TrayConnection(string Text, bool Ok);
 
@@ -228,7 +231,32 @@ public sealed class MainViewModel : ObservableObject
         {
             if (Set(ref _page, value))
             {
+                OnPropertyChanged(nameof(CurrentNav));
                 LoadPage(value);
+            }
+        }
+    }
+
+    /// <summary>The navigation entries, in order.</summary>
+    public IReadOnlyList<NavItem> NavItems { get; } =
+    [
+        new(Page.Overview, "Overview", "home"),
+        new(Page.Connections, "Connections & tokens", "key"),
+        new(Page.Projects, "Projects & fields", "folder"),
+        new(Page.Permissions, "Tools & permissions", "shield"),
+        new(Page.Clients, "MCP clients", "monitor"),
+        new(Page.Log, "Log", "list"),
+    ];
+
+    /// <summary>The selected navigation entry; selecting one switches the page.</summary>
+    public NavItem CurrentNav
+    {
+        get => NavItems.First(n => n.Page == Page);
+        set
+        {
+            if (value is not null)
+            {
+                Page = value.Page;
             }
         }
     }
