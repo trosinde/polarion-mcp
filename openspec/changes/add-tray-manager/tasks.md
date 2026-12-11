@@ -28,7 +28,7 @@
 - [x] 4.2 Manual: write the approvals chapter, add the Manager sections to the chapters on connections, projects, permissions, clients and the log, with PNG screenshots rendered from example data; verify with `DocumentationTests` (no "Follows with the tray Manager (Change 4)." left, every image present, no test data).
 - [x] 4.3 README status and `docs/developer.md` (Manager project, how to run it, screenshots); verify by review and `DocumentationTests`.
 - [ ] 4.4 Owner acceptance on Windows with the artifact: first start, add a connection, set a permission to Ask, approve a call from Claude Code, see it in the log; verify as a manual check by the owner.
-- [ ] 4.5 Full checks: build, unit tests, integration fast set, `openspec validate --all --strict`; verify all green on the pull request.
+- [x] 4.5 Full checks: build, unit tests, integration fast set, `openspec validate --all --strict`; verify all green on the pull request.
 
 ## Workflow follow-up
 
