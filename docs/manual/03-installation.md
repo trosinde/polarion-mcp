@@ -1,67 +1,87 @@
 # 3. Installation
 
-Polarion MCP is one program, `polarion-mcp.exe`. It runs as your normal Windows user, needs no admin
-rights and writes only into your user profile. This chapter covers building it, updating it and
-removing it. For a guided first setup, follow [chapter 2](02-getting-started.md) instead.
+Polarion MCP consists of two programs: the tray app `PolarionMcp.Manager.exe` and the server
+`polarion-mcp.exe`, which your AI clients start. Both run as your normal Windows user, need no admin
+rights and write only into your user profile. This chapter covers installing, updating and removing
+them. For a guided first setup, follow [chapter 2](02-getting-started.md) instead.
 
 ## Requirements
 
-- Windows 10 or 11, no admin rights.
+- Windows 10 or 11, no admin rights. No .NET installation: the programs bring their own runtime.
 - A Polarion server with the REST API enabled.
 - A personal access token for that server. Create it in Polarion under your user account
   ("Personal Access Token") with an expiry date you note down.
 
-## Install from source
+## Download
 
-Until the installer is available, build the server from a source checkout. You need the .NET 10 SDK;
-the per-user install from Microsoft is enough.
+Every release on GitHub (`https://github.com/trosinde/polarion-mcp/releases`) carries:
 
-```powershell
-dotnet publish src/PolarionMcp.Server -c Release -o "$env:LOCALAPPDATA\PolarionMcp\bin"
-Set-Alias polarion-mcp "$env:LOCALAPPDATA\PolarionMcp\bin\polarion-mcp.exe"
-polarion-mcp --version
-```
+| File | What |
+| --- | --- |
+| `PolarionMcp-win-Setup.exe` | Installer for your user, with updates |
+| `PolarionMcp-<version>-portable.zip` | The same programs as a folder, without installation and without updates |
+| `PolarionMcp-Manual-<version>.pdf` | This manual |
+| `SHA256SUMS.txt` | Checksums of all files |
 
-The last command prints the program name and its version:
+The programs are signed with the certificate `CN=Polarion MCP Manager`; its thumbprint is in
+`SECURITY.md`. Your IT can allow the programs by this certificate instead of by folder.
 
-![PowerShell running polarion-mcp --version, which prints polarion-mcp 0.0.0-dev](images/cli-version.svg)
+## Install
 
-`Set-Alias` lasts for the current PowerShell window. The rest of this manual writes `polarion-mcp`
-for the program; to have the alias in every window, add the `Set-Alias` line to your PowerShell
-profile (`notepad $PROFILE`).
-
-## Update
-
-Close your AI clients, so that no `polarion-mcp.exe` is running, and run the same `dotnet publish`
-command on the new source code. Your connections, tokens, permissions and the activity log stay as
-they are: they live in a different folder.
-
-`%LOCALAPPDATA%\PolarionMcp\` is the program folder. Your settings and tokens live apart from it in
-`%LOCALAPPDATA%\PolarionMcpData\` (see [chapter 11](11-data-and-privacy.md)), so you can replace or
-delete the program folder without losing them.
-
-## Portable build with the Manager
-
-Until the installer exists, every build of the project on GitHub carries a portable build: the
-artifact `PolarionMcp-portable-<commit>` of the CI run. It holds `PolarionMcp.Manager.exe` and
-`polarion-mcp.exe`, self-contained, so no .NET installation is needed.
-
-1. Unpack the folder anywhere in your user profile, for example `%LOCALAPPDATA%\PolarionMcpPortable`.
-2. Start `PolarionMcp.Manager.exe`. No admin rights, no UAC prompt.
+1. Run `PolarionMcp-win-Setup.exe`. No admin rights, no UAC prompt.
+2. The setup installs into `%LOCALAPPDATA%\PolarionMcp\`, creates the Start menu entry
+   "Polarion MCP Manager", turns on "Start with Windows" and starts the Manager.
 3. The first start guides you through the connection and the MCP clients
    ([chapter 2](02-getting-started.md)).
 
 ![The first-start window of Polarion MCP Manager at the step Connection](images/manager-first-start.png)
 
-The Manager registers the `polarion-mcp.exe` next to it with your clients. "Start with Windows" in
-the tray menu starts the Manager at sign-in.
+The server is always at `%LOCALAPPDATA%\PolarionMcp\current\polarion-mcp.exe`, also after updates,
+so the MCP client settings never need changing. The Manager registers exactly this path.
 
-## Installer
+**If Windows warns:** SmartScreen may show "Windows protected your PC" for a program it does not know
+yet. Choose "More info", check that the publisher is "Polarion MCP Manager", then "Run anyway".
 
-Follows in a later change: a per-user installer without admin rights.
+## Command line
+
+The command line commands in this manual use the installed server. Give it a short name for the
+current PowerShell window:
+
+```powershell
+Set-Alias polarion-mcp "$env:LOCALAPPDATA\PolarionMcp\current\polarion-mcp.exe"
+polarion-mcp --version
+```
+
+The last command prints the program name and its version:
+
+![PowerShell running polarion-mcp --version, which prints the program name and version](images/cli-version.svg)
+
+To have the alias in every window, add the `Set-Alias` line to your PowerShell profile
+(`notepad $PROFILE`).
+
+## Update
+
+The installed Manager looks for a new release at every start. When there is one, the tray menu shows
+"Update to <version> available…"; "Check for updates" asks on request. After you confirm, the
+Manager asks running server instances to exit, installs the update and restarts in the tray. Your AI
+clients start the new server on their next call.
+
+Your connections, tokens, permissions and the activity log stay as they are: they live apart from the
+program in `%LOCALAPPDATA%\PolarionMcpData\` (see [chapter 11](11-data-and-privacy.md)).
+
+## Portable
+
+For machines where the installer is not allowed, unpack `PolarionMcp-<version>-portable.zip` anywhere
+in your user profile, for example `%LOCALAPPDATA%\PolarionMcpPortable`, and start
+`PolarionMcp.Manager.exe`. The Manager registers the `polarion-mcp.exe` next to it with your clients.
+The portable folder does not update itself: to update, replace the folder with the one from a newer
+zip while no server is running.
 
 ## Uninstall
 
-Delete `%LOCALAPPDATA%\PolarionMcp\` and remove the server from your MCP clients
-([chapter 8](08-mcp-clients.md)). To remove your connections, tokens and the activity log as well,
-delete `%LOCALAPPDATA%\PolarionMcpData\`.
+Remove "Polarion MCP Manager" under Settings → Apps. This deletes `%LOCALAPPDATA%\PolarionMcp\` and
+the "Start with Windows" entry. Remove the server from your MCP clients as well
+([chapter 8](08-mcp-clients.md)). For the portable folder, delete the folder.
+
+Your connections, tokens and the activity log stay, so a new installation finds them again. To remove
+them as well, delete `%LOCALAPPDATA%\PolarionMcpData\`.

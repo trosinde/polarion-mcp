@@ -266,6 +266,22 @@ the running one to the front. `--tray` starts it without the main window. The vi
 `PolarionMcp.Manager.Core` and is tested on Linux (`ManagerViewModelTests`); the WPF project only
 binds it. `build/Publish-Portable.ps1` builds the portable folder that CI uploads.
 
+## Release
+
+A tag `v<x.y.z>` (or `v<x.y.z>-rc.<n>`) on `main` starts `.github/workflows/release.yml`: it runs
+`build/Build-Release.ps1` on Windows (tests without `Set=Full`, self-contained publish, manual PDF,
+signing, portable zip, Velopack setup and update files, signature check, `SHA256SUMS.txt`), scans the
+SBOM with Grype and creates the GitHub release. Regular releases need the signing secrets; release
+candidates may be unsigned and are marked as prerelease. The installed Manager updates itself from
+these releases (spec `packaging`).
+
+```powershell
+git tag v0.2.0-rc.1; git push origin v0.2.0-rc.1           # release candidate
+./build/Build-Release.ps1 -Version 0.2.0-rc.1 -SkipTests   # same build locally (Windows, unsigned)
+```
+
+`signing-test.yml` checks the signed path with throwaway certificates on pull requests that touch it.
+
 ## Layout
 
 | Path | What |

@@ -5,8 +5,8 @@ needs it and talks to it through stdin and stdout. You only register the program
 where it is and that it takes `--stdio`.
 
 Use the full path of the program. In the examples it is
-`C:\Users\max.muster\AppData\Local\PolarionMcp\bin\polarion-mcp.exe`; replace `max.muster` with
-your Windows user name, or run `"$env:LOCALAPPDATA\PolarionMcp\bin\polarion-mcp.exe"` in PowerShell
+`C:\Users\max.muster\AppData\Local\PolarionMcp\current\polarion-mcp.exe`; replace `max.muster` with
+your Windows user name, or run `"$env:LOCALAPPDATA\PolarionMcp\current\polarion-mcp.exe"` in PowerShell
 to see your path.
 
 Each client starts its own server process. All of them use the same connections, permissions and
@@ -27,7 +27,7 @@ If the AI says it has no Polarion tools, see
 ## Claude Code
 
 ```powershell
-claude mcp add --scope user polarion -- "$env:LOCALAPPDATA\PolarionMcp\bin\polarion-mcp.exe" --stdio
+claude mcp add --scope user polarion -- "$env:LOCALAPPDATA\PolarionMcp\current\polarion-mcp.exe" --stdio
 claude mcp list
 ```
 

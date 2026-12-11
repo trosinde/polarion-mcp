@@ -65,6 +65,7 @@ dotnet dev-certs https --trust                     # once, for the stdio integra
 dotnet run --project tests/PolarionSimulator -- --port 8443   # simulator on its own
 openspec validate --all --strict
 pwsh build/Build-Manual.ps1                        # manual as HTML in artifacts/manual
+pwsh build/Build-Release.ps1 -Version 0.2.0-rc.1 -SkipTests   # setup, portable zip, manual PDF (Windows)
 python3 build/check-licenses.py PolarionMcp.slnx   # no GPL/AGPL
 $env:POLARIONMCP_DATA = "$env:TEMP\polarion-mcp-try"   # keep a test setup apart from real data
 dotnet run --project src/PolarionMcp.Server -- connection add POLARION --url https://polarion.example.local/polarion
