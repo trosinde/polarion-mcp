@@ -13,4 +13,4 @@
 ## 3. Docs and close
 
 - [x] 3.1 Manual chapter 6 and 7, README
-- [ ] 3.2 `openspec validate --all --strict`, CI green, pull request, merge, archive
+- [x] 3.2 `openspec validate --all --strict`, CI green, pull request, merge, archive
