@@ -106,6 +106,8 @@ public sealed partial class DocumentationTests
             ["connection list"] = [],
             ["connection test"] = [],
             ["project types"] = ["--set", "--auto"],
+            ["project write"] = [],
+            ["undo"] = ["--yes"],
             ["probe"] = ["--out"],
         };
         foreach (var (name, _, text) in Documents())

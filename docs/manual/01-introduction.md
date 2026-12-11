@@ -36,8 +36,9 @@ To set it up, follow [chapter 2](02-getting-started.md).
 
 ## What it does not do
 
-- It does not write to Polarion. Writing field values is planned for a later phase and will start
-  with the permission Ask.
+- It does not write to a project unless you switch writing on for that project. Even then each change
+  waits for your approval unless you allow the write tool ([chapter 6](06-tools-and-permissions.md)).
+- It does not create, delete or move requirements; it changes field values of existing ones.
 - It keeps no copy of your requirements: no cache, no index. Every answer comes fresh from Polarion.
 - It does not pass your token to the AI.
 

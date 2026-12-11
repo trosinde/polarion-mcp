@@ -10,6 +10,10 @@ Polarion MCP Manager shows a window in front of all others, bottom right:
 ![Approval window: Claude Code wants to read links in PROJ-X, with tool, project, why asked, countdown and the buttons Allow and Deny](images/manager-approval.png)
 
 - **Allow** runs the call; **Deny** refuses it with "Denied by the user".
+- For a change of requirements the window lists every change, such as
+  "PROJ-X-12 · status: draft → approved". Long values are cut at 200 characters in the window. You
+  approve the whole call; to change only some requirements, deny and tell the AI which ones.
+  A preview needs no approval: it writes nothing.
 - "Why asked" names the level that set Ask, so you know where to change it
   ([chapter 6](06-tools-and-permissions.md)).
 - Without a decision the call is denied after two minutes: "No answer – denied".

@@ -31,13 +31,16 @@ Files older than 30 days are deleted.
 | outcome | Ok, Error, Denied, Pending, Blocked |
 | result | "OK", "403 No access", "denied", "waiting for approval" |
 | items | number of requirements, projects or links in the answer |
+| job, requirements, fields | for changes only: the job ID, the changed requirement IDs and field IDs |
 
-The log holds metadata only: no field values, no requirement texts, no tokens.
+The log holds metadata only: no field values, no requirement texts, no tokens. The old values for
+"Undo change" are kept apart, encrypted ([chapter 11](11-data-and-privacy.md)).
 
 ## Viewing the log
 
 "Log" in the Manager shows the calls with filters for period, client, project and result, and a
-summary line. "Export CSV" saves what the filter shows; "Open folder" opens the log folder. The files
+summary line. For a change, "Undo change" sets the old values again after you confirm
+([chapter 6](06-tools-and-permissions.md#undo)). "Export CSV" saves what the filter shows; "Open folder" opens the log folder. The files
 are plain JSON lines, so any text editor works as well.
 
 ![Log: tool calls of today with client, tool, project, items, duration and result](images/manager-log.png)

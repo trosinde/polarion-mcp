@@ -15,7 +15,8 @@ may use, every call is logged, and nothing needs admin rights.
 - Writes an activity log with metadata only: who called which tool on which project, when, and with
   what result.
 
-Writing field values to Polarion is planned for a later phase. Today the server only reads.
+Writes field values of existing requirements when you switch writing on for a project: preview
+first, your approval for every change by default, no overwriting of newer changes, and undo.
 
 ## What it needs
 
@@ -65,9 +66,10 @@ A tool is offered only where the Polarion instance supports it.
 
 ## Safety
 
-- **Read only.** The read tools send only HTTP GET requests. Tests check this for every tool.
+- **Read first.** The read tools send only HTTP GET requests; tests check this for every tool. Only
+  the write tool changes data, and only in projects with writing switched on.
 - **Your permissions.** Each tool group, tool, connection and project can be Allowed, Ask or
-  Blocked. Read groups start as Allowed; write tools will start as Ask.
+  Blocked. Read groups start as Allowed; write tools start as Ask.
 - **Token protection.** The token is encrypted with Windows DPAPI for your user and is never
   written in plain text, logged, or shown in a tool result.
 - **No copy of your data.** The server keeps no cache and no index; every answer comes fresh from

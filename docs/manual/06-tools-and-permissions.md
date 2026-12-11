@@ -6,7 +6,7 @@ uses them on a large project, and how you limit what it may call.
 
 ## What the AI can call
 
-There are seven tools in three groups. The groups matter for permissions: you can allow, ask for or
+There are eight tools in four groups. The groups matter for permissions: you can allow, ask for or
 block a whole group at once.
 
 | Tool | Group | What it returns |
@@ -18,6 +18,7 @@ block a whole group at once.
 | `polarion_list_requirement_ids` | Read requirements | only requirement IDs and the total, page by page; filters `type`, `status`, `query`, `changedSince`, `document` |
 | `polarion_get_requirements` | Read requirements | up to 200 requirements per call with the chosen fields (default title, type, status, updated; `all` for every field); rich text as plain text |
 | `polarion_get_links` | Read requirements | linked work items per requirement with role, direction (out, in), ID, type and title |
+| `polarion_update_fields` | Write requirements | changes field values of requirements; preview with old and new values, then per requirement updated, skipped or failed |
 
 A tool or parameter is offered only where the detection found the feature, for example
 `polarion_list_documents` only where the instance lists documents. `polarion_list_fields` uses the
@@ -64,6 +65,44 @@ Every answer stays within the response budget, 60 000 characters by default. You
 
 Allowed are 10 000 to 500 000 characters. A change applies from the next tool call.
 
+## Changing requirements
+
+`polarion_update_fields` changes field values of existing requirements. Three things must agree first:
+
+1. **Write switch** of the project is on ([chapter 5](05-projects-and-requirement-types.md#projects)).
+   It is off for every new project. With the switch off, the tool is blocked there; when no project
+   has it on, the AI does not see the tool at all.
+2. **Permission** of the group Write requirements: Ask by default, so you approve every change
+   ([chapter 7](07-approvals.md)).
+3. **Token**: Polarion itself decides whether your user may change the item. Without the right the
+   answer is "Token has no write access in PROJ-X". The detection cannot test this without writing,
+   so "write" stays "?" until the first change.
+
+How a change runs:
+
+- The AI reads the requirements first and passes, per requirement, the `updated` value it read and
+  the new field values. A requirement someone changed in between is **skipped** – nothing is
+  overwritten.
+- More than one requirement: the server first answers with a **preview** (old → new per field) and
+  writes nothing. To apply, the AI sends the same changes again with the preview's ID. Different
+  changes need a new preview.
+- Values are checked before anything is sent: only fields of the requirement type, only text, rich
+  text, enum, yes/no, number and date fields, only allowed enum value IDs, required fields not
+  emptied. ID, type, author, created and updated are never written. Rich text is given as plain text.
+- At most 100 requirements per call (`writeLimit` in `settings.json`, 1–1000).
+- The answer lists per requirement: updated, skipped (with the reason) or failed (with Polarion's
+  error), and a **job ID** such as `w-20261211-a1b2c3`.
+
+### Undo
+
+Polarion MCP keeps the old values of every job for 30 days, encrypted for your Windows user, in
+`%LOCALAPPDATA%\PolarionMcpData\changes\`. To set them back:
+
+- Manager: "Log", select the call, "Undo change". The confirmation lists what changes back.
+- Command line: `polarion-mcp undo w-20261211-a1b2c3` (asks y/N; `--yes` skips the question).
+
+A requirement that changed again after the job is left alone and named. A job is undone at most once.
+
 ## Permissions
 
 Each call is checked against a mode before it runs:
@@ -74,7 +113,7 @@ Each call is checked against a mode before it runs:
 | Ask | you approve or deny the call ([chapter 7](07-approvals.md)) |
 | Blocked | the call is refused with "Tool blocked" |
 
-Defaults: the read groups are Allowed, the write group will be Ask. The System group
+Defaults: the read groups are Allowed, the write group is Ask. The System group
 (`polarion_list_projects`, `polarion_ping`) is always Allowed, so the AI can always tell you what it
 may use and whether the connection works.
 
