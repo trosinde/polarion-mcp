@@ -1,0 +1,121 @@
+name: Security
+
+# SAST and SCA (capability security-scanning, OpenSpec change add-security-scanning). Same jobs and check names in
+# every MCP server (AzDO, SonarQube, Polarion, Outlook, Intranet, DTrack).
+# - CodeQL (C#): static analysis without a build (build-mode none), results under Security > Code scanning.
+# - SCA (dependencies): CycloneDX SBOM of the shipped projects (build/sbom.slnf), Grype scan, fails on vulnerabilities
+#   of severity high or critical; the SBOM is uploaded as artifact "sbom".
+# The same SCA gate runs in release.yml as the last check before publishing and attaches the SBOM to the release.
+# Neither check is required by the ruleset yet; the owner may add them later.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly, so new advisories for unchanged dependencies and new CodeQL queries are found without a push.
+    - cron: '37 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  # Only superseded PR runs are cancelled; every run on main finishes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+  CYCLONEDX_VERSION: '6.3.2'
+
+jobs:
+  codeql:
+    name: CodeQL (C#)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+
+      # build-mode none: CodeQL reads the C# sources directly, so the WPF projects need no Windows build.
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: csharp
+          build-mode: none
+          queries: security-and-quality
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:csharp
+          output: sarif-results
+
+      # Counts per rule in the job summary; the alerts themselves are triaged under Security > Code scanning.
+      - name: Summary of CodeQL results
+        if: always()
+        run: |
+          shopt -s nullglob
+          files=(sarif-results/*.sarif)
+          [ ${#files[@]} -gt 0 ] || { echo "No SARIF file."; exit 0; }
+          # Rule id -> security-severity (CodeQL keeps the rules in the query pack extensions).
+          SEV='.runs[] | ([.tool.driver, (.tool.extensions // [])[]] | map(.rules // []) | (add // [])
+            | map(select(.properties["security-severity"] != null) | {key: .id, value: .properties["security-severity"]})
+            | from_entries) as $sev'
+          {
+            echo "### CodeQL (C#): $(jq -s '[.[].runs[].results[]] | length' "${files[@]}") results"
+            echo '```'
+            jq -r "$SEV"' | .results[] | "\(.level // "warning") security-severity=\($sev[.ruleId] // "-") \(.ruleId)"' \
+              "${files[@]}" | sort | uniq -c | sort -rn
+            echo '```'
+            echo "Security results (with security-severity; $(jq -s "[.[] | $SEV | \$sev | length] | add" "${files[@]}") security rules ran):"
+            echo '```'
+            jq -r "$SEV"' | .results[] | select($sev[.ruleId] != null)
+              | "\($sev[.ruleId]) \(.ruleId) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine)"' \
+              "${files[@]}" | sort -rn
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  sca:
+    name: SCA (dependencies)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # EnableWindowsTargeting lets the WPF projects restore on Linux (no build needed for the SBOM).
+      - name: Restore
+        run: dotnet restore PolarionMcp.sln -p:EnableWindowsTargeting=true
+
+      - name: SBOM (CycloneDX)
+        run: |
+          dotnet tool install --global CycloneDX --version "$CYCLONEDX_VERSION"
+          dotnet-CycloneDX build/sbom.slnf --disable-package-restore \
+            --output artifacts/sbom --filename sbom.cdx.json --output-format Json --spec-version 1.6 \
+            --set-name PolarionMcp --set-version "0.0.0-${GITHUB_SHA::7}"
+          test -s artifacts/sbom/sbom.cdx.json
+          echo "Components in the SBOM:"
+          jq -r '.components[] | "  \(.name) \(.version)"' artifacts/sbom/sbom.cdx.json | sort
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: artifacts/sbom/sbom.cdx.json
+          if-no-files-found: error
+
+      # The gate: any known vulnerability of severity high or critical fails the job and lists it in the log.
+      - name: Scan SBOM (Grype, fails on high or critical)
+        uses: anchore/scan-action@v7.4.3
+        with:
+          sbom: artifacts/sbom/sbom.cdx.json
+          fail-build: true
+          severity-cutoff: high
+          output-format: table
