@@ -34,9 +34,21 @@ public partial class App : Application
 
     internal MainViewModel? ViewModel { get; private set; }
 
+    /// <summary>
+    /// Set by the UI tests, which use this App only for its resources. WPF raises Startup as soon as the
+    /// dispatcher runs, so without it the real Manager (mutex, pipe, data folder, tray, update check)
+    /// would start inside the test process.
+    /// </summary>
+    internal bool IsTestHost { get; init; }
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (IsTestHost)
+        {
+            return;
+        }
+
         var pipe = PipeNames.ForCurrentUser();
         _instance = SingleInstance.TryAcquire();
         if (_instance is null)
