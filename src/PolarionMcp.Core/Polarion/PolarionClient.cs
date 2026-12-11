@@ -70,7 +70,7 @@ public sealed class PolarionClient
     /// <summary>GET of a path below /rest/v1 (starting with "/"), returns the parsed JSON body.</summary>
     public async Task<JsonDocument> GetAsync(string pathAndQuery, CancellationToken ct)
     {
-        var (status, body, _) = await SendAsync(pathAndQuery, ct).ConfigureAwait(false);
+        var (status, body, _) = await SendAsync(HttpMethod.Get, pathAndQuery, null, ct).ConfigureAwait(false);
         if (status != HttpStatusCode.OK)
         {
             throw Map(status, body);
@@ -90,7 +90,24 @@ public sealed class PolarionClient
     public async Task<RawResponse> GetRawAsync(string pathAndQuery, CancellationToken ct)
     {
         var sw = Stopwatch.StartNew();
-        var (status, body, headers) = await SendAsync(pathAndQuery, ct).ConfigureAwait(false);
+        var (status, body, headers) = await SendAsync(HttpMethod.Get, pathAndQuery, null, ct).ConfigureAwait(false);
+        return new RawResponse(status, body, headers, sw.Elapsed);
+    }
+
+    /// <summary>
+    /// A request that changes data (PATCH, POST, DELETE) with a JSON:API body. Internal on purpose: only
+    /// <see cref="PolarionWriter"/> calls it, so the read tools and the detection cannot (spec polarion-adapter,
+    /// "Read-only by construction"). A write is retried only after 429, which Polarion did not process.
+    /// </summary>
+    internal async Task<RawResponse> SendWriteAsync(HttpMethod method, string pathAndQuery, string? jsonBody, CancellationToken ct)
+    {
+        if (method == HttpMethod.Get)
+        {
+            throw new ArgumentException("Use GetRawAsync for GET", nameof(method));
+        }
+
+        var sw = Stopwatch.StartNew();
+        var (status, body, headers) = await SendAsync(method, pathAndQuery, jsonBody, ct).ConfigureAwait(false);
         return new RawResponse(status, body, headers, sw.Elapsed);
     }
 
@@ -136,7 +153,7 @@ public sealed class PolarionClient
         return new PolarionPage(items, total ?? items.Count);
     }
 
-    private async Task<(HttpStatusCode Status, string Body, HttpResponseHeaders? Headers)> SendAsync(string pathAndQuery, CancellationToken ct)
+    private async Task<(HttpStatusCode Status, string Body, HttpResponseHeaders? Headers)> SendAsync(HttpMethod method, string pathAndQuery, string? jsonBody, CancellationToken ct)
     {
         if (!pathAndQuery.StartsWith('/'))
         {
@@ -148,8 +165,9 @@ public sealed class PolarionClient
         {
             for (var attempt = 1; ; attempt++)
             {
-                var (status, body, headers, retryAfter) = await SendOnceAsync(new Uri(RestBase + pathAndQuery), ct).ConfigureAwait(false);
-                if (attempt == 1 && status is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
+                var (status, body, headers, retryAfter) = await SendOnceAsync(method, new Uri(RestBase + pathAndQuery), jsonBody, ct).ConfigureAwait(false);
+                var retry = status == HttpStatusCode.TooManyRequests || (status == HttpStatusCode.ServiceUnavailable && method == HttpMethod.Get);
+                if (attempt == 1 && retry)
                 {
                     var wait = retryAfter ?? DefaultRetryWait;
                     await _delay(wait > MaxRetryWait ? MaxRetryWait : wait, ct).ConfigureAwait(false);
@@ -165,12 +183,17 @@ public sealed class PolarionClient
         }
     }
 
-    private async Task<(HttpStatusCode, string, HttpResponseHeaders?, TimeSpan?)> SendOnceAsync(Uri uri, CancellationToken ct)
+    private async Task<(HttpStatusCode, string, HttpResponseHeaders?, TimeSpan?)> SendOnceAsync(HttpMethod method, Uri uri, string? jsonBody, CancellationToken ct)
     {
         // Follow at most 3 redirects ourselves: only to HTTPS (spec "Redirect to HTTP refused").
         for (var hop = 0; ; hop++)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+            using var request = new HttpRequestMessage(method, uri);
+            if (jsonBody is not null)
+            {
+                request.Content = new StringContent(jsonBody, System.Text.Encoding.UTF8, "application/json");
+            }
+
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             _observer?.Observe(request.Method, uri);
@@ -196,6 +219,12 @@ public sealed class PolarionClient
                 var status = response.StatusCode;
                 if ((int)status is >= 300 and < 400 && response.Headers.Location is { } location)
                 {
+                    if (method != HttpMethod.Get)
+                    {
+                        // A redirected change may arrive as a GET or twice: never follow it.
+                        throw new PolarionException("Polarion redirected a change – not followed; check the server address", status);
+                    }
+
                     var next = location.IsAbsoluteUri ? location : new Uri(uri, location);
                     if (next.Scheme != Uri.UriSchemeHttps)
                     {

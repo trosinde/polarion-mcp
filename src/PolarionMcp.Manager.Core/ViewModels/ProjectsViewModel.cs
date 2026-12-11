@@ -209,6 +209,8 @@ public sealed class ProjectsViewModel : ObservableObject
             Message = "Work item types not detected yet – test the connection.";
         }
 
+        OnPropertyChanged(nameof(WriteEnabled));
+        OnPropertyChanged(nameof(WriteText));
         LinkRoles = p.LinkRoles is { Count: > 0 } roles ? string.Join(", ", roles.Select(r => r.Id)) : "not reported by the instance";
         Source = p.RequirementTypesSource == MappingSource.Manual ? "manual" : "automatic";
         Detected = p.TypesDetectedAt is { } at ? at.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : "";
@@ -216,6 +218,32 @@ public sealed class ProjectsViewModel : ObservableObject
         OnPropertyChanged(nameof(FieldType));
         Refresh();
     }
+
+    /// <summary>The write switch of the selected project (spec write-fields, "Write switch").</summary>
+    public bool WriteEnabled
+    {
+        get => Current?.WriteEnabled ?? false;
+        set
+        {
+            if (Selected is not { } item || Current is null || Current.WriteEnabled == value)
+            {
+                return;
+            }
+
+            Update(item, p => p.WriteEnabled = value);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(WriteText));
+            Message = value
+                ? $"Writing in {item.Id} is on: write tools follow their permission (default Ask)."
+                : $"Writing in {item.Id} is off: write tools are blocked there.";
+        }
+    }
+
+    public string WriteText => Current is not { } p ? "" : p.Write == Right.No
+        ? "The token has no write access in this project."
+        : p.WriteEnabled
+            ? "The AI may change field values and links here – with your approval unless you allow it in Tools & permissions."
+            : "Off: the AI can only read this project.";
 
     private void SetVisible(ProjectItem item, bool visible)
     {

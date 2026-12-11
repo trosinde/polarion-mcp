@@ -17,6 +17,8 @@ const string Usage = """
     Usage:  polarion-mcp --stdio
             polarion-mcp connection add|set-token|remove|list|test …
             polarion-mcp project types <connection>/<project> [--set <types> | --auto]
+            polarion-mcp project write <connection>/<project> on|off
+            polarion-mcp undo <job ID> [--yes]
             polarion-mcp probe <short name> [--out <folder>]
             polarion-mcp --version
 
@@ -30,7 +32,7 @@ if (args.Contains("--version"))
 }
 
 var command = args.FirstOrDefault();
-if (command is not ("--stdio" or "connection" or "probe" or "project"))
+if (command is not ("--stdio" or "connection" or "probe" or "project" or "undo"))
 {
     Console.Error.WriteLine($"{McpSetup.ServerName} {McpSetup.Version} – MCP server for Polarion\n\n{Usage}");
     return 2;
@@ -71,6 +73,12 @@ if (command == "connection")
 if (command == "project")
 {
     return new ProjectCommand(store, Console.Out, Console.Error).Run(args[1..]);
+}
+
+if (command == "undo")
+{
+    var undo = new UndoService(store, clients, new WriteJournal(paths, protector), new AuditLog(paths));
+    return await new UndoCommand(undo, Console.ReadLine, Console.Out, Console.Error).RunAsync(args[1..], cts.Token);
 }
 
 if (command == "probe")

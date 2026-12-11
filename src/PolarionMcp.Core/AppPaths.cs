@@ -38,6 +38,9 @@ public sealed class AppPaths
 
     public string LogsDirectory => Path.Combine(Root, "logs");
 
+    /// <summary>Undo data of write jobs: the old field values, DPAPI-encrypted, one file per job.</summary>
+    public string ChangesDirectory => Path.Join(Root, "changes");
+
     public string SecretFile(string connectionId) => Path.Combine(SecretsDirectory, connectionId + ".bin");
 
     public void EnsureCreated()

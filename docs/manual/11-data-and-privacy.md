@@ -17,6 +17,7 @@ Everything lives in your user profile, in `%LOCALAPPDATA%\PolarionMcpData\`:
 | `settings.json` | server settings such as the response budget (optional) |
 | `secrets\<id>.bin` | the token of a connection, encrypted |
 | `logs\audit-<date>.jsonl` | activity log, metadata only, kept 30 days |
+| `changes\<job ID>.bin` | old and new values of a change, for undo; encrypted, kept 30 days |
 
 Nothing is written to the program folder, to other users' profiles or to the machine's settings.
 
@@ -32,7 +33,10 @@ Nothing is written to the program folder, to other users' profiles or to the mac
 
 - The server keeps no cache and no index of your requirements. Every answer comes fresh from
   Polarion and goes only to the MCP client that asked.
-- The read tools send only HTTP GET requests.
+- The read tools send only HTTP GET requests. Only `polarion_update_fields` changes data, and only in
+  projects with writing switched on.
+- The values a change replaced are kept for undo, encrypted with DPAPI for your Windows user, and
+  deleted after 30 days.
 - What the AI client does with an answer – for example sending it to a language model – is governed
   by that client and your organisation's rules for it.
 

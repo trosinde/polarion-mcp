@@ -86,7 +86,16 @@ Every project your token can read appears automatically after `connection add` o
 |---|---|---|
 | visible | yes | the AI may use the project |
 | read | from the detection | "yes" when the token can read the project |
-| write | off | writing is not available in this phase |
+| write | off | the AI may change field values in the project ([chapter 6](06-tools-and-permissions.md#changing-requirements)) |
+
+Switch writing on or off with
+
+```powershell
+polarion-mcp project write POLARION/PROJ-X on
+polarion-mcp project write POLARION/PROJ-X off
+```
+
+or with "Allow the AI to change requirements in this project" in the Manager's "Projects & fields".
 
 A project the token can no longer read keeps its settings and gets read "no"; the tools refuse it.
 `polarion_list_projects` shows the AI exactly the projects it may use.

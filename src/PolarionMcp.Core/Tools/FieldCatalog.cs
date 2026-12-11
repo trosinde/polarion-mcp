@@ -348,6 +348,21 @@ public static partial class FieldCatalog
         return [.. result];
     }
 
+    /// <summary>Allowed values of a field for one type (getAvailableOptions); null when the instance offers none.</summary>
+    public static async Task<IReadOnlyList<NamedValue>?> OptionsAsync(PolarionClient client, string project, string field, string type, CancellationToken ct)
+    {
+        try
+        {
+            var page = await client.GetAllAsync(PolarionPaths.FieldOptions(project, field, type), 1000, ct).ConfigureAwait(false);
+            var options = TypeDetector.Options(page);
+            return options.Count > 0 ? options : null;
+        }
+        catch (PolarionException ex) when (!ex.IsUnauthorized)
+        {
+            return null;
+        }
+    }
+
     [GeneratedRegex("^[A-Za-z0-9_.-]{1,40}$")]
     private static partial Regex EnumLike();
 }

@@ -30,6 +30,22 @@ public sealed record ApprovalRequest
     public DateTimeOffset ExpiresAt { get; init; }
 
     public int ProcessId { get; init; }
+
+    /// <summary>For changes: per requirement and field the old and the new value (shown, never logged).</summary>
+    public IReadOnlyList<ApprovalChange>? Changes { get; init; }
+}
+
+/// <summary>One line of the approval window, e.g. "REQ-12 · status: draft → approved".</summary>
+public sealed record ApprovalChange(string Item, string Field, string? Old, string? New)
+{
+    /// <summary>Longer values are cut, so a request stays far below the message limit.</summary>
+    public const int MaxValueLength = 200;
+
+    public static ApprovalChange Of(string item, string field, string? old, string? @new) =>
+        new(item, field, Cut(old), Cut(@new));
+
+    private static string? Cut(string? value) =>
+        value is { Length: > MaxValueLength } ? value[..MaxValueLength] + "…" : value;
 }
 
 public enum ApprovalOutcome

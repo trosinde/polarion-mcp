@@ -1,6 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using PolarionMcp.Core.Audit;
+using PolarionMcp.Core.Connections;
+using PolarionMcp.Core.Polarion;
+using PolarionMcp.Core.Tools;
 using PolarionMcp.Manager.Core.Mvvm;
 
 namespace PolarionMcp.Manager.Core.ViewModels;
@@ -8,6 +11,11 @@ namespace PolarionMcp.Manager.Core.ViewModels;
 /// <summary>One row of the log table, formatted for display.</summary>
 public sealed record LogRow(string Time, string Client, string Tool, string Project, string Items, string Duration, string Result, AuditOutcome Outcome)
 {
+    /// <summary>The write job of the row, when it can be undone.</summary>
+    public string? JobId { get; init; }
+
+    public bool CanUndo => JobId is not null;
+
     public static LogRow From(AuditRecord r, bool withDate) => new(
         r.Time.ToLocalTime().ToString(withDate ? "yyyy-MM-dd HH:mm:ss" : "HH:mm:ss", CultureInfo.InvariantCulture),
         r.Client,
@@ -16,7 +24,10 @@ public sealed record LogRow(string Time, string Client, string Tool, string Proj
         r.Items?.ToString("N0", CultureInfo.InvariantCulture).Replace(',', ' ') ?? "–",
         r.Outcome is AuditOutcome.Denied or AuditOutcome.Blocked or AuditOutcome.Pending ? "–" : (r.DurationMs / 1000.0).ToString("0.0 's'", CultureInfo.InvariantCulture),
         r.Result.Length > 0 ? r.Result : r.Outcome.ToString(),
-        r.Outcome);
+        r.Outcome)
+    {
+        JobId = r.IsWrite && r.Outcome == AuditOutcome.Ok && r.Tool != UndoService.AuditTool && r.JobId is { } job ? job : null,
+    };
 }
 
 /// <summary>View 6 "Log" (spec manager-app, "Log in the Manager"): metadata only, as stored.</summary>
@@ -36,13 +47,73 @@ public sealed class LogViewModel : ObservableObject
     private string _message = "";
     private List<AuditRecord> _shown = [];
     private bool _loading;
+    private LogRow? _selected;
 
     public LogViewModel(ManagerContext ctx)
     {
         _ctx = ctx;
         ExportCommand = new RelayCommand(Export);
         OpenFolderCommand = new RelayCommand(() => _ctx.Shell.OpenFolder(_ctx.Paths.LogsDirectory));
+        UndoCommand = new AsyncCommand(UndoAsync, () => Selected?.CanUndo == true);
     }
+
+    public LogRow? Selected
+    {
+        get => _selected;
+        set
+        {
+            if (Set(ref _selected, value))
+            {
+                UndoCommand.Refresh();
+            }
+        }
+    }
+
+    /// <summary>"Undo" for a write job: shows what changes back and asks first.</summary>
+    public AsyncCommand UndoCommand { get; }
+
+    private async Task UndoAsync()
+    {
+        if (Selected?.JobId is not { } jobId)
+        {
+            return;
+        }
+
+        try
+        {
+            var plan = await _ctx.Undo.PlanAsync(jobId, CancellationToken.None).ConfigureAwait(true);
+            var lines = plan.Lines.Take(20).Select(l => l.Now is null && l.Back is null
+                ? $"{l.Id} · {l.What}"
+                : $"{l.Id} · {l.What}: {Short(l.Now)} → {Short(l.Back)}").ToList();
+            if (plan.Lines.Count > 20)
+            {
+                lines.Add($"… and {plan.Lines.Count - 20} more");
+            }
+
+            lines.AddRange(plan.Skipped.Select(x => $"{x.Id} · left alone: {x.Reason}"));
+            if (!plan.HasWork)
+            {
+                Message = $"Nothing to undo in {jobId}: " + string.Join("; ", plan.Skipped.Select(x => $"{x.Id} {x.Reason}"));
+                return;
+            }
+
+            if (!_ctx.Shell.Confirm($"Undo job {jobId} in {plan.Entry.Project}?\n\n{string.Join("\n", lines)}"))
+            {
+                return;
+            }
+
+            var result = await _ctx.Undo.ExecuteAsync(plan, "Polarion MCP Manager", CancellationToken.None).ConfigureAwait(true);
+            Message = $"Undo of {jobId}: {result.Undone} undone, {result.Failed.Count} failed, {result.Skipped.Count} left alone."
+                + (result.Failed.Count > 0 ? " " + string.Join("; ", result.Failed.Select(f => $"{f.Id}: {f.Error}")) : "");
+            Refresh();
+        }
+        catch (Exception ex) when (ex is ConfigurationException or PolarionException or SecretUnreadableException)
+        {
+            Message = ex is SecretUnreadableException ? SecretUnreadableException.ShortText : ex.Message;
+        }
+    }
+
+    private static string Short(string? value) => value is null ? "(empty)" : value.Length > 60 ? value[..60] + "…" : value;
 
     public ObservableCollection<string> Clients { get; } = [AllClients];
 

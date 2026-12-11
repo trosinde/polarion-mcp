@@ -19,9 +19,16 @@ public sealed record ToolDefinition(
     Func<ToolInvocation, Task<ToolOutput>>? Handler = null,
     bool NeedsProject = true,
     Feature? RequiredFeature = null,
-    Func<ToolArgs, string>? Describe = null)
+    Func<ToolArgs, string>? Describe = null,
+    Func<ToolArgs, bool>? ChangesData = null)
 {
     public bool IsWrite => Group.IsWrite();
+
+    /// <summary>
+    /// A write tool whose call changes nothing (a preview with dryRun) needs no approval; Blocked still applies.
+    /// A write tool asks inside its handler, once it knows the changes (see <see cref="ToolInvocation.Approve"/>).
+    /// </summary>
+    public bool CallChangesData(ToolArgs args) => IsWrite && (ChangesData?.Invoke(args) ?? true);
 
     public bool IsImplemented => Handler is not null;
 }
@@ -44,8 +51,23 @@ public sealed record SchemaContext(
     public IReadOnlyList<string> Roles => LinkRoles ?? [];
 }
 
-/// <summary>Result of a handler: JSON text and the number of items for the audit record.</summary>
-public sealed record ToolOutput(string Text, int? Items = null);
+/// <summary>
+/// Result of a handler: JSON text and the number of items for the audit record. Write tools add the job ID,
+/// the requirement IDs and the field IDs (metadata only, never values) and a short result text.
+/// </summary>
+public sealed record ToolOutput(string Text, int? Items = null)
+{
+    public string? Result { get; init; }
+
+    public string? JobId { get; init; }
+
+    public IReadOnlyList<string>? ItemIds { get; init; }
+
+    public IReadOnlyList<string>? FieldIds { get; init; }
+}
+
+/// <summary>The user denied a change in the approval window, or no approval was possible.</summary>
+public sealed class ApprovalDeniedException(string message) : Exception(message);
 
 /// <summary>Context of one call after all guardrails passed.</summary>
 public sealed class ToolInvocation
@@ -65,6 +87,30 @@ public sealed class ToolInvocation
     public PolarionClient? Client { get; init; }
 
     public CancellationToken CancellationToken { get; init; }
+
+    /// <summary>
+    /// Set when the effective mode of a write tool is Ask: the handler calls it with a description such as
+    /// "change 12 requirements" and the changes, before it writes. Returns null when allowed, otherwise the
+    /// reason; <see cref="ConfirmAsync"/> turns that into <see cref="ApprovalDeniedException"/>.
+    /// </summary>
+    public Func<string, IReadOnlyList<Ipc.ApprovalChange>, Task<string?>>? Approve { get; init; }
+
+    /// <summary>Asks the user when the mode is Ask; throws <see cref="ApprovalDeniedException"/> when denied.</summary>
+    public async Task ConfirmAsync(string describe, IReadOnlyList<Ipc.ApprovalChange> changes)
+    {
+        if (Approve is not null && await Approve(describe, changes).ConfigureAwait(false) is { } denied)
+        {
+            throw new ApprovalDeniedException(denied);
+        }
+    }
+
+    /// <summary>Most requirements or links one write call may change (settings.json).</summary>
+    public int WriteLimit { get; init; } = Settings.ServerSettings.DefaultWriteLimit;
+
+    /// <summary>Client name as the Manager shows it, e.g. "Claude Code".</summary>
+    public string ClientName { get; init; } = "";
+
+    public Audit.WriteJournal? Journal { get; init; }
 
     /// <summary>Response budget in characters (settings.json).</summary>
     public int ResponseBudget { get; init; } = Settings.ServerSettings.DefaultResponseBudget;
@@ -99,6 +145,28 @@ public sealed class ToolArgs(IReadOnlyDictionary<string, JsonElement>? values)
         String(name) is { Length: > 0 } s ? s : throw new ToolArgumentException($"Parameter “{name}” is missing.");
 
     /// <summary>A list of strings: a JSON array, or one string with comma-separated values.</summary>
+    /// <summary>True/false; also "true"/"false" as text. Null when missing.</summary>
+    public bool? Bool(string name)
+    {
+        if (!_values.TryGetValue(name, out var v))
+        {
+            return null;
+        }
+
+        return v.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.Null or JsonValueKind.Undefined => null,
+            JsonValueKind.String when bool.TryParse(v.GetString(), out var b) => b,
+            _ => throw new ToolArgumentException($"Parameter “{name}” must be true or false."),
+        };
+    }
+
+    /// <summary>The raw JSON value, for structured parameters. Null when missing.</summary>
+    public JsonElement? Raw(string name) =>
+        _values.TryGetValue(name, out var v) && v.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined) ? v : null;
+
     public IReadOnlyList<string> Strings(string name)
     {
         if (!_values.TryGetValue(name, out var v) || v.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
@@ -163,6 +231,19 @@ public static class SchemaBuilder
         }
 
         var o = new JsonObject { ["type"] = "array", ["description"] = description, ["items"] = items };
+        if (maxItems is not null)
+        {
+            o["maxItems"] = maxItems;
+        }
+
+        return o;
+    }
+
+    public static JsonObject Boolean(string description) => new() { ["type"] = "boolean", ["description"] = description };
+
+    public static JsonObject ObjectArray(string description, JsonObject itemSchema, int? maxItems = null)
+    {
+        var o = new JsonObject { ["type"] = "array", ["description"] = description, ["items"] = itemSchema, ["minItems"] = 1 };
         if (maxItems is not null)
         {
             o["maxItems"] = maxItems;

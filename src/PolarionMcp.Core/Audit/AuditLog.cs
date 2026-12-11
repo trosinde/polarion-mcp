@@ -47,6 +47,15 @@ public sealed record AuditRecord
     public string? RequestId { get; init; }
 
     public int ProcessId { get; init; }
+
+    /// <summary>Write tools and undo: the job that can be undone, e.g. "w-20261211-1a2b3c".</summary>
+    public string? JobId { get; init; }
+
+    /// <summary>Write tools: the changed requirement IDs (IDs only).</summary>
+    public IReadOnlyList<string>? ItemIds { get; init; }
+
+    /// <summary>Write tools: the changed field IDs (IDs only, never values).</summary>
+    public IReadOnlyList<string>? FieldIds { get; init; }
 }
 
 /// <summary>Per-day JSONL files under logs\, safe for concurrent writers.</summary>

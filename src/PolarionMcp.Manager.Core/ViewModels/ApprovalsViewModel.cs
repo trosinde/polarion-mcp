@@ -41,6 +41,8 @@ public sealed class ApprovalsViewModel : ObservableObject
                 OnPropertyChanged(nameof(Tool));
                 OnPropertyChanged(nameof(Scope));
                 OnPropertyChanged(nameof(Summary));
+                OnPropertyChanged(nameof(Changes));
+                OnPropertyChanged(nameof(HasChanges));
                 AllowCommand.Refresh();
                 DenyCommand.Refresh();
             }
@@ -56,6 +58,13 @@ public sealed class ApprovalsViewModel : ObservableObject
     public string Scope => Current is null ? "" : string.Join(" · ", new[] { Current.Connection, Current.Project }.Where(x => !string.IsNullOrEmpty(x)));
 
     public string Summary => Current?.Summary ?? "";
+
+    /// <summary>Per change "REQ-12 · status: draft → approved" (write tools).</summary>
+    public IReadOnlyList<string> Changes => Current?.Changes is { } c
+        ? [.. c.Select(x => x.Old is null && x.New is null ? $"{x.Item} · {x.Field}" : $"{x.Item} · {x.Field}: {x.Old ?? "(empty)"} → {x.New ?? "(empty)"}")]
+        : [];
+
+    public bool HasChanges => Current?.Changes is { Count: > 0 };
 
     public string WhyAsked
     {

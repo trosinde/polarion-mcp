@@ -28,11 +28,14 @@ public sealed class ToolExecutor
     private readonly TimeProvider _time;
     private readonly IReadOnlyList<ToolDefinition> _catalog;
     private readonly SettingsStore _settings;
+    private readonly WriteJournal _journal;
 
     public ToolExecutor(ConnectionStore store, IPolarionClientFactory clients, AuditLog audit, PermissionStore permissions,
-        IManagerChannel manager, TimeProvider? time = null, IReadOnlyList<ToolDefinition>? catalog = null, SettingsStore? settings = null)
+        IManagerChannel manager, TimeProvider? time = null, IReadOnlyList<ToolDefinition>? catalog = null, SettingsStore? settings = null,
+        WriteJournal? journal = null)
     {
         _settings = settings ?? new SettingsStore(store.Paths);
+        _journal = journal ?? new WriteJournal(store.Paths, store.Protector, time);
         _store = store;
         _clients = clients;
         _audit = audit;
@@ -145,6 +148,11 @@ public sealed class ToolExecutor
 
         sb.AppendLine("The tools return only requirements (the requirement types above); other work items appear only as link targets.");
         sb.AppendLine("Read in stages and keep answers small: polarion_list_requirement_ids for the IDs, then polarion_get_requirements with only the fields you need (polarion_list_fields lists them), then polarion_get_links. Follow `nextCursor` and `remainingIds` while `more` is true.");
+        var writable = projects.Where(x => x.p.WriteEnabled && x.p.Write != Right.No).Select(x => x.p.Id).ToList();
+        if (writable.Count > 0)
+        {
+            sb.AppendLine(CultureInfo.InvariantCulture, $"Writing is switched on for: {string.Join(", ", writable)}. Change only what the user asked for: read the requirements first (keep their `updated` value), preview a package with dryRun, show the user the preview, then apply it with the previewId. Changes may need the user's approval in Polarion MCP Manager.");
+        }
 
         return sb.ToString().TrimEnd();
     }
@@ -158,15 +166,18 @@ public sealed class ToolExecutor
         _manager.NotifyCall();
         var record = new AuditRecord { Time = _time.GetUtcNow(), Client = client, Tool = toolName, ProcessId = Environment.ProcessId };
 
-        ToolResult Finish(AuditOutcome outcome, string text, string? result = null, int? items = null)
+        ToolResult Finish(AuditOutcome outcome, string text, string? result = null, int? items = null, ToolOutput? output = null)
         {
             text = SecretScrubber.Scrub(text);
             record = record with
             {
                 DurationMs = started.ElapsedMilliseconds,
                 Outcome = outcome,
-                Result = result ?? (outcome == AuditOutcome.Ok ? "OK" : text),
+                Result = output?.Result ?? result ?? (outcome == AuditOutcome.Ok ? "OK" : text),
                 Items = items,
+                JobId = output?.JobId,
+                ItemIds = output?.ItemIds,
+                FieldIds = output?.FieldIds,
             };
             TryAudit(record);
             return new ToolResult(text, outcome != AuditOutcome.Ok);
@@ -220,7 +231,18 @@ public sealed class ToolExecutor
             return Finish(AuditOutcome.Error, $"Not supported by {project.Connection.ShortName}: {feature.Display()}");
         }
 
-        if (effective.Mode == PermissionMode.Ask)
+        // Write tools ask inside the handler, once they know the changes; a preview needs no approval.
+        Func<string, IReadOnlyList<ApprovalChange>, Task<string?>>? approve = null;
+        if (effective.Mode == PermissionMode.Ask && tool.IsWrite && tool.CallChangesData(args))
+        {
+            approve = async (describe, changes) =>
+            {
+                var (denied, requestId) = await AskAsync(tool, args, project, client, record, ct, describe, changes).ConfigureAwait(false);
+                record = record with { RequestId = requestId };
+                return denied;
+            };
+        }
+        else if (effective.Mode == PermissionMode.Ask && !tool.IsWrite)
         {
             var (denied, requestId) = await AskAsync(tool, args, project, client, record, ct).ConfigureAwait(false);
             record = record with { RequestId = requestId };
@@ -248,8 +270,16 @@ public sealed class ToolExecutor
                 Project = project,
                 Client = polarion,
                 CancellationToken = ct,
+                Approve = approve,
+                WriteLimit = _settings.Get().WriteLimit,
+                ClientName = client,
+                Journal = _journal,
             }).ConfigureAwait(false);
-            return Finish(AuditOutcome.Ok, output.Text, items: output.Items);
+            return Finish(AuditOutcome.Ok, output.Text, items: output.Items, output: output);
+        }
+        catch (ApprovalDeniedException ex)
+        {
+            return Finish(AuditOutcome.Denied, ex.Message, "denied");
         }
         catch (PolarionException ex)
         {
@@ -385,16 +415,19 @@ public sealed class ToolExecutor
 
     // ---------------------------------------------------------------- helpers
 
-    private async Task<(string? Denied, string RequestId)> AskAsync(ToolDefinition tool, ToolArgs args, ProjectContext? project, string client, AuditRecord record, CancellationToken ct)
+    private async Task<(string? Denied, string RequestId)> AskAsync(ToolDefinition tool, ToolArgs args, ProjectContext? project, string client, AuditRecord record,
+        CancellationToken ct, string? describe = null, IReadOnlyList<ApprovalChange>? changes = null)
     {
-        string? describe = null;
-        try
+        if (describe is null)
         {
-            describe = tool.Describe?.Invoke(args);
-        }
-        catch (ToolArgumentException)
-        {
-            // Invalid arguments fail in the handler with their own message.
+            try
+            {
+                describe = tool.Describe?.Invoke(args);
+            }
+            catch (ToolArgumentException)
+            {
+                // Invalid arguments fail in the handler with their own message.
+            }
         }
 
         var now = _time.GetUtcNow();
@@ -405,7 +438,10 @@ public sealed class ToolExecutor
             Connection = project?.Connection.ShortName,
             Project = project?.Project.Id,
             Title = $"{client} wants to {describe ?? (tool.IsWrite ? "change data" : "read data")} in {project?.Project.Id ?? "Polarion"}",
-            Summary = $"{tool.Name}{(project is null ? "" : " in " + project.Project.Id)}",
+            Summary = changes is { Count: > 0 }
+                ? $"{tool.Name}: {changes.Count} change(s) in {changes.Select(c => c.Item).Distinct(StringComparer.Ordinal).Count()} item(s)"
+                : $"{tool.Name}{(project is null ? "" : " in " + project.Project.Id)}",
+            Changes = changes,
             CreatedAt = now,
             ExpiresAt = now + _manager.ApprovalTimeout,
             ProcessId = Environment.ProcessId,
