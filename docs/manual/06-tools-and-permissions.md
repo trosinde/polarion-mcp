@@ -6,7 +6,7 @@ uses them on a large project, and how you limit what it may call.
 
 ## What the AI can call
 
-There are eight tools in four groups. The groups matter for permissions: you can allow, ask for or
+There are nine tools in four groups. The groups matter for permissions: you can allow, ask for or
 block a whole group at once.
 
 | Tool | Group | What it returns |
@@ -19,6 +19,7 @@ block a whole group at once.
 | `polarion_get_requirements` | Read requirements | up to 200 requirements per call with the chosen fields (default title, type, status, updated; `all` for every field); rich text as plain text |
 | `polarion_get_links` | Read requirements | linked work items per requirement with role, direction (out, in), ID, type and title |
 | `polarion_update_fields` | Write requirements | changes field values of requirements; preview with old and new values, then per requirement updated, skipped or failed |
+| `polarion_set_links` | Write requirements | adds or removes outgoing links of requirements; preview, then per link changed, skipped or failed |
 
 A tool or parameter is offered only where the detection found the feature, for example
 `polarion_list_documents` only where the instance lists documents. `polarion_list_fields` uses the
@@ -67,7 +68,8 @@ Allowed are 10 000 to 500 000 characters. A change applies from the next tool ca
 
 ## Changing requirements
 
-`polarion_update_fields` changes field values of existing requirements. Three things must agree first:
+`polarion_update_fields` changes field values of existing requirements, `polarion_set_links` adds and
+removes their links. Three things must agree first:
 
 1. **Write switch** of the project is on ([chapter 5](05-projects-and-requirement-types.md#projects)).
    It is off for every new project. With the switch off, the tool is blocked there; when no project
@@ -93,6 +95,17 @@ How a change runs:
 - The answer lists per requirement: updated, skipped (with the reason) or failed (with Polarion's
   error), and a **job ID** such as `w-20261211-a1b2c3`.
 
+### Links
+
+`polarion_set_links` takes per link the requirement it starts from, the link role, the target
+(`PROJ-X-40`, or `LAB/LAB-1` in another project of the same connection) and `add` or `remove`.
+
+- Only outgoing links of requirements; the target may be any work item, such as a test case.
+- Only link roles the project reports (`polarion_list_fields` lists them). The target must exist and
+  its project must be available to the AI.
+- An existing link is not added twice and a missing one is not removed: both are skipped.
+- More than one link: preview first, as for fields. At most `writeLimit` links per call.
+
 ### Undo
 
 Polarion MCP keeps the old values of every job for 30 days, encrypted for your Windows user, in
@@ -101,7 +114,8 @@ Polarion MCP keeps the old values of every job for 30 days, encrypted for your W
 - Manager: "Log", select the call, "Undo change". The confirmation lists what changes back.
 - Command line: `polarion-mcp undo w-20261211-a1b2c3` (asks y/N; `--yes` skips the question).
 
-A requirement that changed again after the job is left alone and named. A job is undone at most once.
+Undo of a link job removes the added links and adds the removed ones again. A requirement that
+changed again after the job is left alone and named. A job is undone at most once.
 
 ## Permissions
 
