@@ -3,11 +3,13 @@
     <Project Path="src/PolarionMcp.Core/PolarionMcp.Core.csproj" />
     <Project Path="src/PolarionMcp.Server/PolarionMcp.Server.csproj" />
     <Project Path="src/PolarionMcp.Manager.Core/PolarionMcp.Manager.Core.csproj" />
+    <Project Path="src/PolarionMcp.Manager/PolarionMcp.Manager.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PolarionMcp.Tests/PolarionMcp.Tests.csproj" />
     <Project Path="tests/PolarionSimulator/PolarionSimulator.csproj" />
     <Project Path="tests/PolarionMcp.IntegrationTests/PolarionMcp.IntegrationTests.csproj" />
+    <Project Path="tests/PolarionMcp.ManagerTests/PolarionMcp.ManagerTests.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path="Directory.Build.props" />

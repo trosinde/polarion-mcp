@@ -117,6 +117,17 @@ screenshots. It belongs to the full set (`Set=Full`), so the nightly integration
 changes that were not followed by a regeneration. The questions and AI answers in the chat views are
 fixed texts in `ManualScreenshots.cs`; only the tool calls and results come from the run.
 
+The Manager screenshots (`manager-*.png`) are rendered from the real WPF windows with example data
+by `tests/PolarionMcp.ManagerTests` (Windows only). CI runs them with `POLARIONMCP_WRITE_SCREENSHOTS=1`
+and uploads the PNGs as the artifact `manager-screenshots`; when a view changes, copy them from there
+into `docs/manual/images/`. Locally:
+
+```powershell
+$env:POLARIONMCP_WRITE_SCREENSHOTS = "1"
+dotnet run --project tests/PolarionMcp.ManagerTests -c Release
+Remove-Item Env:POLARIONMCP_WRITE_SCREENSHOTS
+```
+
 `DocumentationTests` check that every image a chapter references exists, that every image is
 referenced, that each has alternative text, that each chat view is followed by its illustration
 caption, and that no chapter or image contains simulator names, local addresses, tokens or local
@@ -243,15 +254,29 @@ stdout belongs to the MCP protocol; all diagnostics go to stderr. Without Polari
 calls whose permission is "Ask" are refused ("Polarion MCP Manager not running – approval not
 possible"); "Allowed" calls work.
 
+## Running the Manager
+
+```powershell
+$env:POLARIONMCP_DATA = "$env:TEMP\polarion-mcp-try"   # optional: keep a test setup apart
+dotnet run --project src/PolarionMcp.Manager
+```
+
+One Manager runs per Windows user (mutex `Local\PolarionMcp.Manager.<SID>`); starting it again brings
+the running one to the front. `--tray` starts it without the main window. The view logic lives in
+`PolarionMcp.Manager.Core` and is tested on Linux (`ManagerViewModelTests`); the WPF project only
+binds it. `build/Publish-Portable.ps1` builds the portable folder that CI uploads.
+
 ## Layout
 
 | Path | What |
 |---|---|
 | `src/PolarionMcp.Core` | connections, secrets, REST client, detection, permissions, settings, tools, audit log |
 | `src/PolarionMcp.Server` | `polarion-mcp` executable: stdio host, `connection`, `project` and `probe` commands |
-| `src/PolarionMcp.Manager.Core` | pipe host for Polarion MCP Manager (approvals, instances, pause/reload) |
+| `src/PolarionMcp.Manager.Core` | Manager logic without WPF: pipe host, view models, client setup (testable on Linux) |
+| `src/PolarionMcp.Manager` | `PolarionMcp.Manager.exe`, the WPF tray app (Windows; builds on Linux with Windows targeting) |
 | `tests/PolarionMcp.Tests` | xUnit v3, run as an executable: unit and contract tests |
 | `tests/PolarionMcp.IntegrationTests` | xUnit v3: simulator tests and end-to-end tests over stdio |
+| `tests/PolarionMcp.ManagerTests` | xUnit v3, Windows only: renders the Manager windows, single instance, autostart |
 | `tests/PolarionSimulator` | the Polarion simulator |
 | `tests/Shared` | stdio client and contract schema validator, linked into both test projects |
 | `tests/fixtures` | contract schema and example answers |

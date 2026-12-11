@@ -1,0 +1,56 @@
+<Window x:Class="PolarionMcp.Manager.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:PolarionMcp.Manager.Views"
+        xmlns:vm="clr-namespace:PolarionMcp.Manager.Core.ViewModels;assembly=PolarionMcp.Manager.Core"
+        Title="Polarion MCP Manager" Width="1120" Height="740" MinWidth="900" MinHeight="560"
+        Style="{StaticResource WindowStyle}" Icon="Assets/app.ico" WindowStartupLocation="CenterScreen">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="232" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+
+    <DockPanel Margin="8,10,8,12">
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,0,0,14">
+        <Image Source="Assets/app.ico" Width="20" Height="20" />
+        <TextBlock Text="Polarion MCP Manager" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+      </StackPanel>
+      <StackPanel DockPanel.Dock="Bottom" Margin="12,0,0,0">
+        <TextBlock Style="{StaticResource Subtle}" Text="User installation · no admin" />
+        <TextBlock Style="{StaticResource Subtle}" Text="{Binding DataFolder}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DataFolder}" />
+      </StackPanel>
+      <StackPanel x:Name="Nav" AutomationProperties.Name="Navigation">
+        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Overview"
+                     IsChecked="{Binding Page, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Overview}}" />
+        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Connections &amp; tokens"
+                     IsChecked="{Binding Page, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Connections}}" />
+        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Projects &amp; fields"
+                     IsChecked="{Binding Page, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Projects}}" />
+        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Tools &amp; permissions"
+                     IsChecked="{Binding Page, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Permissions}}" />
+        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="MCP clients"
+                     IsChecked="{Binding Page, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Clients}}" />
+        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Log"
+                     IsChecked="{Binding Page, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Log}}" />
+      </StackPanel>
+    </DockPanel>
+
+    <Border Grid.Column="1" Background="{DynamicResource WindowBgBrush}" Padding="28,20,28,0">
+      <Grid>
+        <views:OverviewView DataContext="{Binding Overview}"
+                            Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Overview}}" />
+        <views:ConnectionsView DataContext="{Binding Connections}"
+                               Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Connections}}" />
+        <views:ProjectsView DataContext="{Binding Projects}"
+                            Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Projects}}" />
+        <views:PermissionsView DataContext="{Binding Permissions}"
+                               Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Permissions}}" />
+        <views:ClientsView DataContext="{Binding Clients}"
+                           Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Clients}}" />
+        <views:LogView DataContext="{Binding Log}"
+                       Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Log}}" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

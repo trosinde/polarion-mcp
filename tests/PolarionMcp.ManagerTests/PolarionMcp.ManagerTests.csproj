@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Windows only: renders the WPF views off-screen (binding errors, layout) and writes the PNG
+    screenshots of the manual. Linux builds it (EnableWindowsTargeting) but cannot run it.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <IsPackable>false</IsPackable>
+    <!-- Kept out of the solution test run: CI runs it in its own step "Manager UI tests" with a timeout. -->
+    <IsTestProject>false</IsTestProject>
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <Using Include="Xunit" />
+    <!-- WPF projects leave these implicit usings out; the linked TestSupport.cs needs them. -->
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\PolarionMcp.Tests\TestSupport.cs" Link="Shared\TestSupport.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PolarionMcp.Core\PolarionMcp.Core.csproj" />
+    <ProjectReference Include="..\..\src\PolarionMcp.Manager.Core\PolarionMcp.Manager.Core.csproj" />
+    <ProjectReference Include="..\..\src\PolarionMcp.Manager\PolarionMcp.Manager.csproj" />
+  </ItemGroup>
+</Project>

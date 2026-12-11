@@ -3,7 +3,8 @@
     "path": "../PolarionMcp.slnx",
     "projects": [
       "src/PolarionMcp.Server/PolarionMcp.Server.csproj",
-      "src/PolarionMcp.Manager.Core/PolarionMcp.Manager.Core.csproj"
+      "src/PolarionMcp.Manager.Core/PolarionMcp.Manager.Core.csproj",
+      "src/PolarionMcp.Manager/PolarionMcp.Manager.csproj"
     ]
   }
 }

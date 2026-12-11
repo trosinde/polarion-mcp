@@ -1,0 +1,44 @@
+<UserControl x:Class="PolarionMcp.Manager.Views.LogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:PolarionMcp.Manager.Core.ViewModels;assembly=PolarionMcp.Manager.Core">
+  <DockPanel Margin="0,0,0,20">
+    <StackPanel DockPanel.Dock="Top">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+          <Button Content="Export CSV" Command="{Binding ExportCommand}" />
+          <Button Content="Open folder" Command="{Binding OpenFolderCommand}" Margin="0" />
+        </StackPanel>
+        <TextBlock Style="{StaticResource PageTitle}" Text="Log" />
+      </DockPanel>
+      <TextBlock Style="{StaticResource Lead}" Text="Every tool call, kept 30 days. Requirement and field IDs only – no tokens, no field contents." />
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+        <ComboBox ItemsSource="{x:Static vm:LogViewModel.Periods}" SelectedItem="{Binding Period}" Width="110" Margin="0,0,8,0" AutomationProperties.Name="Period" />
+        <ComboBox ItemsSource="{Binding Clients}" SelectedItem="{Binding Client}" Width="160" Margin="0,0,8,0" AutomationProperties.Name="Client" />
+        <ComboBox ItemsSource="{Binding Projects}" SelectedItem="{Binding Project}" Width="160" Margin="0,0,8,0" AutomationProperties.Name="Project" />
+        <ComboBox ItemsSource="{x:Static vm:LogViewModel.Results}" SelectedItem="{Binding Result}" Width="160" AutomationProperties.Name="Result" />
+      </StackPanel>
+      <TextBlock Style="{StaticResource Subtle}" Text="{Binding Summary}" Margin="0,0,0,8" />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Subtle}" Margin="0,8,0,0" Text="{Binding Message}" />
+    <DataGrid ItemsSource="{Binding Rows}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="Auto" ElementStyle="{StaticResource CellText}" />
+        <DataGridTextColumn Header="Client" Binding="{Binding Client}" Width="Auto" ElementStyle="{StaticResource CellText}" />
+        <DataGridTextColumn Header="Tool" Binding="{Binding Tool}" Width="Auto" ElementStyle="{StaticResource CellText}" />
+        <DataGridTextColumn Header="Project" Binding="{Binding Project}" Width="Auto" ElementStyle="{StaticResource CellText}" />
+        <DataGridTextColumn Header="Items" Binding="{Binding Items}" Width="Auto" ElementStyle="{StaticResource CellText}" />
+        <DataGridTextColumn Header="Duration" Binding="{Binding Duration}" Width="Auto" ElementStyle="{StaticResource CellText}" />
+        <DataGridTemplateColumn Header="Result" Width="*">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate>
+              <Border Style="{StaticResource Pill}" Tag="{Binding Outcome, Converter={StaticResource PillColor}}">
+                <TextBlock Style="{StaticResource PillText}" Text="{Binding Result}" />
+              </Border>
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>

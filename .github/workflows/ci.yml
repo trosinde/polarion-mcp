@@ -73,6 +73,46 @@ jobs:
           --report-xunit-trx
           --results-directory TestResults
 
+      # Renders the real WPF windows off-screen and writes the Manager screenshots of the manual.
+      - name: Manager UI tests
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        timeout-minutes: 8
+        env:
+          POLARIONMCP_WRITE_SCREENSHOTS: '1'
+        run: dotnet run --project tests/PolarionMcp.ManagerTests -c Release --no-build -- -result-trx TestResults/PolarionMcp.ManagerTests.trx
+
+      - name: Upload Manager screenshots
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: manager-screenshots
+          path: docs/manual/images/manager-*.png
+          if-no-files-found: warn
+
+      # Manual runs only: the screenshots as text in the log, for environments that can read job
+      # logs but not artifact storage. One line per file: "SHOT <name> <base64>".
+      - name: Print Manager screenshots
+        if: github.event_name == 'workflow_dispatch' && (success() || failure()) && steps.build.outcome == 'success'
+        shell: pwsh
+        run: |
+          Get-ChildItem docs/manual/images -Filter 'manager-*.png' | ForEach-Object {
+            Write-Output "SHOT $($_.Name) $([Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)))"
+          }
+
+      # Until the installer exists: a portable build to try (spec manager-app, "Portable build to try").
+      - name: Publish portable build
+        if: steps.build.outcome == 'success'
+        shell: pwsh
+        run: ./build/Publish-Portable.ps1 -Output artifacts/PolarionMcp
+
+      - name: Upload portable build
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: PolarionMcp-portable-${{ github.sha }}
+          path: artifacts/PolarionMcp/
+          if-no-files-found: error
+
       # A skipped stdio test here means a broken setup (certificate, DPAPI), not a green run.
       - name: Check that no integration test was skipped
         if: (success() || failure()) && steps.build.outcome == 'success'

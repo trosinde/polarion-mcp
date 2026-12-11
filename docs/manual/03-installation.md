@@ -40,9 +40,25 @@ they are: they live in a different folder.
 `%LOCALAPPDATA%\PolarionMcpData\` (see [chapter 11](11-data-and-privacy.md)), so you can replace or
 delete the program folder without losing them.
 
+## Portable build with the Manager
+
+Until the installer exists, every build of the project on GitHub carries a portable build: the
+artifact `PolarionMcp-portable-<commit>` of the CI run. It holds `PolarionMcp.Manager.exe` and
+`polarion-mcp.exe`, self-contained, so no .NET installation is needed.
+
+1. Unpack the folder anywhere in your user profile, for example `%LOCALAPPDATA%\PolarionMcpPortable`.
+2. Start `PolarionMcp.Manager.exe`. No admin rights, no UAC prompt.
+3. The first start guides you through the connection and the MCP clients
+   ([chapter 2](02-getting-started.md)).
+
+![The first-start window of Polarion MCP Manager at the step Connection](images/manager-first-start.png)
+
+The Manager registers the `polarion-mcp.exe` next to it with your clients. "Start with Windows" in
+the tray menu starts the Manager at sign-in.
+
 ## Installer
 
-Follows in a later change: a per-user installer without admin rights, with the tray Manager.
+Follows in a later change: a per-user installer without admin rights.
 
 ## Uninstall
 

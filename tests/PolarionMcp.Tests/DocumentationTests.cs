@@ -240,7 +240,30 @@ public sealed partial class DocumentationTests
         var files = Directory.GetFiles(Images).Select(f => Path.GetFileName(f)!).ToList();
         Assert.NotEmpty(files);
         Assert.All(files, f => Assert.True(referenced.Contains(f), $"images/{f} is not used by any chapter"));
-        Assert.All(files, f => Assert.EndsWith(".svg", f, StringComparison.Ordinal));
+        // SVG from the integration tests; PNG only for the Manager windows (rendered by the Windows UI tests).
+        Assert.All(files, f => Assert.True(f.EndsWith(".svg", StringComparison.Ordinal)
+            || (f.StartsWith("manager-", StringComparison.Ordinal) && f.EndsWith(".png", StringComparison.Ordinal)), $"images/{f}: SVG, or manager-*.png"));
+    }
+
+    // "Manager chapters written", scenario "No placeholder line left for the Manager"
+    [Fact]
+    public void No_placeholder_for_the_manager_left()
+    {
+        foreach (var (name, _, text) in Documents())
+        {
+            Assert.DoesNotContain("tray Manager (Change 4)", text, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    // "Manager chapters written", scenario "Manager screenshot"
+    [Fact]
+    public void Manager_screenshots_are_shown()
+    {
+        var all = string.Join("\n", Documents().Select(d => d.Text));
+        foreach (var page in new[] { "overview", "connections", "projects", "permissions", "clients", "log", "approval", "first-start" })
+        {
+            Assert.Contains($"images/manager-{page}.png", all);
+        }
     }
 
     // "Documentation contains no real data", scenario "Screenshot checked for real or test data"
@@ -248,7 +271,7 @@ public sealed partial class DocumentationTests
     public void No_test_data_in_chapters_or_images()
     {
         var places = Documents().Select(d => (d.Name, d.Text))
-            .Concat(Directory.GetFiles(Images).Select(f => ("images/" + Path.GetFileName(f), File.ReadAllText(f))));
+            .Concat(Directory.GetFiles(Images, "*.svg").Select(f => ("images/" + Path.GetFileName(f), File.ReadAllText(f))));
         foreach (var (name, text) in places)
         {
             var findings = ManualPlaceholders.Findings(text);
@@ -275,7 +298,7 @@ public sealed partial class DocumentationTests
     [GeneratedRegex(@"[^\w\- ]")]
     private static partial Regex SlugDrop();
 
-    [GeneratedRegex(@"!\[([^\]]*)\]\(([^)]+\.svg)\)")]
+    [GeneratedRegex(@"!\[([^\]]*)\]\(([^)]+\.(?:svg|png))\)")]
     private static partial Regex ImageReference();
 
     [GeneratedRegex(@"```json\r?\n(.*?)```", RegexOptions.Singleline)]

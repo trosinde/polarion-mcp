@@ -51,3 +51,8 @@ dotnet_diagnostic.CA1001.severity = none
 # CA1720: SchemaBuilder.Object/String and ToolArgs.String name the JSON Schema types they build or read on purpose;
 # renaming them would touch every tool definition without any gain.
 dotnet_diagnostic.CA1720.severity = none
+
+[src/PolarionMcp.Manager/App.xaml.cs]
+# CA1001: a WPF Application is never disposed by its owner; App releases the pipe host, the tray icon and the
+# single-instance mutex in OnExit, which WPF calls on every regular shutdown.
+dotnet_diagnostic.CA1001.severity = none

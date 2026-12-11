@@ -81,9 +81,12 @@ Report a vulnerability as described in [SECURITY.md](SECURITY.md).
 ## Status
 
 The MCP server and its command line work: connections and tokens, requirement types, all read tools,
-permissions, the activity log and the probe. The Windows tray app Polarion MCP Manager (connections,
-permissions, approvals and client setup with a user interface) and the installer follow. Until the
-Manager is available, calls whose permission is Ask are refused.
+permissions, the activity log and the probe. The Windows tray app Polarion MCP Manager does all of
+this with a user interface and shows approvals; try it with the portable build of any CI run
+(artifact `PolarionMcp-portable-<commit>`, see [Installation](docs/manual/03-installation.md)). The
+installer follows.
+
+![Polarion MCP Manager, Overview: server running, calls today, connections and MCP clients](docs/manual/images/manager-overview.png)
 
 ## More
 

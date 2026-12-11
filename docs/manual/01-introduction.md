@@ -46,5 +46,5 @@ To set it up, follow [chapter 2](02-getting-started.md).
 | Part | What | Status |
 |---|---|---|
 | `polarion-mcp.exe` | MCP server and command line | available |
-| Polarion MCP Manager | tray app for connections, permissions, approvals and client setup | follows with the tray Manager (Change 4) |
+| Polarion MCP Manager | tray app for connections, permissions, approvals and client setup | available as a portable build |
 | Installer | per-user setup without admin rights | follows in a later change |
