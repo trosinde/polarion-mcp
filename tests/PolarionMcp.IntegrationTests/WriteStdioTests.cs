@@ -61,7 +61,7 @@ public sealed class WriteStdioTests
         var methods = s.Sim.Host.Requests.Select(r => r.Method).Where(m => m != "GET").Distinct().ToList();
         Assert.Equal(["PATCH"], methods);
         Assert.DoesNotContain("Changed by the integration test",
-            string.Concat(Directory.EnumerateFiles(Path.Combine(s.DataRoot, "logs")).Select(File.ReadAllText)), StringComparison.Ordinal);
+            string.Concat(Directory.EnumerateFiles(Path.Join(s.DataRoot, "logs")).Select(File.ReadAllText)), StringComparison.Ordinal);
     }
 
     private static async Task Eventually(Func<Task<bool>> condition)

@@ -19,7 +19,7 @@ public sealed class ManagerWriteTests : IAsyncDisposable
         _host = new ManagerHost(_hub);
         _host.Start();
         var setup = new ClientSetupService(@"C:\Users\max.muster\AppData\Local\PolarionMcp\current\polarion-mcp.exe",
-            new ClientLocations(Path.Combine(_h.Root, "c1.json"), Path.Combine(_h.Root, "c2.json")));
+            new ClientLocations(Path.Join(_h.Root, "c1.json"), Path.Join(_h.Root, "c2.json")));
         _ctx = new ManagerContext(_h.Paths, _h.Store, _h.Clients, _host, setup, new MemoryAutostart(), _shell);
     }
 

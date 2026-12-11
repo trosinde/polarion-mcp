@@ -91,9 +91,13 @@ internal sealed class SimApi(SimulatorHost host)
     {
         var parts = rest.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(Uri.UnescapeDataString).ToArray();
         var method = ctx.Request.Method;
-        var known = (HttpMethods.IsPatch(method) && parts is ["projects", _, "workitems", _])
-            || (HttpMethods.IsPost(method) && parts is ["projects", _, "workitems", _, "linkedworkitems"])
-            || (HttpMethods.IsDelete(method) && parts is ["projects", _, "workitems", _, "linkedworkitems", _, _, _]);
+        var known = parts switch
+        {
+            ["projects", _, "workitems", _] => HttpMethods.IsPatch(method),
+            ["projects", _, "workitems", _, "linkedworkitems"] => HttpMethods.IsPost(method),
+            ["projects", _, "workitems", _, "linkedworkitems", _, _, _] => HttpMethods.IsDelete(method),
+            _ => false,
+        };
         if (!known)
         {
             await WriteError(ctx, 405, "Method not allowed on this resource").ConfigureAwait(false);

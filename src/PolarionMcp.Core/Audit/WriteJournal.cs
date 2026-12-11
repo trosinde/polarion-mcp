@@ -126,7 +126,7 @@ public sealed class WriteJournal(AppPaths paths, ISecretProtector protector, Tim
         }
     }
 
-    private string FileFor(string jobId) => Path.Combine(paths.ChangesDirectory, jobId + Suffix);
+    private string FileFor(string jobId) => Path.Join(paths.ChangesDirectory, jobId + Suffix);
 
     private static void ValidateId(string jobId)
     {
