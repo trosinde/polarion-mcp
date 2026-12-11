@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using PolarionMcp.Core.Connections;
 using PolarionMcp.Core.Polarion;
 

@@ -11,7 +11,7 @@ By contributing you agree that your contribution is licensed under the project's
 2. Make your change and add or adjust tests for it. If behaviour changes, read and update the spec under
    `openspec/` first.
 3. Run the tests locally (Windows, .NET SDK as in `global.json`):
-   `dotnet run --project tests/PolarionMcp.Tests -c Release`
+   `dotnet test --solution PolarionMcp.slnx -c Release --filter-not-trait "Set=Full"`
    No real Polarion is needed: integration tests run against `tests/PolarionSimulator`.
 4. Check the specs: `openspec validate --all --strict`
 5. Open a pull request against `main`.

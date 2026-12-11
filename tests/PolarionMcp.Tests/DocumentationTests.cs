@@ -23,13 +23,13 @@ public sealed partial class DocumentationTests
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "PolarionMcp.sln")))
+            if (File.Exists(Path.Combine(dir.FullName, "PolarionMcp.slnx")))
             {
                 return dir.FullName;
             }
         }
 
-        throw new DirectoryNotFoundException("PolarionMcp.sln not found above " + AppContext.BaseDirectory);
+        throw new DirectoryNotFoundException("PolarionMcp.slnx not found above " + AppContext.BaseDirectory);
     }
 
     private static string Manual => Path.Combine(RepoRoot(), "docs", "manual");

@@ -13,13 +13,21 @@ manual is in [docs/manual](manual/README.md).
 ## Build and test
 
 ```powershell
-dotnet build PolarionMcp.sln -c Release          # warnings are errors
-dotnet run --project tests/PolarionMcp.Tests -c Release
-dotnet run --project tests/PolarionMcp.Tests -c Release -- -method "*ApprovalFlowTests*"   # a subset
-dotnet run --project tests/PolarionMcp.IntegrationTests -c Release -- -trait- "Set=Full"   # fast set
-dotnet run --project tests/PolarionMcp.IntegrationTests -c Release                         # full set
+dotnet build PolarionMcp.slnx -c Release         # warnings and analyzer findings are errors
+dotnet test --solution PolarionMcp.slnx -c Release --filter-not-trait "Set=Full"   # unit tests and fast integration set
+dotnet test --project tests/PolarionMcp.Tests -c Release
+dotnet test --project tests/PolarionMcp.Tests -c Release --filter-class "*ApprovalFlowTests*"   # a subset
+dotnet test --project tests/PolarionMcp.IntegrationTests -c Release --filter-not-trait "Set=Full"   # fast set
+dotnet test --project tests/PolarionMcp.IntegrationTests -c Release                                 # full set
 openspec validate --all --strict
+pwsh build/Build-Manual.ps1                       # user manual as one HTML in artifacts/manual
+python3 build/check-licenses.py PolarionMcp.slnx  # no GPL/AGPL dependency (after a restore)
 ```
+
+`global.json` pins the SDK and selects Microsoft.Testing.Platform as test runner, so `dotnet test`
+takes `--solution` or `--project` and the xUnit options (`--filter-class`, `--filter-not-trait`,
+`--report-xunit-trx`). The analyzers (`AnalysisLevel` latest-recommended, code style from
+`.editorconfig`) run in every build; a needed suppression goes into `.editorconfig` with a reason.
 
 No test needs a real Polarion. The tests come in stages:
 
@@ -43,9 +51,18 @@ integration tests"; off Windows they are skipped as well. The simulator tests ru
 The full set (`[Trait("Set", "Full")]`) adds `SIM_LARGE` with 10 000 requirements, every tool in
 every variant and an answer after 35 seconds; it takes about a minute more.
 
-CI (`.github/workflows/ci.yml`) runs the build, the unit tests and the fast set of the integration
-tests on `windows-latest`, reports failed tests as annotations and fails when a stdio test was
-skipped; `OpenSpec validate` runs on Linux. Both checks are required for a merge.
+CI (`.github/workflows/ci.yml`) has three jobs, the same as the other MCP servers:
+
+- `Build and test (Windows)`: build, the unit tests and the fast set of the integration tests with
+  coverage and TRX results, failed tests as annotations, a failure when a stdio test was skipped,
+  the coverage gate for `PolarionMcp.Core` (`build/coverage-gate.ps1`) and the manual as HTML
+  (artifact `manual-html`).
+- `Core tests (Linux) and licences`: build with `EnableWindowsTargeting`, the unit tests on Linux and
+  `build/check-licenses.py`, which fails on any GPL or AGPL dependency. The integration tests need
+  Windows (DPAPI, development certificate) and run only in the Windows job.
+- `OpenSpec validate`.
+
+`Build and test (Windows)` and `OpenSpec validate` are required for a merge.
 `.github/workflows/integration.yml` runs the full set every night at 03:17 UTC and on manual start;
 it is not a required check.
 
@@ -91,7 +108,7 @@ Regenerate all of them (Windows, development certificate trusted):
 
 ```powershell
 $env:POLARIONMCP_WRITE_SCREENSHOTS = "1"
-dotnet run --project tests/PolarionMcp.IntegrationTests -c Release -- -class "*ManualScreenshots"
+dotnet test --project tests/PolarionMcp.IntegrationTests -c Release --filter-class "*ManualScreenshots"
 Remove-Item Env:POLARIONMCP_WRITE_SCREENSHOTS
 ```
 

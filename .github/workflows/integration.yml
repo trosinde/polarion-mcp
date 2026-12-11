@@ -39,17 +39,20 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
 
       - name: Restore
-        run: dotnet restore PolarionMcp.sln
+        run: dotnet restore PolarionMcp.slnx
 
       - name: Build
-        run: dotnet build PolarionMcp.sln -c Release --no-restore
+        run: dotnet build PolarionMcp.slnx -c Release --no-restore
 
       - name: Trust the development certificate
         shell: pwsh
         run: ./build/Trust-DevCertificate.ps1
 
       - name: Integration tests (full set)
-        run: dotnet run --project tests/PolarionMcp.IntegrationTests -c Release --no-build -- -result-trx TestResults/PolarionMcp.IntegrationTests.trx
+        run: >
+          dotnet test --project tests/PolarionMcp.IntegrationTests -c Release --no-build
+          --report-xunit-trx --report-xunit-trx-filename PolarionMcp.IntegrationTests.trx
+          --results-directory TestResults
 
       - name: Check that no integration test was skipped
         shell: pwsh

@@ -188,7 +188,7 @@ public sealed class PolarionClient
             }
             catch (HttpRequestException ex)
             {
-                throw new PolarionException("Server unreachable", null, new Exception(SecretScrubber.Scrub(ex.Message, _token)));
+                throw new PolarionException("Server unreachable", null, new HttpRequestException(SecretScrubber.Scrub(ex.Message, _token)));
             }
 
             using (response)

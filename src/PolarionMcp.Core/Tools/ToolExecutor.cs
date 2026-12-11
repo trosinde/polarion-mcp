@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using PolarionMcp.Core.Audit;
@@ -132,11 +133,11 @@ public sealed class ToolExecutor
             var types = p.RequirementTypeIds.Count > 0
                 ? "requirement types: " + string.Join(", ", p.RequirementTypeIds.Order(StringComparer.Ordinal))
                 : $"no requirement types set (polarion-mcp project types {c.ShortName}/{p.Id} --set <types>)";
-            sb.AppendLine($"- {p.Id} = {p.Name} ({c.ShortName}) – {types}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"- {p.Id} = {p.Name} ({c.ShortName}) – {types}");
         }
 
         var example = projects[0].p.Id;
-        sb.AppendLine($"When the user names one of these project IDs, pass it directly as project=\"<project ID>\" without asking. Example: “requirements in {example}” → project=\"{example}\".");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"When the user names one of these project IDs, pass it directly as project=\"<project ID>\" without asking. Example: “requirements in {example}” → project=\"{example}\".");
         if (projects.GroupBy(x => x.p.Id, StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1))
         {
             sb.AppendLine("A project ID that exists in several connections is written as CONNECTION/PROJECT.");

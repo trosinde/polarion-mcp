@@ -1,7 +1,6 @@
 using System.Net;
 using PolarionMcp.Core.Connections;
 using PolarionMcp.Core.Detection;
-using PolarionMcp.Core.Polarion;
 using PolarionMcp.Core.Settings;
 using PolarionMcp.Server;
 

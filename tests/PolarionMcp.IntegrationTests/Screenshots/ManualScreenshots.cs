@@ -17,7 +17,7 @@ public sealed partial class ManualScreenshots
     public const string WriteVariable = "POLARIONMCP_WRITE_SCREENSHOTS";
 
     public const string RegenerateHint =
-        "regenerate with: $env:POLARIONMCP_WRITE_SCREENSHOTS = '1'; dotnet run --project tests/PolarionMcp.IntegrationTests -c Release -- -class \"*ManualScreenshots\"";
+        "regenerate with: $env:POLARIONMCP_WRITE_SCREENSHOTS = '1'; dotnet test --project tests/PolarionMcp.IntegrationTests -c Release --filter-class \"*ManualScreenshots\"";
 
     private const string Server = "POLARION";
 
@@ -222,13 +222,13 @@ public sealed partial class ManualScreenshots
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "PolarionMcp.sln")))
+            if (File.Exists(Path.Combine(dir.FullName, "PolarionMcp.slnx")))
             {
                 return dir.FullName;
             }
         }
 
-        throw new DirectoryNotFoundException("PolarionMcp.sln not found above " + AppContext.BaseDirectory);
+        throw new DirectoryNotFoundException("PolarionMcp.slnx not found above " + AppContext.BaseDirectory);
     }
 
     /// <summary>Runs <c>polarion-mcp</c> commands in one data folder and maps their output to placeholders.</summary>

@@ -198,9 +198,9 @@ public sealed class SimData
             Author = random.Next(3) switch { 0 => "mmuster", 1 => "emuster", _ => "tmuster" },
             Description = $"<p>The system <b>shall</b> handle the {Words[random.Next(Words.Length)]} of {id}.</p><ul><li>Case {random.Next(1, 9)}</li></ul>",
         };
-        if (p.Options.ContainsKey("asil"))
+        if (p.Options.TryGetValue("asil", out var asil))
         {
-            item.Custom["asil"] = p.Options["asil"][random.Next(5)].Id;
+            item.Custom["asil"] = asil[random.Next(5)].Id;
             item.Custom["verificationMethod"] = p.Options["verificationMethod"][random.Next(3)].Id;
         }
 
