@@ -71,7 +71,7 @@ jobs:
             jq -r "$SEV"' | .results[] | "\(.level // "warning") security-severity=\($sev[.ruleId] // "-") \(.ruleId)"' \
               "${files[@]}" | sort | uniq -c | sort -rn
             echo '```'
-            echo "Security results (with security-severity):"
+            echo "Security results (with security-severity; $(jq -s "[.[] | $SEV | \$sev | length] | add" "${files[@]}") security rules ran):"
             echo '```'
             jq -r "$SEV"' | .results[] | select($sev[.ruleId] != null)
               | "\($sev[.ruleId]) \(.ruleId) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine)"' \
