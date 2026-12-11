@@ -4,6 +4,7 @@ using PolarionMcp.Core.Connections;
 using PolarionMcp.Core.Detection;
 using PolarionMcp.Core.Permissions;
 using PolarionMcp.Core.Polarion;
+using PolarionMcp.Core.Tools;
 using PolarionMcp.Manager.Core.Ipc;
 using PolarionMcp.Manager.Core.Mvvm;
 using PolarionMcp.Manager.Core.Services;
@@ -36,7 +37,11 @@ public sealed class ManagerContext
         Connections = new ConnectionService(store, clients, Time);
         Permissions = new PermissionStore(paths);
         Audit = new AuditLog(paths, Time);
+        Undo = new UndoService(store, clients, new WriteJournal(paths, store.Protector, Time), Audit, Time);
     }
+
+    /// <summary>Undo of write jobs from the log (spec write-fields, "Undo").</summary>
+    public UndoService Undo { get; }
 
     public AppPaths Paths { get; }
 

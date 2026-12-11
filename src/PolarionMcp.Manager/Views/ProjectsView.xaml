@@ -37,6 +37,14 @@
         <StackPanel>
           <Border Style="{StaticResource Card}">
             <StackPanel>
+              <TextBlock Style="{StaticResource SectionTitle}" Text="Writing" />
+              <CheckBox IsChecked="{Binding WriteEnabled}" Content="Allow the AI to change requirements in this project" AutomationProperties.Name="Allow writing" />
+              <TextBlock Style="{StaticResource Subtle}" Text="{Binding WriteText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
               <TextBlock Style="{StaticResource SectionTitle}">Requirement types (<Run Text="{Binding Source, Mode=OneWay}" />)</TextBlock>
               <TextBlock Style="{StaticResource Subtle}" Text="Work item types of this project. Checked types count as requirements." Margin="0,0,0,8" />
               <ItemsControl ItemsSource="{Binding Types}">

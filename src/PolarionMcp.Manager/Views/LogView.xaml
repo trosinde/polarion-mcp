@@ -6,6 +6,7 @@
     <StackPanel DockPanel.Dock="Top">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+          <Button Content="Undo change" Command="{Binding UndoCommand}" ToolTip="Sets the old values of the selected write job again, after you confirm" />
           <Button Content="Export CSV" Command="{Binding ExportCommand}" />
           <Button Content="Open folder" Command="{Binding OpenFolderCommand}" Margin="0" />
         </StackPanel>
@@ -21,7 +22,7 @@
       <TextBlock Style="{StaticResource Subtle}" Text="{Binding Summary}" Margin="0,0,0,8" />
     </StackPanel>
     <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Subtle}" Margin="0,8,0,0" Text="{Binding Message}" />
-    <DataGrid ItemsSource="{Binding Rows}">
+    <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" SelectionMode="Single">
       <DataGrid.Columns>
         <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="Auto" ElementStyle="{StaticResource CellText}" />
         <DataGridTextColumn Header="Client" Binding="{Binding Client}" Width="Auto" ElementStyle="{StaticResource CellText}" />
