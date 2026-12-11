@@ -11,6 +11,7 @@
     <IsPackable>false</IsPackable>
     <!-- Kept out of the solution test run: CI runs it in its own step "Manager UI tests" with a timeout. -->
     <IsTestProject>false</IsTestProject>
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
