@@ -50,6 +50,9 @@ public static class ToolCatalog
         new(WriteTools.UpdateFieldsName, ToolGroup.WriteRequirements,
             "Changes field values of existing requirements. Pass per requirement its `updated` value from polarion_get_requirements: a requirement changed since is skipped. Several requirements: call with dryRun true first (default for more than one), check the preview, then call again with the same changes, dryRun false and the returned previewId. Field IDs from polarion_list_fields; enum fields take value IDs; rich text (description) takes plain text, blank lines separate paragraphs; null empties a field. The answer lists updated, skipped and failed requirements and a job ID the user can undo.",
             UpdateFieldsSchema, WriteTools.UpdateFieldsAsync, Describe: WriteTools.Describe, ChangesData: WriteTools.ChangesData),
+        new(LinkTools.SetLinksName, ToolGroup.WriteRequirements,
+            "Adds or removes outgoing links of requirements. Each entry: requirement ID, link role (from polarion_list_fields), target ID (PROJ/ID for another project) and action add (default) or remove. An existing link is not added twice; removing a link that does not exist is skipped. Several links: call with dryRun true first (default for more than one), check the preview, then call again with the same links, dryRun false and the returned previewId. The answer lists changed, skipped and failed links and a job ID the user can undo.",
+            SetLinksSchema, LinkTools.SetLinksAsync, RequiredFeature: Feature.Links, Describe: LinkTools.Describe, ChangesData: LinkTools.ChangesData),
         new("polarion_get_history", ToolGroup.ReadHistory,
             "Returns the changes of requirements: time, author, field, old and new value.",
             ctx => Object(Project(ctx)), RequiredFeature: Feature.History),
@@ -175,6 +178,20 @@ public static class ToolCatalog
             ("changes", ObjectArray("Requirements to change, each with its new field values.", change), true),
             ("dryRun", Boolean("true: only show what would change (default for more than one requirement)."), false),
             ("previewId", String("previewId of the dryRun answer; needed to apply changes to more than one requirement."), false));
+    }
+
+    private static JsonObject SetLinksSchema(SchemaContext ctx)
+    {
+        var link = Object(
+            ("id", String("Requirement ID the link starts from, e.g. PROJ-12."), true),
+            ("role", ctx.Roles.Count is > 0 and <= MaxEnumValues ? String("Link role ID.", ctx.Roles) : String("Link role ID."), true),
+            ("target", String("Linked work item: ID in the same project, or PROJECT/ID."), true),
+            ("action", String("add (default) or remove.", ["add", "remove"]), false));
+        return Object(
+            Project(ctx),
+            ("links", ObjectArray("Links to add or remove.", link), true),
+            ("dryRun", Boolean("true: only show what would change (default for more than one link)."), false),
+            ("previewId", String("previewId of the dryRun answer; needed to change more than one link."), false));
     }
 
     private static (string, JsonObject, bool) Cursor() =>

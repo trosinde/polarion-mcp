@@ -33,8 +33,8 @@ Nothing is written to the program folder, to other users' profiles or to the mac
 
 - The server keeps no cache and no index of your requirements. Every answer comes fresh from
   Polarion and goes only to the MCP client that asked.
-- The read tools send only HTTP GET requests. Only `polarion_update_fields` changes data, and only in
-  projects with writing switched on.
+- The read tools send only HTTP GET requests. Only `polarion_update_fields` and `polarion_set_links`
+  change data, and only in projects with writing switched on.
 - The values a change replaced are kept for undo, encrypted with DPAPI for your Windows user, and
   deleted after 30 days.
 - What the AI client does with an answer – for example sending it to a language model – is governed

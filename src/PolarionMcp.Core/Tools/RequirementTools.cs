@@ -318,7 +318,7 @@ public static class RequirementTools
 
     // ---------------------------------------------------------------- polarion_get_links
 
-    private sealed record Link(string Role, string Direction, string Project, string Id);
+    internal sealed record Link(string Role, string Direction, string Project, string Id);
 
     public static async Task<ToolOutput> GetLinksAsync(ToolInvocation inv)
     {
@@ -477,7 +477,7 @@ public static class RequirementTools
     private static string Key(string project, string id) => project.ToUpperInvariant() + "/" + id;
 
     /// <summary>Outgoing links from the linkedWorkItems relationship; null when the item does not carry it.</summary>
-    private static List<Link>? OutgoingFromRelationship(JsonElement item)
+    internal static List<Link>? OutgoingFromRelationship(JsonElement item)
     {
         if (!item.TryGetProperty("relationships", out var rels) || rels.ValueKind != JsonValueKind.Object
             || !rels.TryGetProperty("linkedWorkItems", out var lw) || !lw.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
@@ -489,7 +489,7 @@ public static class RequirementTools
     }
 
     /// <summary>A linked work item resource: id "PROJ/WI/role/TPROJ/TWI", or role attribute and workItem relationship.</summary>
-    private static Link? ParseLink(JsonElement l, string direction)
+    internal static Link? ParseLink(JsonElement l, string direction)
     {
         var id = CapabilityDetector.Str(l, "id");
         if (id is not null && id.Split('/') is { Length: 5 } p)

@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using PolarionMcp.Core;
 using PolarionMcp.Core.Connections;
 using PolarionMcp.Core.Permissions;
+using PolarionMcp.TestShared;
 using PolarionSimulator;
 
 namespace PolarionMcp.IntegrationTests;
@@ -58,10 +59,38 @@ public sealed class WriteStdioTests
         var stale = await s.CallOkAsync("polarion_update_fields", Args.Of(("project", SimData.Small), ("changes", changes.DeepClone()), ("dryRun", true)));
         Assert.Equal(2, stale["skipped"]!.AsArray().Count);
 
-        var methods = s.Sim.Host.Requests.Select(r => r.Method).Where(m => m != "GET").Distinct().ToList();
+        var methods = s.Sim.Host.Requests.Where(r => !r.Path.StartsWith("/_sim", StringComparison.Ordinal)).Select(r => r.Method).Where(m => m != "GET").Distinct().ToList();
         Assert.Equal(["PATCH"], methods);
         Assert.DoesNotContain("Changed by the integration test",
             string.Concat(Directory.EnumerateFiles(Path.Join(s.DataRoot, "logs")).Select(File.ReadAllText)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Links_change_and_undo_over_stdio()
+    {
+        await using var s = await McpSession.StartAsync(token: SimTokens.Write);
+        EnableWriting(s, SimData.Small);
+        await Eventually(async () => (await s.ToolNamesAsync()).Contains("polarion_set_links"));
+
+        var links = new JsonArray(
+            new JsonObject { ["id"] = "SIMS-1", ["role"] = "relates_to", ["target"] = "SIMS-3" },
+            new JsonObject { ["id"] = "SIMS-1", ["role"] = "relates_to", ["target"] = "SIMS-2", ["action"] = "remove" });
+        var preview = await s.CallOkAsync("polarion_set_links", Args.Of(("project", SimData.Small), ("links", links.DeepClone())));
+        Assert.Equal(2, preview["changes"]!.AsArray().Count);
+        var applied = await s.CallOkAsync("polarion_set_links", Args.Of(("project", SimData.Small), ("links", links.DeepClone()),
+            ("dryRun", false), ("previewId", preview["previewId"]!.DeepClone())));
+        Assert.Equal(2, applied["changed"]!.AsArray().Count);
+
+        var read = await s.CallOkAsync("polarion_get_links", Args.Of(("project", SimData.Small), ("ids", Args.Array(["SIMS-1"])), ("direction", "out")));
+        Assert.Contains("SIMS-3", read.ToJsonString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("\"SIMS-2\"", read.ToJsonString(), StringComparison.Ordinal);
+
+        var undo = await StdioClient.RunAsync(new Dictionary<string, string> { ["POLARIONMCP_DATA"] = s.DataRoot }, null, McpSession.Ct,
+            "undo", applied["jobId"]!.GetValue<string>(), "--yes");
+        Assert.True(undo.ExitCode == 0, undo.Stdout + undo.Stderr);
+        var back = await s.CallOkAsync("polarion_get_links", Args.Of(("project", SimData.Small), ("ids", Args.Array(["SIMS-1"])), ("direction", "out")));
+        Assert.Contains("\"SIMS-2\"", back.ToJsonString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("SIMS-3", back.ToJsonString(), StringComparison.Ordinal);
     }
 
     private static async Task Eventually(Func<Task<bool>> condition)

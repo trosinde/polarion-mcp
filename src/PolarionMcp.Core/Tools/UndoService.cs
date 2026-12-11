@@ -187,6 +187,6 @@ public sealed class UndoService(ConnectionStore store, IPolarionClientFactory cl
     private static string LinkText(string key)
     {
         var (role, project, id) = ParseLink(key);
-        return $"{role} → {project}/{id}";
+        return $"{project}/{id} ({role})";
     }
 }

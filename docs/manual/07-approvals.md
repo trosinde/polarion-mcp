@@ -11,7 +11,7 @@ Polarion MCP Manager shows a window in front of all others, bottom right:
 
 - **Allow** runs the call; **Deny** refuses it with "Denied by the user".
 - For a change of requirements the window lists every change, such as
-  "PROJ-X-12 · status: draft → approved". Long values are cut at 200 characters in the window. You
+  "PROJ-X-12 · status: draft → approved" or "PROJ-X-12 · add link PROJ-X-40 (verifies)". Long values are cut at 200 characters in the window. You
   approve the whole call; to change only some requirements, deny and tell the AI which ones.
   A preview needs no approval: it writes nothing.
 - "Why asked" names the level that set Ask, so you know where to change it
