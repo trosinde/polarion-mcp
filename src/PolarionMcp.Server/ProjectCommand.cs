@@ -6,7 +6,7 @@ namespace PolarionMcp.Server;
 /// <summary>
 /// <c>polarion-mcp project types &lt;CONNECTION/PROJECT&gt; [--set a,b | --auto]</c> (spec requirement-types,
 /// "Project types command"): shows the work item types, link roles and the requirement mapping, sets
-/// a manual mapping or returns to the automatic one. Running servers see the change through their
+/// a manual mapping or returns to the automatic one; <c>project write … on|off</c> sets the write switch. Running servers see the change through their
 /// file watcher and send notifications/tools/list_changed.
 /// </summary>
 internal sealed class ProjectCommand(ConnectionStore store, TextWriter output, TextWriter error)
@@ -15,10 +15,16 @@ internal sealed class ProjectCommand(ConnectionStore store, TextWriter output, T
         Usage:  polarion-mcp project types <connection>/<project>
                 polarion-mcp project types <connection>/<project> --set <type>,<type>
                 polarion-mcp project types <connection>/<project> --auto
+                polarion-mcp project write <connection>/<project> on|off
         """;
 
     public int Run(string[] args)
     {
+        if (args.ElementAtOrDefault(0) == "write")
+        {
+            return Write(args);
+        }
+
         if (args.ElementAtOrDefault(0) != "types" || args.ElementAtOrDefault(1) is not { } target)
         {
             error.WriteLine(Usage);
@@ -50,6 +56,36 @@ internal sealed class ProjectCommand(ConnectionStore store, TextWriter output, T
             }
 
             Show(connection, project);
+            return 0;
+        }
+        catch (ConfigurationException ex)
+        {
+            error.WriteLine(ex.Message);
+            return 1;
+        }
+    }
+
+    /// <summary>The write switch of a project (spec write-fields, "Write switch"): new projects start with it off.</summary>
+    private int Write(string[] args)
+    {
+        var value = args.ElementAtOrDefault(2)?.ToLowerInvariant();
+        if (args.Length != 3 || value is not ("on" or "off"))
+        {
+            error.WriteLine(Usage);
+            return 2;
+        }
+
+        try
+        {
+            var (connection, project) = Resolve(args[1]);
+            Update(connection, project, p => p.WriteEnabled = value == "on");
+            var p = store.Find(connection)!.FindProject(project)!;
+            output.WriteLine($"Writing in {connection}/{project}: {(p.WriteEnabled ? "on" : "off")} (token write access: {p.Write.Display()})");
+            if (p.WriteEnabled)
+            {
+                output.WriteLine("Write tools follow their permission (default Ask: every change needs your approval in Polarion MCP Manager).");
+            }
+
             return 0;
         }
         catch (ConfigurationException ex)
