@@ -42,8 +42,13 @@ The endpoints are:
 
 #### Scenario: Only GET
 
-- **WHEN** a client sends POST, PATCH or DELETE to a path below `/rest/v1`
-- **THEN** the simulator answers 405 and changes no data
+- **WHEN** a client with "sim-token-read" or "sim-token-restricted" sends PATCH to a work item or POST/DELETE to its links
+- **THEN** the simulator answers 403 and changes no data
+
+#### Scenario: Unsupported change
+
+- **WHEN** a client sends POST, PATCH or DELETE to any other path below `/rest/v1`
+- **THEN** the simulator answers 405
 
 ### Requirement: HTTPS on the loopback interface
 
@@ -180,3 +185,15 @@ so the server can be tried by hand against it.
   "sim-token-read"
 - **THEN** `polarion-mcp connection test` reports success and lists the simulator projects
   readable with that token
+
+### Requirement: Simulated write endpoints
+
+With the token "sim-token-write" the simulator SHALL accept `PATCH /projects/{p}/workitems/{id}`
+(attributes title, status, priority, description, custom fields; enum values checked; `updated` set to
+now), `POST …/linkedworkitems` (known link roles, existing targets, no duplicate) and
+`DELETE …/linkedworkitems/{role}/{project}/{id}`.
+
+#### Scenario: Write token changes a work item
+
+- **WHEN** the write token patches the title of SIMS-1
+- **THEN** the simulator answers 204 and the next GET returns the new title and a newer `updated`

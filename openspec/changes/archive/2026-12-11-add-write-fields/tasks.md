@@ -22,4 +22,4 @@
 ## 4. Docs and close
 
 - [x] 4.1 Manual (tools and permissions, approvals, log, command line), README status, server-settings
-- [ ] 4.2 `openspec validate --all --strict`, CI green, pull request, merge, archive
+- [x] 4.2 `openspec validate --all --strict`, CI green, pull request, merge, archive
