@@ -25,5 +25,5 @@ public static class Program
     }
 
     private static RegistryAutostart Autostart() =>
-        new(Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "PolarionMcp.Manager.exe"));
+        new(Environment.ProcessPath ?? Path.Join(AppContext.BaseDirectory, "PolarionMcp.Manager.exe"));
 }

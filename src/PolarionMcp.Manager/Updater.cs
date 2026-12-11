@@ -1,3 +1,4 @@
+using System.IO;
 using Velopack;
 using Velopack.Sources;
 
@@ -23,8 +24,9 @@ public sealed class Updater
             var manager = new UpdateManager(new GithubSource(Repository, null, prerelease));
             _manager = manager.IsInstalled && !manager.IsPortable ? manager : null;
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
+            // Velopack could not locate its install: behave like a development build.
             _manager = null;
         }
     }
