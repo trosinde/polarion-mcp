@@ -22,7 +22,7 @@
 
 - [x] 4.1 Extend `DocumentationTests`: every referenced image exists, every image is referenced, every image has alternative text, no forbidden value in any chapter or image, and every chat image is followed by the illustration caption; verify by running the tests and by a temporary broken reference that makes them fail.
 - [x] 4.2 Document the regenerate command and the staleness check in `docs/developer.md`; verify the command by running it on Windows.
-- [ ] 4.3 Run the full checks: `dotnet build PolarionMcp.sln -c Release`, unit tests, the fast and the full integration set on Windows CI, `openspec validate --all --strict`; verify all green in the pull request.
+- [x] 4.3 Run the full checks: `dotnet build PolarionMcp.sln -c Release`, unit tests, the fast and the full integration set on Windows CI, `openspec validate --all --strict`; verify all green in the pull request.
 
 ## Workflow follow-up
 
