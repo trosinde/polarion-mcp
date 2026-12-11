@@ -1,5 +1,4 @@
 using System.Net;
-using PolarionMcp.Core.Connections;
 using PolarionMcp.Core.Polarion;
 
 namespace PolarionMcp.Tests;
@@ -57,7 +56,7 @@ public sealed class PolarionClientTests : IDisposable
     public async Task Redirect_to_https_is_followed()
     {
         var first = true;
-        _h.Polarion.Overrides.Insert(0, (r => first && r.RequestUri!.AbsolutePath.EndsWith("/projects"), _ =>
+        _h.Polarion.Overrides.Insert(0, (r => first && r.RequestUri!.AbsolutePath.EndsWith("/projects", StringComparison.Ordinal), _ =>
         {
             first = false;
             var m = new HttpResponseMessage(HttpStatusCode.TemporaryRedirect);

@@ -1,4 +1,3 @@
-using PolarionMcp.Core;
 using PolarionMcp.Core.Audit;
 
 namespace PolarionMcp.Tests;

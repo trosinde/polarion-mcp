@@ -211,7 +211,7 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
         var result = await call;
         Assert.False(result.IsError, result.Text);
         Assert.NotEmpty(_h.Polarion.Requests);
-        var final = _h.Records().Last();
+        var final = _h.Records()[^1];
         Assert.Equal(AuditOutcome.Ok, final.Outcome);
         Assert.Equal(req.RequestId, final.RequestId);
         Assert.Empty(_host.PendingApprovals);
@@ -228,7 +228,7 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
         Assert.True(result.IsError);
         Assert.Equal("Denied by the user", result.Text);
         Assert.Empty(_h.Polarion.Requests);
-        Assert.Equal("denied", _h.Records().Last().Result);
+        Assert.Equal("denied", _h.Records()[^1].Result);
     }
 
     [Fact] // Scenario: No answer
@@ -292,7 +292,7 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
 
         var paused = await _executor.ExecuteAsync("polarion_list_projects", null, "Claude Code", TestContext.Current.CancellationToken);
         Assert.Equal("Paused by the user", paused.Text);
-        Assert.Equal("paused", _h.Records().Last().Result);
+        Assert.Equal("paused", _h.Records()[^1].Result);
 
         await _host.ResumeAsync();
         await Eventually.True(() => !_channel.IsPaused);

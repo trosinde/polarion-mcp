@@ -262,7 +262,7 @@ internal sealed class SimApi(SimulatorHost host)
 
     private static string Date(DateTimeOffset d) => d.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
 
-    private JsonObject LinkedWorkItems(SimWorkItem i, (int Size, int Number) paging) =>
+    private static JsonObject LinkedWorkItems(SimWorkItem i, (int Size, int Number) paging) =>
         List(i.Links.Select(l => (JsonNode)new JsonObject
         {
             ["type"] = "linkedworkitems",
@@ -274,7 +274,7 @@ internal sealed class SimApi(SimulatorHost host)
             },
         }), paging);
 
-    private JsonObject Options(SimProject p, string field, (int Size, int Number) paging)
+    private static JsonObject Options(SimProject p, string field, (int Size, int Number) paging)
     {
         IEnumerable<SimOption> options = field switch
         {

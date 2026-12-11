@@ -206,7 +206,7 @@ public sealed class ProjectSelectionTests : IDisposable
 
         var ok = await Read("test/XPR_FW");
         Assert.False(ok.IsError, ok.Text);
-        Assert.Equal("TEST", _h.Records().Last().Connection);
+        Assert.Equal("TEST", _h.Records()[^1].Connection);
     }
 }
 
