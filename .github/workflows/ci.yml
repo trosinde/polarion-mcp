@@ -94,10 +94,10 @@ jobs:
             }
           }
 
-      - name: Coverage gate (Core >= 0 %)
+      - name: Coverage gate (Core >= 80 %)
         if: (success() || failure()) && steps.test.outcome != 'skipped'
         shell: pwsh
-        run: ./build/coverage-gate.ps1 -Results TestResults -Package PolarionMcp.Core -Minimum 0
+        run: ./build/coverage-gate.ps1 -Results TestResults -Package PolarionMcp.Core -Minimum 80
 
       # HTML only; the PDF follows with the release workflow (design P5 of change align-with-mcp-family).
       - name: Build manual (HTML)
