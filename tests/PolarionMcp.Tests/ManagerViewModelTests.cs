@@ -266,8 +266,8 @@ public sealed class ManagerViewModelTests : IAsyncDisposable
         vm.ExportCommand.Execute(null);
         var csv = File.ReadAllLines(_shell.SavePath);
         Assert.Equal(3, csv.Length);
-        Assert.Contains(csv, l => l.EndsWith(";denied"));
-        Assert.Contains(csv, l => l.EndsWith(";Tool blocked"));
+        Assert.Contains(csv, l => l.EndsWith(";denied", StringComparison.Ordinal));
+        Assert.Contains(csv, l => l.EndsWith(";Tool blocked", StringComparison.Ordinal));
 
         vm.Client = "OpenCode";
         Assert.Single(vm.Rows);

@@ -102,7 +102,7 @@ public sealed class PermissionRow : ObservableObject
     }
 }
 
-/// <summary>View 4 "Tools & permissions" (spec manager-app, "Permissions in the Manager").</summary>
+/// <summary>View 4 "Tools &amp; permissions" (spec manager-app, "Permissions in the Manager").</summary>
 public sealed class PermissionsViewModel : ObservableObject
 {
     private static readonly ToolGroup[] LaterGroups = [ToolGroup.ReadHistory, ToolGroup.WriteRequirements];

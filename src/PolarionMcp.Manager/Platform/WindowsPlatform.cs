@@ -25,7 +25,7 @@ public sealed class RegistryAutostart(string exePath, string valueName = Registr
         }
     }
 
-    public void Set(bool enabled)
+    public void SetEnabled(bool enabled)
     {
         using var key = Registry.CurrentUser.CreateSubKey(RunKey);
         if (enabled)

@@ -1,4 +1,3 @@
-using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using PolarionMcp.Core.Audit;
@@ -150,7 +149,7 @@ public sealed class ManagerUiTests
     private static string ImagesFolder()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PolarionMcp.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PolarionMcp.slnx")))
         {
             dir = dir.Parent;
         }
@@ -304,7 +303,7 @@ public sealed class ManagerPlatformTests
     private static string ManagerExe()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PolarionMcp.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PolarionMcp.slnx")))
         {
             dir = dir.Parent;
         }
@@ -399,19 +398,19 @@ public sealed class ManagerPlatformTests
         try
         {
             Assert.False(autostart.IsEnabled);
-            autostart.Set(true);
+            autostart.SetEnabled(true);
             Assert.True(autostart.IsEnabled);
             using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RegistryAutostart.RunKey)!)
             {
                 Assert.Equal(@"""C:\Users\max.muster\AppData\Local\PolarionMcp\PolarionMcp.Manager.exe"" --tray", key.GetValue(name));
             }
 
-            autostart.Set(false);
+            autostart.SetEnabled(false);
             Assert.False(autostart.IsEnabled);
         }
         finally
         {
-            autostart.Set(false);
+            autostart.SetEnabled(false);
         }
     }
 }

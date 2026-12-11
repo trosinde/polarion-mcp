@@ -7,6 +7,11 @@
     <PackageVersion Include="H.NotifyIcon.Wpf" Version="2.4.1" />
     <PackageVersion Include="ModelContextProtocol" Version="2.4.0" />
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <!-- Manual builder (build/ManualBuilder, not shipped); same version as Intranet MCP. -->
+    <PackageVersion Include="Markdig" Version="1.6.0" />
+    <!-- Tests -->
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <!-- Coverage for dotnet test (Microsoft.Testing.Platform); same version as Intranet MCP. -->
+    <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
   </ItemGroup>
 </Project>

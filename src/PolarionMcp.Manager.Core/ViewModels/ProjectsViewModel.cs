@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using PolarionMcp.Core.Connections;
 using PolarionMcp.Core.Detection;
-using PolarionMcp.Core.Polarion;
 using PolarionMcp.Core.Tools;
 using PolarionMcp.Manager.Core.Mvvm;
 
@@ -62,7 +62,7 @@ public sealed class ProjectItem : ObservableObject
     }
 }
 
-/// <summary>View 3 "Projects & fields" (spec manager-app, "Projects in the Manager").</summary>
+/// <summary>View 3 "Projects &amp; fields" (spec manager-app, "Projects in the Manager").</summary>
 public sealed class ProjectsViewModel : ObservableObject
 {
     private readonly ManagerContext _ctx;
@@ -211,7 +211,7 @@ public sealed class ProjectsViewModel : ObservableObject
 
         LinkRoles = p.LinkRoles is { Count: > 0 } roles ? string.Join(", ", roles.Select(r => r.Id)) : "not reported by the instance";
         Source = p.RequirementTypesSource == MappingSource.Manual ? "manual" : "automatic";
-        Detected = p.TypesDetectedAt is { } at ? at.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "";
+        Detected = p.TypesDetectedAt is { } at ? at.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : "";
         _fieldType = RequirementTypes.FirstOrDefault();
         OnPropertyChanged(nameof(FieldType));
         Refresh();

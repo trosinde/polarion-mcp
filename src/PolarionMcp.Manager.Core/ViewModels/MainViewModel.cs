@@ -82,7 +82,7 @@ public sealed class TrayViewModel : ObservableObject
 
             try
             {
-                _ctx.Autostart.Set(value);
+                _ctx.Autostart.SetEnabled(value);
                 _autostart = value;
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
@@ -131,7 +131,7 @@ public enum FirstStartStep
     Done,
 }
 
-/// <summary>First-start wizard (spec manager-app, "First start"): the same test as "Connections & tokens".</summary>
+/// <summary>First-start wizard (spec manager-app, "First start"): the same test as "Connections &amp; tokens".</summary>
 public sealed class FirstStartViewModel : ObservableObject
 {
     private FirstStartStep _step = FirstStartStep.Connection;

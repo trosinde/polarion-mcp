@@ -9,7 +9,7 @@ public sealed record FeatureRow(string Name, string State)
     public bool Available => State == "yes";
 }
 
-/// <summary>One connection as the Overview and "Connections & tokens" list it.</summary>
+/// <summary>One connection as the Overview and "Connections &amp; tokens" list it.</summary>
 public sealed record ConnectionRow(
     string ShortName,
     string Url,

@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using PolarionMcp.Manager.Core.Mvvm;
 
 namespace PolarionMcp.Tests;

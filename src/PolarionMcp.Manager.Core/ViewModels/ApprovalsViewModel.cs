@@ -93,7 +93,7 @@ public sealed class ApprovalsViewModel : ObservableObject
     public void Refresh()
     {
         var pending = _ctx.Host.PendingApprovals;
-        var next = Current is not null && pending.Any(p => p.RequestId == Current.RequestId) ? Current : pending.FirstOrDefault();
+        var next = Current is not null && pending.Any(p => p.RequestId == Current.RequestId) ? Current : (pending.Count > 0 ? pending[0] : null);
         Current = next;
         Waiting = Math.Max(0, pending.Count - (next is null ? 0 : 1));
         WhyAsked = next is null ? "" : Why(next);

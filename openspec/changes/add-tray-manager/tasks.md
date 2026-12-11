@@ -2,7 +2,7 @@
 
 - [x] 1.1 Move the connection test (add, test, set-token, report) from `ConnectionCommand` into a connection service in `PolarionMcp.Core`, `ConnectionCommand` prints its report; verify with the existing connection command tests unchanged and green.
 - [x] 1.2 Add view model base, command and `IUiDispatcher` to `PolarionMcp.Manager.Core`; verify with a unit test that a property change raises `PropertyChanged` and a command honours `CanExecute`.
-- [x] 1.3 Create `src/PolarionMcp.Manager` (net10.0-windows, WPF, `EnableWindowsTargeting`, package `H.NotifyIcon.Wpf` pinned in `Directory.Packages.props`) and add it to the solution; verify `dotnet build PolarionMcp.sln -c Release` on Linux and on Windows CI without warnings.
+- [x] 1.3 Create `src/PolarionMcp.Manager` (net10.0-windows, WPF, `EnableWindowsTargeting`, package `H.NotifyIcon.Wpf` pinned in `Directory.Packages.props`) and add it to the solution; verify `dotnet build PolarionMcp.slnx -c Release` on Linux and on Windows CI without warnings.
 - [x] 1.4 Single instance with the mutex and the `show` message; verify with a Windows test that starts two Manager processes and sees the second exit with code 0.
 
 ## 2. Tray and approvals

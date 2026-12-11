@@ -7,7 +7,7 @@ using PolarionMcp.Manager.Core.Mvvm;
 namespace PolarionMcp.Manager.Core.ViewModels;
 
 /// <summary>
-/// View 2 "Connections & tokens" (spec manager-app, "Connections in the Manager"): the same rules
+/// View 2 "Connections &amp; tokens" (spec manager-app, "Connections in the Manager"): the same rules
 /// and test as the command line; a stored token is never shown.
 /// </summary>
 public sealed class ConnectionsViewModel : ObservableObject

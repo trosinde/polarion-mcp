@@ -178,7 +178,7 @@ public static class RequirementTools
         var builder = new ResponseBuilder(inv.ResponseBudget, "ids");
         var pageSize = Math.Min(scope.Client.PageSizeLimit, MaxIdPage);
 
-        IReadOnlyList<string> pageIds;
+        List<string> pageIds;
         int total;
         if (!string.IsNullOrEmpty(document))
         {

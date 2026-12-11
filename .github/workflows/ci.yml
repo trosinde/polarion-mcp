@@ -1,5 +1,7 @@
 name: CI
 
+# Same jobs and check names as the other MCP servers (AzDO, SonarQube, Outlook, Intranet). The ruleset
+# "main protection" (build/Setup-Repository.ps1) requires "Build and test (Windows)" and "OpenSpec validate".
 on:
   push:
     branches: [main]
@@ -11,6 +13,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
+  # Only superseded PR runs are cancelled; every run on main finishes.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -23,15 +26,15 @@ jobs:
   build-test:
     name: Build and test (Windows)
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
       - name: Check solution
         shell: pwsh
         run: |
-          if (-not (Test-Path PolarionMcp.sln)) {
-            Write-Output '::error::PolarionMcp.sln not found'
+          if (-not (Test-Path PolarionMcp.slnx)) {
+            Write-Output '::error::PolarionMcp.slnx not found'
             exit 1
           }
 
@@ -46,14 +49,11 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
 
       - name: Restore
-        run: dotnet restore PolarionMcp.sln
+        run: dotnet restore PolarionMcp.slnx
 
       - name: Build
         id: build
-        run: dotnet build PolarionMcp.sln -c Release --no-restore
-
-      - name: Test
-        run: dotnet run --project tests/PolarionMcp.Tests -c Release --no-build -- -result-trx TestResults/PolarionMcp.Tests.trx
+        run: dotnet build PolarionMcp.slnx -c Release --no-restore
 
       # The stdio tests reach the simulator over HTTPS with the default certificate check.
       # CI only: the runner may change the machine store; the product never needs admin rights.
@@ -62,9 +62,16 @@ jobs:
         shell: pwsh
         run: ./build/Trust-DevCertificate.ps1
 
-      - name: Integration tests (fast set)
+      # Unit tests and the fast set of the integration tests (Set=Full runs nightly in integration.yml).
+      - name: Test (unit tests and fast integration set)
+        id: test
         if: (success() || failure()) && steps.build.outcome == 'success'
-        run: dotnet run --project tests/PolarionMcp.IntegrationTests -c Release --no-build -- -trait- "Set=Full" -result-trx TestResults/PolarionMcp.IntegrationTests.trx
+        run: >
+          dotnet test --solution PolarionMcp.slnx -c Release --no-build
+          --filter-not-trait "Set=Full"
+          --coverage --coverage-output-format cobertura
+          --report-xunit-trx
+          --results-directory TestResults
 
       # Renders the real WPF windows off-screen and writes the Manager screenshots of the manual.
       - name: Manager UI tests
@@ -127,6 +134,25 @@ jobs:
             }
           }
 
+      - name: Coverage gate (Core >= 80 %)
+        if: (success() || failure()) && steps.test.outcome != 'skipped'
+        shell: pwsh
+        run: ./build/coverage-gate.ps1 -Results TestResults -Package PolarionMcp.Core -Minimum 80
+
+      # HTML only; the PDF follows with the release workflow (design P5 of change align-with-mcp-family).
+      - name: Build manual (HTML)
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        shell: pwsh
+        run: ./build/Build-Manual.ps1 -SkipPdf -OutputDir artifacts/manual
+
+      - name: Upload manual
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: manual-html
+          path: artifacts/manual/*.html
+          if-no-files-found: error
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
@@ -134,6 +160,34 @@ jobs:
           name: test-results-${{ runner.os }}
           path: TestResults/
           if-no-files-found: warn
+
+  core-linux:
+    # The unit tests and the build also run outside Windows. The integration tests need Windows
+    # (DPAPI, trusted development certificate) and run only in the Windows job.
+    name: Core tests (Linux) and licences
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache@v6
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'Directory.Build.props', 'dotnet-tools.json', '**/global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build (EnableWindowsTargeting)
+        run: dotnet build PolarionMcp.slnx -c Release
+
+      - name: Unit tests
+        run: dotnet test --project tests/PolarionMcp.Tests -c Release --no-build
+
+      - name: Licence check (no GPL/AGPL)
+        run: python3 build/check-licenses.py PolarionMcp.slnx
 
   openspec:
     name: OpenSpec validate
@@ -145,4 +199,6 @@ jobs:
         with:
           node-version: 22
       - name: Validate specs
-        run: npx --yes @fission-ai/openspec@1.17.0 validate --all --strict
+        env:
+          OPENSPEC_TELEMETRY: '0'
+        run: npx --yes @fission-ai/openspec@1.17.0 validate --all --strict --no-interactive

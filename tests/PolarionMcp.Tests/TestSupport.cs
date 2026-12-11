@@ -423,7 +423,7 @@ internal sealed class FakePolarion : HttpMessageHandler
 
     private static HttpResponseMessage NotFound() => Json(HttpStatusCode.NotFound, """{"errors":[{"status":"404","detail":"Resource not found"}]}""");
 
-    private static HttpResponseMessage List(IReadOnlyList<object> all, int size, int number)
+    private static HttpResponseMessage List(List<object> all, int size, int number)
     {
         var page = all.Skip((number - 1) * size).Take(size).ToList();
         var body = JsonSerializer.Serialize(new { meta = new { totalCount = all.Count }, data = page });

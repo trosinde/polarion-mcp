@@ -16,5 +16,5 @@
   <circle cx="16" cy="15" r="5" fill="#6e7681"/><circle cx="32" cy="15" r="5" fill="#6e7681"/><circle cx="48" cy="15" r="5" fill="#6e7681"/>
   <text x="320" y="19" text-anchor="middle" class="t">polarion-mcp --version</text>
   <text x="16" y="50" class="m"><tspan class="p">PS&gt; </tspan><tspan class="c">polarion-mcp --version</tspan></text>
-  <text x="16" y="69" class="m o">polarion-mcp 0.1.0</text>
+  <text x="16" y="69" class="m o">polarion-mcp 0.0.0-dev</text>
 </svg>

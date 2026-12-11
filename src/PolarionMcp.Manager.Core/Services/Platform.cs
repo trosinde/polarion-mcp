@@ -5,7 +5,7 @@ public interface IAutostart
 {
     bool IsEnabled { get; }
 
-    void Set(bool enabled);
+    void SetEnabled(bool enabled);
 }
 
 /// <summary>What the view models need from the desktop: clipboard, Explorer, file dialog.</summary>
@@ -27,7 +27,7 @@ public sealed class MemoryAutostart : IAutostart
 {
     public bool IsEnabled { get; private set; }
 
-    public void Set(bool enabled) => IsEnabled = enabled;
+    public void SetEnabled(bool enabled) => IsEnabled = enabled;
 }
 
 /// <summary>Records what the view models asked the desktop to do; for tests.</summary>
