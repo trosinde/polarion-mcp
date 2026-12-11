@@ -316,6 +316,8 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
         var reloaded = 0;
         _channel.ReloadRequested += () => Interlocked.Increment(ref reloaded);
         await Eventually.True(() => _channel.IsConnected);
+        // The client counts as connected before the host has registered its session.
+        await Eventually.True(() => _host.Instances.Count == 1);
         await _host.ReloadAsync();
         await Eventually.True(() => Volatile.Read(ref reloaded) == 1);
     }

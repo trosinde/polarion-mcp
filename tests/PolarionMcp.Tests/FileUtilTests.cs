@@ -26,24 +26,26 @@ public sealed class FileUtilTests : IDisposable
     }
 
     [Fact]
-    public async Task Atomic_write_waits_for_a_short_foreign_lock()
+    public void Atomic_write_waits_for_a_short_foreign_lock()
     {
         FileUtil.WriteAllTextAtomic(File1, "one");
 
         // Like a virus scanner: open without FileShare.Delete, so replacing the file is denied on Windows.
-        var locked = new TaskCompletionSource();
-        var scanner = Task.Run(async () =>
+        // A dedicated thread, not the thread pool: the release must come in time on a busy runner.
+        using var locked = new ManualResetEventSlim();
+        var scanner = new Thread(() =>
         {
-            await using (new FileStream(File1, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (new FileStream(File1, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                locked.SetResult();
-                await Task.Delay(150);
+                locked.Set();
+                Thread.Sleep(150);
             }
-        }, TestContext.Current.CancellationToken);
-        await locked.Task;
+        });
+        scanner.Start();
+        locked.Wait(TestContext.Current.CancellationToken);
 
         FileUtil.WriteAllTextAtomic(File1, "two");
-        await scanner;
+        scanner.Join();
         Assert.Equal("two", File.ReadAllText(File1));
         Assert.Single(Directory.GetFiles(_dir));
     }
