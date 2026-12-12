@@ -169,3 +169,16 @@ with the mouse or the keyboard SHALL show its page.
 
 - **WHEN** the Manager switches to a page itself, for example from the tray menu
 - **THEN** the navigation marks that page's entry
+
+### Requirement: Pages as in the AzDO MCP Manager
+
+Each page SHALL follow the layout of its AzDO MCP Manager counterpart: title with a short line below
+and the page actions on the right, content in cards, and footnotes for marked column headers. In
+"Tools & permissions" the mode SHALL be a switch Allowed / Ask / Blocked that shows the inherited
+mode faded, and a reset button SHALL remove the own value.
+
+#### Scenario: Mode switch
+
+- **WHEN** a tool inherits "Allowed" and the user clicks "Blocked" in its row
+- **THEN** the level gets its own value "Blocked", the switch is no longer faded, and the reset
+  button appears

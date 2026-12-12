@@ -34,7 +34,8 @@
 
 - [x] 5.1 Navigation did not switch pages: the radio buttons passed the page as an enum while the converter accepted only a string and dropped every click. Navigation is now a list bound to `MainViewModel.CurrentNav` as in the AzDO MCP Manager, and the converter accepts enum values; verify with a Windows test that selects every navigation entry through the binding and checks the page, and that the Connections page offers a new connection when none is set up.
 - [x] 5.2 Main window frame as in the AzDO MCP Manager: navigation icons (Segoe Fluent Icons), content panel with its own background, border and rounded corner, page titles 28 px; verify with the render tests in both themes and the screenshots.
-- [ ] 5.3 Owner check on Windows: navigation works, a connection can be added from the Manager.
+- [x] 5.3 All pages laid out as in the AzDO MCP Manager: Overview (status pill, four figures, connection table with footnote, clients row, links to the pages), Projects & fields (list | types and fields | write switch, footnotes), Tools & permissions (table with the Allowed / Ask / Blocked switch, ↺ reset, effective pill, footnotes), MCP clients (cards in two columns, program path card), Log (filters in the header, calls | details with undo); verify with the render tests of every page in both themes and a unit test for the mode switch.
+- [ ] 5.4 Owner check on Windows: navigation works, a connection can be added from the Manager, the pages look like the AzDO MCP Manager.
 
 ## Workflow follow-up
 
