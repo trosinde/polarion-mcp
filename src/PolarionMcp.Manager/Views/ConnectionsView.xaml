@@ -87,6 +87,16 @@
                      AutomationProperties.Name="Server URL" />
             <TextBlock Style="{StaticResource Subtle}" FontSize="12" Margin="0,5,0,0" Text="For example https://polarion.example.local/polarion" />
 
+            <TextBlock Style="{StaticResource Label}" Text="Project ID or project URL (only if the token may not list projects)" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="Add project" Command="{Binding AddProjectCommand}" Margin="8,0,0,0"
+                      Visibility="{Binding IsNew, Converter={StaticResource Visible}, ConverterParameter=invert}" />
+              <TextBox Text="{Binding Project, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
+                       AutomationProperties.Name="Project ID or project URL" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Subtle}" FontSize="12" Margin="0,5,0,0"
+                       Text="For example PROJ-X or https://polarion.example.local/polarion/#/project/PROJ-X/home. All projects of a server share one connection." />
+
             <TextBlock Style="{StaticResource Label}" Text="{x:Static vm:ConnectionsViewModel.TokenLabel}" />
             <PasswordBox x:Name="TokenBox" PasswordChanged="TokenChanged" AutomationProperties.Name="Personal access token" />
             <TextBlock Style="{StaticResource Subtle}" FontSize="12" Margin="0,5,0,0"

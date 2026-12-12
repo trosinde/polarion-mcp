@@ -76,6 +76,39 @@ public sealed class ManagerViewModelTests : IAsyncDisposable
         Assert.Equal("Connection test passed.", vm.Message.Split(Environment.NewLine)[0]);
     }
 
+    [Fact] // Scenario: Restricted token in the Manager
+    public async Task Connection_with_restricted_token_names_its_projects()
+    {
+        _h.Polarion.Override("/rest/v1/projects?", System.Net.HttpStatusCode.Forbidden, """{"errors":[{"status":"403","detail":"Forbidden"}]}""");
+        _h.Polarion.Add("XPR_FW", "XPR-1", "sysReq", "Stop");
+        var vm = new ConnectionsViewModel(_ctx);
+        vm.Load();
+        vm.Url = Harness.Url;
+        vm.Token = Harness.Token;
+        Assert.False(vm.AddProjectCommand.CanExecute(null));
+        await vm.SaveCommand.ExecuteAsync();
+        Assert.True(vm.Failed);
+        Assert.StartsWith("403 The token may not list projects", vm.Message, StringComparison.Ordinal);
+
+        vm.Token = Harness.Token;
+        vm.Project = Harness.Url + "/#/project/XPR_FW/home";
+        await vm.SaveCommand.ExecuteAsync();
+        Assert.False(vm.Failed, vm.Message);
+        Assert.Equal("", vm.Project);
+
+        vm.Project = "LAB";
+        Assert.True(vm.AddProjectCommand.CanExecute(null));
+        await vm.AddProjectCommand.ExecuteAsync();
+        Assert.False(vm.Failed, vm.Message);
+        Assert.Contains("Project LAB added to POLARION.", vm.Message);
+        Assert.Equal(["XPR_FW", "LAB"], _h.Store.Find("POLARION")!.Projects.Select(p => p.Id));
+
+        vm.Project = "NOPE";
+        await vm.AddProjectCommand.ExecuteAsync();
+        Assert.True(vm.Failed);
+        Assert.Contains("Project “NOPE” is not readable with this token", vm.Message);
+    }
+
     [Fact]
     public void Connection_is_removed_only_after_confirmation()
     {

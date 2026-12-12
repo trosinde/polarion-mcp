@@ -19,6 +19,7 @@ public sealed class ConnectionsViewModel : ObservableObject
     private bool _isNew = true;
     private string _shortName = "";
     private string _url = "";
+    private string _project = "";
     private string _token = "";
     private DateTime? _expires;
     private string _message = "";
@@ -32,7 +33,9 @@ public sealed class ConnectionsViewModel : ObservableObject
         SaveCommand = new AsyncCommand(SaveAsync, () => IsNew ? ShortName.Length > 0 && Url.Length > 0 && Token.Length > 0 : Token.Length > 0);
         TestCommand = new AsyncCommand(TestAsync, () => !IsNew && Selected is not null);
         RemoveCommand = new RelayCommand(Remove, () => !IsNew && Selected is not null);
+        AddProjectCommand = new AsyncCommand(AddProjectAsync, () => !IsNew && Selected is not null && Project.Length > 0);
         SaveCommand.Failed += (_, ex) => ShowError(ex);
+        AddProjectCommand.Failed += (_, ex) => ShowError(ex);
         TestCommand.Failed += (_, ex) => ShowError(ex);
     }
 
@@ -53,6 +56,7 @@ public sealed class ConnectionsViewModel : ObservableObject
                 Url = value.Url;
                 Expires = _ctx.Store.Find(value.ShortName)?.TokenExpires?.ToDateTime(TimeOnly.MinValue);
                 Report = _ctx.Store.Find(value.ShortName) is { } c ? ConnectionService.ReportLines(c, _ctx.Today) : [];
+                Project = "";
                 ClearToken();
                 Message = "";
             }
@@ -94,6 +98,22 @@ public sealed class ConnectionsViewModel : ObservableObject
         set
         {
             if (Set(ref _url, value.Trim()))
+            {
+                Refresh();
+            }
+        }
+    }
+
+    /// <summary>
+    /// A project ID or project URL: named when the token may not list projects. Saved with a new
+    /// connection, or added to the selected one with "Add project".
+    /// </summary>
+    public string Project
+    {
+        get => _project;
+        set
+        {
+            if (Set(ref _project, value.Trim()))
             {
                 Refresh();
             }
@@ -146,6 +166,8 @@ public sealed class ConnectionsViewModel : ObservableObject
 
     public RelayCommand RemoveCommand { get; }
 
+    public AsyncCommand AddProjectCommand { get; }
+
     public void Load(string? select = null)
     {
         var keep = select ?? Selected?.ShortName;
@@ -178,6 +200,7 @@ public sealed class ConnectionsViewModel : ObservableObject
         IsNew = true;
         ShortName = Items.Count == 0 ? "POLARION" : "";
         Url = "";
+        Project = "";
         Expires = null;
         Report = [];
         Message = "";
@@ -190,7 +213,7 @@ public sealed class ConnectionsViewModel : ObservableObject
         Failed = false;
         var expires = Expires is { } e ? DateOnly.FromDateTime(e) : (DateOnly?)null;
         var result = IsNew
-            ? await _ctx.Connections.AddAsync(ShortName, Url, Token, expires, CancellationToken.None)
+            ? await _ctx.Connections.AddAsync(ShortName, Url, Token, expires, CancellationToken.None, Project.Length > 0 ? [Project] : null)
             : await _ctx.Connections.SetTokenAsync(ShortName, Token, expires, CancellationToken.None);
         var success = IsNew ? $"Saved {result.Connection?.ShortName ?? ShortName}." : $"Token of {ShortName} replaced.";
         if (result.Ok)
@@ -211,6 +234,18 @@ public sealed class ConnectionsViewModel : ObservableObject
         Load(Selected?.ShortName);
         _ctx.NotifyDataChanged();
         Show(result, result.Ok ? "Connection test passed." : "Connection test failed.");
+    }
+
+    private async Task AddProjectAsync()
+    {
+        Message = "Testing …";
+        Failed = false;
+        var id = ConnectionRules.ProjectFromUrl(Project) ?? Project;
+        var name = Selected!.ShortName;
+        var result = await _ctx.Connections.AddProjectAsync(name, Project, CancellationToken.None);
+        Load(name);
+        _ctx.NotifyDataChanged();
+        Show(result, $"Project {id} added to {name}.");
     }
 
     private void Remove()
@@ -263,5 +298,6 @@ public sealed class ConnectionsViewModel : ObservableObject
         SaveCommand?.Refresh();
         TestCommand?.Refresh();
         RemoveCommand?.Refresh();
+        AddProjectCommand?.Refresh();
     }
 }
