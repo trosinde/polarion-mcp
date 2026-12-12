@@ -12,13 +12,16 @@ namespace PolarionMcp.Server;
 internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFactory clients, Func<string?> readToken, TextWriter output, TextWriter error, TimeProvider? time = null)
 {
     public const string Usage = """
-        Usage:  polarion-mcp connection add <short name> --url <https url> [--expires <yyyy-mm-dd>]
+        Usage:  polarion-mcp connection add <short name> --url <https url> [--project <ID>]... [--expires <yyyy-mm-dd>]
+                polarion-mcp connection add-project <short name> <project ID>
                 polarion-mcp connection set-token <short name> [--expires <yyyy-mm-dd>]
                 polarion-mcp connection remove <short name>
                 polarion-mcp connection list
                 polarion-mcp connection test <short name>
 
         The token is read from stdin (typed without echo, or piped). Never pass it as an argument.
+        Any Polarion URL works (server root, …/polarion, a project page). When the token may not list
+        all projects, name them with --project, paste a project URL, or use add-project.
         """;
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
@@ -37,7 +40,8 @@ internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFa
         {
             return verb switch
             {
-                "add" when name is not null && Option(args, "--url") is { } url => await AddAsync(name, url, Expires(args), ct),
+                "add" when name is not null && Option(args, "--url") is { } url => await AddAsync(name, url, Options(args, "--project"), Expires(args), ct),
+                "add-project" when name is not null && args.ElementAtOrDefault(2) is { } project => await AddProjectAsync(name, project, ct),
                 "set-token" when name is not null => await SetTokenAsync(name, Expires(args), ct),
                 "remove" when name is not null => Remove(name),
                 "list" => List(),
@@ -54,7 +58,7 @@ internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFa
 
     private ConnectionService Service => new(store, clients, _time);
 
-    private async Task<int> AddAsync(string shortName, string url, DateOnly? expires, CancellationToken ct)
+    private async Task<int> AddAsync(string shortName, string url, IReadOnlyList<string> projects, DateOnly? expires, CancellationToken ct)
     {
         var name = ConnectionRules.NormalizeShortName(shortName);
         ConnectionRules.NormalizeUrl(url);
@@ -70,13 +74,25 @@ internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFa
         }
 
         output.WriteLine($"Testing {name} …");
-        var result = await Service.AddAsync(name, url, token, expires, ct);
+        var result = await Service.AddAsync(name, url, token, expires, ct, projects);
         if (!Print(result))
         {
             return 1;
         }
 
         output.WriteLine($"Saved {name}.");
+        return 0;
+    }
+
+    private async Task<int> AddProjectAsync(string shortName, string projectId, CancellationToken ct)
+    {
+        var result = await Service.AddProjectAsync(shortName, projectId, ct);
+        if (!Print(result))
+        {
+            return 1;
+        }
+
+        output.WriteLine($"Project {ConnectionRules.ProjectFromUrl(projectId) ?? projectId.Trim()} added to {result.Connection!.ShortName}.");
         return 0;
     }
 
@@ -191,6 +207,11 @@ internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFa
         var i = Array.FindIndex(args, a => string.Equals(a, name, StringComparison.OrdinalIgnoreCase));
         return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
+
+    private static List<string> Options(string[] args, string name) =>
+        [.. args.Select((a, i) => (a, i))
+            .Where(x => string.Equals(x.a, name, StringComparison.OrdinalIgnoreCase) && x.i + 1 < args.Length)
+            .Select(x => args[x.i + 1])];
 
     private static DateOnly? Expires(string[] args)
     {

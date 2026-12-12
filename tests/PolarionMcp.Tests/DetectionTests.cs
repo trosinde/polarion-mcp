@@ -262,3 +262,81 @@ public sealed class DetectionFallbackTests : IDisposable
         Assert.Contains(_h.Executor(TestTools.Catalog(TestTools.Read())).VisibleTools(), t => t.Tool.Name == "polarion_test_read");
     }
 }
+
+// A token that may read projects but not list them (403 on GET /projects)
+public sealed class ExplicitProjectTests : IDisposable
+{
+    private readonly Harness _h = new();
+
+    public ExplicitProjectTests()
+    {
+        _h.Polarion.Override("/rest/v1/projects?", HttpStatusCode.Forbidden, """{"errors":[{"status":"403","detail":"Forbidden"}]}""");
+        _h.Polarion.Add("XPR_FW", "XPR-1", "sysReq", "Stop");
+    }
+
+    public void Dispose() => _h.Dispose();
+
+    private ConnectionService Service => new(_h.Store, _h.Clients);
+
+    [Fact]
+    public async Task Project_from_a_pasted_project_url_is_read_alone()
+    {
+        var r = await Service.AddAsync("POLARION", Harness.Url + "/#/project/XPR_FW/home", Harness.Token, null, TestContext.Current.CancellationToken);
+
+        Assert.True(r.Ok, string.Join(" | ", r.Errors));
+        Assert.Equal(["XPR_FW"], r.Connection!.Projects.Select(p => p.Id));
+        Assert.Equal(Right.Yes, r.Connection.Projects[0].Read);
+        Assert.Equal(CapabilityDetector.ExplicitProjects, r.Connection.Detection!.ProjectListScope);
+        Assert.Equal(FeatureState.Yes, r.Connection.Detection[Feature.BulkRead]);
+        var ping = await _h.Executor().ExecuteAsync("polarion_ping", Args.Of(), "test", TestContext.Current.CancellationToken);
+        Assert.Contains("\"state\":\"OK\"", ping.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Without_a_named_project_nothing_is_saved()
+    {
+        var r = await Service.AddAsync("POLARION", Harness.Url, Harness.Token, null, TestContext.Current.CancellationToken);
+
+        Assert.False(r.Ok);
+        Assert.Equal(CapabilityDetector.ProjectListForbidden, r.Errors[0]);
+        Assert.Empty(_h.Store.Connections);
+    }
+
+    [Fact]
+    public async Task Unreadable_named_project_is_reported()
+    {
+        _h.Polarion.Forbidden.Add("LAB");
+        var r = await Service.AddAsync("POLARION", Harness.Url, Harness.Token, null, TestContext.Current.CancellationToken, ["LAB"]);
+
+        Assert.False(r.Ok);
+        Assert.Equal("403 No access to project(s) LAB", r.Errors[0]);
+    }
+
+    [Fact]
+    public async Task Several_projects_share_one_connection()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var r = await Service.AddAsync("POLARION", Harness.Url + "/#/project/XPR_FW/home", Harness.Token, null, ct,
+            [Harness.Url + "/#/project/LAB/workitems"]);
+
+        Assert.True(r.Ok, string.Join(" | ", r.Errors));
+        Assert.Single(_h.Store.Connections);
+        Assert.Equal(["LAB", "XPR_FW"], r.Connection!.Projects.Where(p => p.Read == Right.Yes).Select(p => p.Id).Order());
+    }
+
+    [Fact]
+    public async Task Add_project_reads_one_more_project()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await Service.AddAsync("POLARION", Harness.Url, Harness.Token, null, ct, ["XPR_FW"]);
+
+        var r = await Service.AddProjectAsync("POLARION", Harness.Url + "/#/project/LAB/home", ct);
+
+        Assert.True(r.Ok, string.Join(" | ", r.Errors));
+        Assert.Equal(["XPR_FW", "LAB"], r.Connection!.Projects.Where(p => p.Read == Right.Yes).Select(p => p.Id));
+        var missing = await Service.AddProjectAsync("POLARION", "NOPE", ct);
+        Assert.False(missing.Ok);
+        Assert.Contains("Project “NOPE” is not readable with this token", missing.Errors);
+        Assert.Null(_h.Store.Find("POLARION")!.FindProject("NOPE"));
+    }
+}

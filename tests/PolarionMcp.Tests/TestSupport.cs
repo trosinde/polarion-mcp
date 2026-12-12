@@ -294,6 +294,13 @@ internal sealed class FakePolarion : HttpMessageHandler
             return Json(HttpStatusCode.Forbidden, """{"errors":[{"status":"403","detail":"Forbidden"}]}""");
         }
 
+        if (parts is ["projects", var single] && request.Method == HttpMethod.Get)
+        {
+            return Projects.FirstOrDefault(p => p.Id == single) is { Id: not null } p
+                ? Json(HttpStatusCode.OK, JsonSerializer.Serialize(new { data = new { type = "projects", id = p.Id, attributes = new { id = p.Id, name = p.Name } } }))
+                : NotFound();
+        }
+
         if (request.Method != HttpMethod.Get)
         {
             return await WriteAsync(request, parts, ct);

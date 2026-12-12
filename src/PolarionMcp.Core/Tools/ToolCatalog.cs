@@ -105,7 +105,12 @@ public static class ToolCatalog
             {
                 var client = inv.Clients.Create(c, inv.Store.ReadToken(c));
                 var sw = Stopwatch.StartNew();
-                var r = await client.GetRawAsync("/projects?page%5Bsize%5D=1", inv.CancellationToken).ConfigureAwait(false);
+                // A token that may not list projects pings its first readable project instead.
+                var path = c.Detection?.ProjectListScope == CapabilityDetector.ExplicitProjects
+                    && c.Projects.FirstOrDefault(p => p.Read == Right.Yes) is { } readable
+                    ? $"/projects/{Uri.EscapeDataString(readable.Id)}"
+                    : "/projects?page%5Bsize%5D=1";
+                var r = await client.GetRawAsync(path, inv.CancellationToken).ConfigureAwait(false);
                 seconds = Math.Round(sw.Elapsed.TotalSeconds, 2);
                 state = r.Status == HttpStatusCode.OK ? "OK" : client.Map(r.Status, r.Body).Message;
             }

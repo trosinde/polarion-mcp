@@ -21,8 +21,12 @@ public sealed class ConnectionService(ConnectionStore store, IPolarionClientFact
 
     public ConnectionStore Store => store;
 
-    /// <summary>Tests the token and saves the connection only if Polarion accepted it.</summary>
-    public async Task<ConnectionResult> AddAsync(string shortName, string url, string token, DateOnly? expires, CancellationToken ct)
+    /// <summary>
+    /// Tests the token and saves the connection only if Polarion accepted it. <paramref name="projects"/>
+    /// (plus a project in a pasted project URL) are read one by one when the token may not list all projects.
+    /// </summary>
+    public async Task<ConnectionResult> AddAsync(string shortName, string url, string token, DateOnly? expires, CancellationToken ct,
+        IEnumerable<string>? projects = null)
     {
         var candidate = new Connection
         {
@@ -30,6 +34,9 @@ public sealed class ConnectionService(ConnectionStore store, IPolarionClientFact
             Url = ConnectionRules.NormalizeUrl(url),
             TokenExpires = expires,
         };
+        var named = (projects ?? []).Select(ProjectId).Append(ConnectionRules.ProjectFromUrl(url))
+            .Select(p => p?.Trim()).Where(p => !string.IsNullOrEmpty(p)).Distinct(StringComparer.OrdinalIgnoreCase);
+        candidate.Projects.AddRange(named.Select(p => new ProjectSettings { Id = p!, Name = p!, Read = Right.Unknown }));
         if (store.Find(candidate.ShortName) is not null)
         {
             throw new ConfigurationException($"Short name “{candidate.ShortName}” is already in use");
@@ -85,6 +92,38 @@ public sealed class ConnectionService(ConnectionStore store, IPolarionClientFact
         return new(outcome.Result.Error is null, updated, [], warnings);
     }
 
+    /// <summary>Adds a project by ID or project URL (for tokens that may not list projects) and repeats the detection.</summary>
+    public async Task<ConnectionResult> AddProjectAsync(string shortName, string projectId, CancellationToken ct)
+    {
+        var connection = store.Find(shortName) ?? throw new ConfigurationException($"Unknown connection “{shortName}”");
+        var id = ProjectId(projectId);
+        if (id.Length == 0)
+        {
+            throw new ConfigurationException("No project ID given.");
+        }
+
+        var added = connection.FindProject(id) is null;
+        if (added)
+        {
+            store.Update(doc => ConnectionStore.Require(doc, connection.ShortName).Projects
+                .Add(new ProjectSettings { Id = id, Name = id, Read = Right.Unknown }));
+        }
+
+        var result = await TestAsync(connection.ShortName, ct).ConfigureAwait(false);
+        if (result.Connection?.FindProject(id) is not { Read: Right.Yes })
+        {
+            if (added)
+            {
+                store.Update(doc => ConnectionStore.Require(doc, connection.ShortName).Projects
+                    .RemoveAll(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            return result with { Ok = false, Errors = [.. result.Errors, $"Project “{id}” is not readable with this token"] };
+        }
+
+        return result;
+    }
+
     /// <summary>The report lines of the command line, also used by the Manager.</summary>
     public static IReadOnlyList<string> ReportLines(Connection c, DateOnly today)
     {
@@ -104,6 +143,11 @@ public sealed class ConnectionService(ConnectionStore store, IPolarionClientFact
         }
 
         lines.Add($"Projects readable {c.Projects.Count(p => p.Read == Right.Yes)}");
+        if (d?.ProjectListScope == CapabilityDetector.ExplicitProjects)
+        {
+            lines.Add($"  token may not list projects – only named ones; add more with: polarion-mcp connection add-project {c.ShortName} <ID>");
+        }
+
         var offered = c.Projects.Where(p => p.IsOffered).ToList();
         var withoutTypes = offered.Where(p => p.RequirementTypeIds.Count == 0).Select(p => p.Id).ToList();
         lines.Add($"Requirement types set for {offered.Count - withoutTypes.Count} of {offered.Count} projects");
@@ -136,6 +180,9 @@ public sealed class ConnectionService(ConnectionStore store, IPolarionClientFact
             return [$"Type detection incomplete: {ex.Message}"];
         }
     }
+
+    /// <summary>A project ID as typed, or the ID inside a pasted project URL.</summary>
+    private static string ProjectId(string input) => ConnectionRules.ProjectFromUrl(input) ?? input.Trim();
 
     private static void RequireToken(string token)
     {
