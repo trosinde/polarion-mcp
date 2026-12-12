@@ -2,90 +2,200 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Polarion MCP Manager – MCP clients</title>
+<title>Polarion MCP Manager – Connect MCP clients</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
 <style>
-body{margin:0}
+body{margin:0;background:#F3F3F3}
 a{color:#005FB8}a:hover{color:#003E92}
 .nav{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:6px;color:#1B1B1B;text-decoration:none;font-size:14px;position:relative}
 .navon{background:rgba(0,0,0,.06);font-weight:600}
 .bar{position:absolute;left:0;top:12px;width:3px;height:16px;border-radius:2px;background:#005FB8}
-.card{background:#FFFFFF;border:1px solid #E5E5E5;border-radius:8px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border-radius:4px;border:1px solid #D1D1D1;background:#FBFBFB;color:#1B1B1B;font:400 14px 'Segoe UI Variable','Segoe UI',sans-serif;cursor:pointer;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:4px;border:1px solid #D1D1D1;background:#FBFBFB;color:#1B1B1B;font:400 13px 'Segoe UI Variable','Segoe UI',sans-serif;cursor:pointer}
 .btnp{background:#005FB8;border-color:#005FB8;color:#FFFFFF}
 .pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
-.g{background:#DFF6DD;color:#0E5C0E}.y{background:#FFF4CE;color:#6B4E00}.n{background:#F0F0F0;color:#4D4D4D}
-.cap{width:46px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;color:#1B1B1B}
-.code{font-family:'Cascadia Mono',Consolas,ui-monospace,monospace;font-size:11.5px;background:#F5F5F5;border:1px solid #E5E5E5;border-radius:4px;padding:8px 10px;white-space:pre-wrap;word-break:break-all;color:#1B1B1B;margin:0}
+.dot{width:8px;height:8px;border-radius:50%}
+.mono{font-family:'Cascadia Mono',Consolas,ui-monospace,monospace;font-size:12px}
+.code{margin:0;background:#F5F5F5;border:1px solid #EBEBEB;border-radius:4px;padding:8px 10px;white-space:pre-wrap;word-break:break-all;line-height:1.5;color:#1B1B1B}
+.hint{font-size:12px;color:#5C5C5C}
+.seg{height:26px;padding:0 10px;border:1px solid #D1D1D1;background:#FBFBFB;font:400 12px 'Segoe UI',sans-serif;color:#1B1B1B;cursor:pointer}
+.segon{background:#005FB8;border-color:#005FB8;color:#FFFFFF}
 </style>
 </helmet>
-<div style="width: 1120px; height: 740px; box-sizing: border-box; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; color: #1B1B1B; background: #F3F3F3; border: 1px solid #CFCFCF; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column">
-  <div style="height: 32px; display: flex; align-items: center; gap: 10px; padding-left: 14px; flex-shrink: 0">
-    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5" fill="#005FB8"/><path d="M7 7L17 12M7 7v10M7 17L17 12" stroke="#FFFFFF" stroke-width="1.6" stroke-opacity=".7"/><rect x="4.5" y="4.5" width="5" height="5" rx="1" fill="#FFFFFF"/><rect x="4.5" y="14.5" width="5" height="5" rx="1" fill="#FFFFFF" fill-opacity=".8"/><circle cx="17" cy="12" r="3" fill="#FFFFFF"/></svg>
-    <span style="font-size: 12px">Polarion MCP Manager</span>
-    <div style="flex-grow: 1"></div>
-    <button class="cap" type="button" aria-label="Minimize"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor"/></svg></button>
-    <button class="cap" type="button" aria-label="Maximize"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
-    <button class="cap" type="button" aria-label="Close to tray"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></button>
-  </div>
-  <div style="flex: 1 1 auto; display: flex; min-height: 0">
-    <nav aria-label="Navigation" style="width: 232px; flex-shrink: 0; padding: 6px 8px 12px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box">
-      <a class="nav" href="Main.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Overview</a>
-      <a class="nav" href="Connections.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>Connections &amp; tokens</a>
-      <a class="nav" href="Projects.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Projects &amp; fields</a>
-      <a class="nav" href="Tools.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg>Tools &amp; permissions</a>
-      <a class="nav navon" href="Clients.dc.html" aria-current="page"><span class="bar"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/></svg>MCP clients</a>
-      <a class="nav" href="Log.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Log</a>
-      <div style="flex-grow: 1"></div>
-      <div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #5C5C5C"><span>User installation · no admin</span><span>v1.0.0 · Updates: up to date</span></div>
-    </nav>
-    <main style="flex: 1 1 auto; min-width: 0; background: #F9F9F9; border-top: 1px solid #E5E5E5; border-left: 1px solid #E5E5E5; border-top-left-radius: 8px; padding: 22px 28px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
-      <header style="display: flex; flex-direction: column; gap: 4px">
-        <h1 style="margin: 0; font-size: 28px; font-weight: 600">MCP clients</h1>
-        <span style="font-size: 13px; color: #5C5C5C">Each client starts its own <span style="font-family: 'Cascadia Mono', Consolas, monospace">polarion-mcp.exe --stdio</span>. Client configs hold only the program path – never a token.</span>
-      </header>
-      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
-        <section class="card" aria-label="Claude Code" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 9px">
-          <div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Claude Code</h2><span class="pill g">active · 1 session</span></div>
-          <pre class="code">claude mcp add --scope user polarion -- "%LOCALAPPDATA%\PolarionMcp\current\polarion-mcp.exe" --stdio</pre>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn" type="button">Copy command</button><button class="btn" type="button">Copy setup prompt</button><button class="btn" type="button">Remove</button></div>
-        </section>
-        <section class="card" aria-label="OpenCode" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 9px">
-          <div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 15px; font-weight: 600">OpenCode (WSL)</h2><span class="pill g">set up</span></div>
-          <pre class="code">"mcp": { "polarion": { "type": "local", "command": ["/mnt/c/Users/[user]/AppData/Local/PolarionMcp/current/polarion-mcp.exe", "--stdio"] } }</pre>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn" type="button">Copy</button><button class="btn" type="button">Copy setup prompt</button><button class="btn" type="button">Remove</button></div>
-        </section>
-        <section class="card" aria-label="Claude Desktop" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 9px">
-          <div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Claude Desktop</h2><span class="pill n">not set up</span></div>
-          <span style="font-size: 13px; color: #5C5C5C">Adds the server to <span style="font-family: 'Cascadia Mono', Consolas, monospace; font-size: 12px">claude_desktop_config.json</span> of this user. A backup is kept.</span>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn btnp" type="button">Write to config</button><button class="btn" type="button">Copy JSON</button></div>
-        </section>
-        <section class="card" aria-label="VS Code" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 9px">
-          <div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 15px; font-weight: 600">VS Code / Copilot</h2><span class="pill n">not set up</span></div>
-          <span style="font-size: 13px; color: #5C5C5C">Adds the server to the user <span style="font-family: 'Cascadia Mono', Consolas, monospace; font-size: 12px">mcp.json</span> of VS Code. A backup is kept.</span>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn btnp" type="button">Write to config</button><button class="btn" type="button">Copy JSON</button></div>
-        </section>
+<div style="min-height: 1240px; box-sizing: border-box; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; color: #1B1B1B; background: #F3F3F3; display: flex; flex-wrap: wrap; align-items: flex-start">
+
+  <nav style="flex: 1 1 240px; max-width: 280px; box-sizing: border-box; padding: 12px 8px; display: flex; flex-direction: column; gap: 2px" aria-label="Pages">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 6px 12px 14px; font-size: 12px">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5" fill="#005FB8"/><path d="M7 7L17 12M7 7v10M7 17L17 12" stroke="#FFFFFF" stroke-width="1.6" stroke-opacity=".7"/><rect x="4.5" y="4.5" width="5" height="5" rx="1" fill="#FFFFFF"/><rect x="4.5" y="14.5" width="5" height="5" rx="1" fill="#FFFFFF" fill-opacity=".8"/><circle cx="17" cy="12" r="3" fill="#FFFFFF"/></svg>Polarion MCP Manager
+    </div>
+    <a class="nav" href="Main.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Overview</a>
+    <a class="nav" href="Connections.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>Connections &amp; tokens</a>
+    <a class="nav" href="Projects.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Projects &amp; fields</a>
+    <a class="nav" href="Tools.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg>Tools &amp; permissions</a>
+    <a class="nav navon" href="Clients.dc.html" aria-current="page"><span class="bar"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/></svg>MCP clients</a>
+    <a class="nav" href="Log.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Log</a>
+    <div style="margin-top: 24px; padding: 0 12px" class="hint">User installation · no admin<br>v0.2.0 · Updates: up to date</div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; background: #F9F9F9; border: 1px solid #E5E5E5; border-radius: 8px 0 0 0; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 16px">
+    <div>
+      <h1 style="margin: 0; font-size: 28px; font-weight: 600">Connect MCP clients</h1>
+      <p style="margin: 6px 0 0; font-size: 13px; color: #5C5C5C">Each client starts <span class="mono">polarion-mcp.exe --stdio</span> itself. Pick CLI or Desktop per tool, copy the setup prompt into it and it adds the server to its own configuration. Tokens stay in your user profile, never in a client configuration.</p>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #E5E5E5; border-radius: 8px; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <div style="flex: 1 1 400px; min-width: 0">
+        <div style="font-size: 13px"><b>Program</b> <span class="hint">The path stays the same after updates. Every change makes a backup of the client file first.</span></div>
+        <div class="mono" style="margin-top: 4px; word-break: break-all">C:\Users\max.muster\AppData\Local\PolarionMcp\current\polarion-mcp.exe</div>
       </div>
-      <section class="card" aria-label="Test question" style="padding: 12px 16px; display: flex; flex-direction: column; gap: 6px">
-        <h2 style="margin: 0; font-size: 15px; font-weight: 600">Try it</h2>
-        <span style="font-size: 13px; color: #5C5C5C">Ask your AI client one of these after setup:</span>
-        <ul style="margin: 0; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 3px">
-          <li>“Which requirements in project XPR_FW have no linked test case?”</li>
-          <li>“Show all requirements that depend on XPR_FW-123, two levels deep.”</li>
-          <li>“Which requirements in XPR_FW changed since 1 October, and which requirements depending on them did not?”</li>
-        </ul>
+      <button class="btn" type="button">Copy path</button>
+    </div>
+
+    <sc-for list="{{tools}}" as="tool" hint-placeholder-count="3">
+      <section style="background: #FFFFFF; border: 1px solid #E5E5E5; border-radius: 8px; overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #F0F0F0">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600">{{tool.name}}</h2>
+          <span class="hint">{{tool.sub}}</span>
+          <span style="flex-grow: 1"></span>
+          <div style="display: flex" role="group" aria-label="CLI or Desktop">
+            <button type="button" class="{{tool.cliCls}}" style="height: 30px; padding: 0 14px; border-radius: 4px 0 0 4px; display: inline-flex; align-items: center; gap: 6px" onClick="{{tool.pickCli}}"><span class="dot" style="background: {{tool.cliDot}}"></span>{{tool.cliName}}</button>
+            <button type="button" class="{{tool.deskCls}}" style="height: 30px; padding: 0 14px; border-radius: 0 4px 4px 0; border-left: none; display: inline-flex; align-items: center; gap: 6px" onClick="{{tool.pickDesk}}"><span class="dot" style="background: {{tool.deskDot}}"></span>{{tool.deskName}}</button>
+          </div>
+        </div>
+        <div>
+          <sc-for list="{{tool.active}}" as="row" hint-placeholder-count="1">
+            <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+                <span style="font-size: 14px; font-weight: 600">{{row.name}}</span>
+                <span class="hint" style="border: 1px solid #E5E5E5; border-radius: 4px; padding: 0 6px">{{row.kind}}</span>
+                <span style="flex-grow: 1"></span>
+                <span class="pill" style="background: {{row.bg}}; color: {{row.fg}}"><span class="dot" style="background: {{row.dotc}}"></span>{{row.status}}</span>
+              </div>
+              <sc-if value="{{row.hasToggle}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; align-items: center; gap: 8px"><span class="hint">OpenCode runs in</span>
+                  <div style="display: flex"><button type="button" class="{{row.winCls}}" style="border-radius: 4px 0 0 4px" onClick="{{row.pickWin}}">Windows</button><button type="button" class="{{row.wslCls}}" style="border-radius: 0 4px 4px 0; border-left: none" onClick="{{row.pickWsl}}">WSL</button></div>
+                </div>
+              </sc-if>
+              <div class="hint">{{row.where}}</div>
+              <sc-if value="{{row.warn}}" hint-placeholder-val="{{ false }}">
+                <div style="font-size: 12px; color: #6B4E00; background: #FFF4CE; border-radius: 4px; padding: 6px 8px">{{row.warn}}</div>
+              </sc-if>
+              <sc-if value="{{row.snippet}}" hint-placeholder-val="{{ true }}">
+                <pre class="code mono">{{row.snippet}}</pre>
+              </sc-if>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                <sc-for list="{{row.actions}}" as="a" hint-placeholder-count="2">
+                  <button type="button" class="{{a.cls}}">{{a.text}}</button>
+                </sc-for>
+              </div>
+              <sc-if value="{{row.prompt}}" hint-placeholder-val="{{ true }}">
+                <div style="border: 1px solid #E5E5E5; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: #FAFAFA">
+                  <div style="display: flex; align-items: flex-start; gap: 8px">
+                    <div style="flex-grow: 1"><div style="font-size: 13px; font-weight: 700">Setup prompt</div><div class="hint">{{row.target}}</div></div>
+                    <button type="button" class="btn" onClick="{{row.toggle}}" aria-expanded="{{row.open}}">{{row.toggleLabel}}</button>
+                    <button type="button" class="btn btnp" onClick="{{row.copy}}">{{row.copyLabel}}</button>
+                  </div>
+                  <sc-if value="{{row.open}}" hint-placeholder-val="{{ false }}">
+                    <div style="font-size: 12px; line-height: 1.5; color: #333333; max-height: 126px; overflow-y: auto; word-break: break-word">{{row.prompt}}</div>
+                  </sc-if>
+                </div>
+                <div class="hint">Test question after the restart: “{{row.test}}”</div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
       </section>
-    </main>
-  </div>
+    </sc-for>
+  </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":740}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1240}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  constructor(p) { super(p); this.state = { oc: 'win', copied: '', mode: {}, open: {} }; }
+  renderVals() {
+    const exe = 'C:\\Users\\max.muster\\AppData\\Local\\PolarionMcp\\current\\polarion-mcp.exe';
+    const exeJ = exe.replace(/\\/g, '\\\\');
+    const wslExe = '/mnt/c/Users/max.muster/AppData/Local/PolarionMcp/current/polarion-mcp.exe';
+    const rules = ' Make a backup copy of the file first, change nothing else (no tokens, headers or other servers either) and keep the JSON valid.';
+    const test = 'Which Polarion projects do you know?” or “Show the requirement IDs in PROJ-X';
+    const tone = {
+      ok: { bg: '#DFF6DD', fg: '#0E5C0E', dotc: '#107C10' },
+      warn: { bg: '#FFF4CE', fg: '#6B4E00', dotc: '#E3B100' },
+      err: { bg: '#FDE7E9', fg: '#A4262C', dotc: '#C42B1C' },
+      off: { bg: '#F0F0F0', fg: '#4D4D4D', dotc: '#8A8A8A' },
+    };
+    const btn = (text, primary) => ({ text, cls: primary ? 'btn btnp' : 'btn' });
+    const s = this.state;
+    const row = (id, r) => Object.assign({ border: '1px solid #F0F0F0', hasToggle: false, warn: '', test }, tone[r.t], r, {
+      copyLabel: s.copied === id ? 'Copied' : 'Copy prompt',
+      copy: () => this.setState({ copied: id }),
+      open: !!(s.open || {})[id],
+      toggleLabel: (s.open || {})[id] ? 'Hide prompt' : 'Show prompt',
+      toggle: () => this.setState({ open: Object.assign({}, s.open, { [id]: !(s.open || {})[id] }) }),
+    });
+    const wsl = s.oc === 'wsl';
+    const ocCmd = wsl ? wslExe : exeJ;
+    const ocFile = wsl ? '~/.config/opencode/opencode.json (in WSL)' : 'C:\\Users\\max.muster\\.config\\opencode\\opencode.json';
+    const tools = [
+      { name: 'Claude', sub: 'Anthropic', rows: [
+        row('cc', { name: 'Claude Code', kind: 'CLI', t: 'ok', status: 'set up', border: 'none',
+          where: 'User scope · registered with the claude command line',
+          snippet: 'claude mcp add --scope user polarion -- "' + exe + '" --stdio',
+          actions: [btn('Run', true), btn('Copy command')],
+          target: 'Paste into Claude Code',
+          prompt: 'Set up the MCP server “polarion” for me: run claude mcp add --scope user polarion -- "' + exe + '" --stdio. If the entry already exists, remove it first with claude mcp remove --scope user polarion. Then check with claude mcp list that “polarion” is connected. Do not add any tokens – Polarion MCP Manager manages them.' }),
+        row('cd', { name: 'Claude Desktop', kind: 'Desktop', t: 'off', status: 'not set up',
+          where: 'C:\\Users\\max.muster\\AppData\\Roaming\\Claude\\claude_desktop_config.json · “mcpServers”',
+          snippet: '"polarion": { "command": "' + exeJ + '", "args": ["--stdio"] }',
+          actions: [btn('Write to config', true)],
+          target: 'for an assistant with file access (e.g. Claude Code)',
+          prompt: 'Edit the file C:\\Users\\max.muster\\AppData\\Roaming\\Claude\\claude_desktop_config.json: under “mcpServers”, add or replace the entry "polarion": {"command":"' + exeJ + '","args":["--stdio"]}.' + rules + ' Then quit and restart Claude Desktop.' }),
+      ]},
+      { name: 'GitHub Copilot', sub: 'GitHub', rows: [
+        row('gc', { name: 'Copilot CLI', kind: 'CLI', t: 'off', status: 'not set up', border: 'none',
+          where: 'C:\\Users\\max.muster\\.copilot\\mcp-config.json · “mcpServers”',
+          warn: 'Copilot CLI (“copilot”) not found on PATH – copy the command or write the file.',
+          snippet: 'copilot mcp add polarion -- "' + exe + '" --stdio',
+          actions: [btn('Write to config', true), btn('Copy command')],
+          target: 'Paste into Copilot CLI',
+          prompt: 'Set up the MCP server “polarion” for me: run copilot mcp add polarion -- "' + exe + '" --stdio. If an entry with this name already exists in ~/.copilot/mcp-config.json, replace it. Then check with copilot mcp list that “polarion” is listed. Do not add any tokens or headers – Polarion MCP Manager manages them.' }),
+        row('vs', { name: 'VS Code', kind: 'Desktop', t: 'ok', status: 'set up',
+          where: 'C:\\Users\\max.muster\\AppData\\Roaming\\Code\\User\\mcp.json · “servers”',
+          snippet: '"polarion": { "type": "stdio", "command": "' + exeJ + '", "args": ["--stdio"] }',
+          actions: [btn('User mcp.json', true), btn('Workspace .vscode/mcp.json …')],
+          target: 'Paste into Copilot Chat in agent mode',
+          prompt: 'Edit my VS Code user file C:\\Users\\max.muster\\AppData\\Roaming\\Code\\User\\mcp.json: under “servers”, add or replace the entry "polarion": {"type":"stdio","command":"' + exeJ + '","args":["--stdio"]}.' + rules + ' Then open “MCP: List Servers” in VS Code and start “polarion”.' }),
+      ]},
+      { name: 'OpenCode', sub: 'open source', rows: [
+        row('oc', { name: 'OpenCode', kind: 'CLI', t: wsl ? 'off' : 'ok', status: wsl ? 'copy to set up' : 'set up · format 2.x', border: 'none', hasToggle: true,
+          winCls: wsl ? 'seg' : 'seg segon', wslCls: wsl ? 'seg segon' : 'seg',
+          pickWin: () => this.setState({ oc: 'win' }), pickWsl: () => this.setState({ oc: 'wsl' }),
+          where: ocFile + (wsl ? ' · the Manager cannot write into WSL' : ''),
+          snippet: '"polarion": { "type": "local", "command": ["' + ocCmd + '", "--stdio"], "enabled": true }',
+          actions: wsl ? [btn('Copy JSON', true)] : [btn('Write to config', true), btn('Copy JSON')],
+          target: 'Paste into OpenCode',
+          prompt: 'First run opencode --version. Then edit the file ' + (wsl ? '~/.config/opencode/opencode.json in WSL' : ocFile) + ' (or opencode.jsonc next to it if that exists): with OpenCode 1.x the entry belongs directly under “mcp”, with OpenCode 2.x under “mcp” → “servers”. Add or replace the entry "polarion": {"type":"local","command":["' + ocCmd + '","--stdio"],"enabled":true} there. Do not move other servers between the two levels.' + rules + ' Then restart OpenCode.' }),
+        row('od', { name: 'OpenCode Desktop', kind: 'Desktop', t: 'ok', status: 'uses OpenCode config',
+          where: 'No config of its own: uses the configuration of the OpenCode server it connects to (Windows or WSL).',
+          snippet: '', prompt: '', actions: [btn('Copy config path')] }),
+      ]},
+    ];
+    const keys = ['claude', 'copilot', 'opencode'];
+    tools.forEach((t, i) => {
+      const k = keys[i];
+      const desk = (s.mode || {})[k] === 'desk';
+      const set = (v) => this.setState({ mode: Object.assign({}, s.mode, { [k]: v }) });
+      t.cliName = t.rows[0].name; t.deskName = t.rows[1].name;
+      t.cliDot = t.rows[0].dotc; t.deskDot = t.rows[1].dotc;
+      t.cliCls = desk ? 'seg' : 'seg segon'; t.deskCls = desk ? 'seg segon' : 'seg';
+      t.pickCli = () => set('cli'); t.pickDesk = () => set('desk');
+      t.active = [desk ? t.rows[1] : t.rows[0]];
+    });
+    return { tools };
+  }
 }
 </script>
 </body>
