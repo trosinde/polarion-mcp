@@ -208,6 +208,33 @@ public sealed class ManagerViewModelTests : IAsyncDisposable
         Assert.Equal("Blocked", row.Effective);
     }
 
+    [Fact] // The mode switch shows the inherited mode and sets an own value when clicked
+    public void Mode_segments_follow_and_set_the_mode()
+    {
+        _h.AddConnection("POLARION", "XPR_FW");
+        var vm = new PermissionsViewModel(_ctx);
+        vm.Load();
+        vm.Scope = vm.Scopes[2];
+        var row = vm.Rows.First(r => r.Name == "polarion_get_requirements");
+        Assert.True(row.IsInherited);
+        Assert.True(row.IsAllowed);
+        Assert.False(row.IsAsk);
+
+        row.IsAllowed = false; // a radio button unchecking itself changes nothing
+        Assert.True(row.IsInherited);
+
+        row.IsBlocked = true;
+        Assert.Equal(PermissionMode.Blocked, _h.Permissions.Get().Projects["POLARION/XPR_FW"].Tools["polarion_get_requirements"]);
+        row = vm.Rows.First(r => r.Name == "polarion_get_requirements");
+        Assert.False(row.IsInherited);
+        Assert.True(row.IsBlocked);
+        Assert.False(row.IsAllowed);
+
+        var system = vm.Rows.First(r => r.Name == "polarion_ping");
+        system.IsBlocked = true;
+        Assert.True(system.IsInherited);
+    }
+
     [Fact]
     public void Effective_mode_matches_the_resolver()
     {

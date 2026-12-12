@@ -229,6 +229,64 @@
     </Style.Triggers>
   </Style>
 
+  <!-- Segmented switch Allowed / Ask / Blocked, as in the AzDO MCP Manager. -->
+  <Style x:Key="SegBase" TargetType="RadioButton">
+    <Setter Property="Height" Value="24" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,1,0" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Border x:Name="b" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                  BorderBrush="{DynamicResource ButtonBorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+            <TextBlock Text="{TemplateBinding Content}" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" TextWrapping="NoWrap" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Cursor" Value="Arrow" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="SegAllowed" TargetType="RadioButton" BasedOn="{StaticResource SegBase}">
+    <Style.Triggers>
+      <Trigger Property="IsChecked" Value="True">
+        <Setter Property="Background" Value="#107C10" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+  <Style x:Key="SegAsk" TargetType="RadioButton" BasedOn="{StaticResource SegBase}">
+    <Style.Triggers>
+      <Trigger Property="IsChecked" Value="True">
+        <Setter Property="Background" Value="#F7D44A" />
+        <Setter Property="Foreground" Value="#1B1B1B" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+  <Style x:Key="SegBlocked" TargetType="RadioButton" BasedOn="{StaticResource SegBase}">
+    <Setter Property="BorderThickness" Value="0" />
+    <Style.Triggers>
+      <Trigger Property="IsChecked" Value="True">
+        <Setter Property="Background" Value="#C42B1C" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
   <!-- Status pill; Tag picks the colour: Green, Yellow, Red, Grey. -->
   <Style x:Key="Pill" TargetType="Border">
     <Setter Property="CornerRadius" Value="11" />

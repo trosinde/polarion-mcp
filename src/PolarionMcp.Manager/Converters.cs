@@ -46,6 +46,9 @@ public sealed class PillColorConverter : IValueConverter
         bool b => b ? "Green" : "Red",
         string s when s == "yes" => "Green",
         string s when s == "no" => "Red",
+        string s when s.StartsWith("Allowed", StringComparison.Ordinal) => "Green",
+        string s when s.StartsWith("Ask", StringComparison.Ordinal) => "Yellow",
+        string s when s.StartsWith("Blocked", StringComparison.Ordinal) => "Red",
         _ => "Grey",
     };
 

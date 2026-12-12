@@ -66,6 +66,7 @@ public sealed class PermissionRow : ObservableObject
             {
                 OnPropertyChanged(nameof(IsInherited));
                 OnPropertyChanged(nameof(CanReset));
+                RaiseSegments();
                 _changed(this);
             }
         }
@@ -75,6 +76,46 @@ public sealed class PermissionRow : ObservableObject
     public bool IsInherited => Selected.Mode is null;
 
     public bool CanReset => Editable && !IsInherited;
+
+    /// <summary>The mode that applies at this level: its own value, otherwise the inherited one.</summary>
+    public PermissionMode Current => Selected.Mode ?? _inherited;
+
+    /// <summary>Segment "Allowed" of the mode switch (as in the AzDO MCP Manager); checking it sets an own value.</summary>
+    public bool IsAllowed
+    {
+        get => Current == PermissionMode.Allowed;
+        set => Choose(value, PermissionMode.Allowed);
+    }
+
+    /// <summary>Segment "Ask" of the mode switch.</summary>
+    public bool IsAsk
+    {
+        get => Current == PermissionMode.Ask;
+        set => Choose(value, PermissionMode.Ask);
+    }
+
+    /// <summary>Segment "Blocked" of the mode switch.</summary>
+    public bool IsBlocked
+    {
+        get => Current == PermissionMode.Blocked;
+        set => Choose(value, PermissionMode.Blocked);
+    }
+
+    private void Choose(bool chosen, PermissionMode mode)
+    {
+        if (chosen && Editable && Selected.Mode != mode && Options.FirstOrDefault(o => o.Mode == mode) is { } option)
+        {
+            Selected = option;
+        }
+    }
+
+    private void RaiseSegments()
+    {
+        OnPropertyChanged(nameof(Current));
+        OnPropertyChanged(nameof(IsAllowed));
+        OnPropertyChanged(nameof(IsAsk));
+        OnPropertyChanged(nameof(IsBlocked));
+    }
 
     public PermissionMode Inherited => _inherited;
 
@@ -98,6 +139,7 @@ public sealed class PermissionRow : ObservableObject
         OnPropertyChanged(nameof(Selected));
         OnPropertyChanged(nameof(IsInherited));
         OnPropertyChanged(nameof(CanReset));
+        RaiseSegments();
         Effective = effective;
     }
 }

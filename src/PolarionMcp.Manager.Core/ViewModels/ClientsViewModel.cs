@@ -89,7 +89,12 @@ public sealed class ClientsViewModel : ObservableObject
         {
             Items.Add(new ClientItem(kind, this));
         }
+
+        CopyPathCommand = new RelayCommand(() => ctx.Shell.CopyText(ServerExe));
     }
+
+    /// <summary>Copies the path of polarion-mcp.exe.</summary>
+    public RelayCommand CopyPathCommand { get; }
 
     public ClientSetupService Setup => _ctx.ClientSetup;
 

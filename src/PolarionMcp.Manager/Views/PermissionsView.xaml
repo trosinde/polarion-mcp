@@ -1,56 +1,96 @@
 <UserControl x:Class="PolarionMcp.Manager.Views.PermissionsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <DockPanel Margin="0,0,0,20">
-    <StackPanel DockPanel.Dock="Top">
-      <TextBlock Style="{StaticResource PageTitle}" Text="Tools &amp; permissions" />
-      <TextBlock Style="{StaticResource Lead}" Text="Allowed runs the tool, Ask shows the approval window, Blocked refuses it. A level without its own value inherits from the level above (shown faded). Running servers apply a change from their next call." />
-      <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-        <TextBlock Text="Level" VerticalAlignment="Center" Margin="0,0,10,0" />
-        <ComboBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding Scope}" Width="280" AutomationProperties.Name="Level" />
+  <!-- Layout as in the AzDO MCP Manager: table with level, mode switch, effective permission and note; footnotes below. -->
+  <DockPanel Margin="0,4,0,16">
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+        <TextBlock Text="Level" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource SubtleTextBrush}" />
+        <ComboBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding Scope}" Width="260" Height="32" AutomationProperties.Name="Level" />
       </StackPanel>
+      <StackPanel>
+        <TextBlock Style="{StaticResource PageTitle}" Text="Tools &amp; permissions" />
+        <TextBlock FontSize="13" Foreground="{DynamicResource SubtleTextBrush}" Margin="0,3,0,0"
+                   Text="Changes are saved at once; running servers apply them from their next call." />
+      </StackPanel>
+    </DockPanel>
+
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+      <TextBlock Style="{StaticResource Subtle}" Text="{Binding Message}" Margin="0,0,0,6" Visibility="{Binding Message, Converter={StaticResource Visible}}" />
+      <TextBlock FontSize="11.5" Foreground="{DynamicResource SubtleTextBrush}">
+        <Run Text="¹ " /><Run Text="Allowed" FontWeight="Bold" /><Run Text=" = the AI runs it right away · " /><Run Text="Ask" FontWeight="Bold" /><Run Text=" = you approve each call · " /><Run Text="Blocked" FontWeight="Bold" /><Run Text=" = refused. A faded switch inherits from the level above; ↺ removes the own value." />
+      </TextBlock>
+      <TextBlock FontSize="11.5" Foreground="{DynamicResource SubtleTextBrush}"
+                 Text="² What applies at the chosen level after inheritance: global → connection → project, group → tool." />
     </StackPanel>
-    <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Subtle}" Margin="0,8,0,0" Text="{Binding Message}" />
-    <Border Style="{StaticResource Card}" Padding="0">
-      <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <ItemsControl ItemsSource="{Binding Rows}" Margin="0,4">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Border BorderBrush="{DynamicResource RowBorderBrush}" BorderThickness="0,0,0,1" Padding="16,6">
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="170" />
-                    <ColumnDefinition Width="130" />
-                    <ColumnDefinition Width="140" />
-                  </Grid.ColumnDefinitions>
-                  <TextBlock VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
-                    <TextBlock.Style>
-                      <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                        <Setter Property="Margin" Value="20,0,0,0" />
-                        <Style.Triggers>
-                          <DataTrigger Binding="{Binding IsGroup}" Value="True">
-                            <Setter Property="FontWeight" Value="SemiBold" />
-                            <Setter Property="Margin" Value="0,6,0,0" />
-                          </DataTrigger>
-                        </Style.Triggers>
-                      </Style>
-                    </TextBlock.Style>
-                    <Run Text="{Binding Text, Mode=OneWay}" /> <Run Text="{Binding Note, Mode=OneWay}" Foreground="{DynamicResource FaintTextBrush}" FontWeight="Normal" />
-                  </TextBlock>
-                  <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" IsEnabled="{Binding Editable}"
-                            Opacity="{Binding IsInherited, Converter={StaticResource InheritedOpacity}}"
-                            Visibility="{Binding Editable, Converter={StaticResource Visible}}" AutomationProperties.Name="{Binding Text, StringFormat=Mode of {0}}" />
-                  <Button Grid.Column="2" Style="{StaticResource Link}" Content="Remove override" HorizontalAlignment="Left" Margin="8,0,0,0"
-                          Command="{Binding DataContext.ResetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
-                          Visibility="{Binding CanReset, Converter={StaticResource Visible}}" />
-                  <TextBlock Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource Subtle}" Text="{Binding Effective, StringFormat=Effective: {0}}" />
-                </Grid>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </ScrollViewer>
+
+    <Border Style="{StaticResource Card}" Padding="0" Margin="0" AutomationProperties.Name="Permissions">
+      <DockPanel>
+        <Grid DockPanel.Dock="Top">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="236" />
+            <ColumnDefinition Width="148" />
+            <ColumnDefinition Width="150" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0" Style="{StaticResource Label}" Margin="16,8" Text="Group / tool" />
+          <TextBlock Grid.Column="1" Style="{StaticResource Label}" Margin="12,8" Text="Mode¹" />
+          <TextBlock Grid.Column="2" Style="{StaticResource Label}" Margin="12,8" Text="Effective²" />
+          <TextBlock Grid.Column="3" Style="{StaticResource Label}" Margin="12,8" Text="Note" />
+        </Grid>
+        <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource CardBorderBrush}" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border x:Name="row" BorderBrush="{DynamicResource RowBorderBrush}" BorderThickness="0,0,0,1" MinHeight="34">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="236" />
+                      <ColumnDefinition Width="148" />
+                      <ColumnDefinition Width="150" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="title" Grid.Column="0" Text="{Binding Text}" FontSize="13" Margin="36,0,8,0" VerticalAlignment="Center"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}" FontFamily="{StaticResource MonoFont}" />
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,4" VerticalAlignment="Center"
+                                Visibility="{Binding Editable, Converter={StaticResource Visible}}">
+                      <Border BorderBrush="{DynamicResource ButtonBorderBrush}" BorderThickness="1" CornerRadius="4" ClipToBounds="True"
+                              Opacity="{Binding IsInherited, Converter={StaticResource InheritedOpacity}}"
+                              AutomationProperties.Name="{Binding Text, StringFormat=Mode of {0}}">
+                        <StackPanel Orientation="Horizontal">
+                          <RadioButton Style="{StaticResource SegAllowed}" Content="Allowed" IsChecked="{Binding IsAllowed, Mode=TwoWay}" />
+                          <RadioButton Style="{StaticResource SegAsk}" Content="Ask" IsChecked="{Binding IsAsk, Mode=TwoWay}" />
+                          <RadioButton Style="{StaticResource SegBlocked}" Content="Blocked" IsChecked="{Binding IsBlocked, Mode=TwoWay}" />
+                        </StackPanel>
+                      </Border>
+                      <Button Style="{StaticResource Link}" Content="↺" FontSize="13" Margin="6,0,0,0" ToolTip="Remove override (inherit again)"
+                              AutomationProperties.Name="{Binding Text, StringFormat=Remove override of {0}}"
+                              Command="{Binding DataContext.ResetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                              Visibility="{Binding CanReset, Converter={StaticResource Visible}}" />
+                    </StackPanel>
+
+                    <Border Grid.Column="2" Style="{StaticResource Pill}" Margin="12,4" Tag="{Binding Effective, Converter={StaticResource PillColor}}">
+                      <TextBlock Style="{StaticResource PillText}" Text="{Binding Effective}" MaxWidth="120" TextTrimming="CharacterEllipsis" ToolTip="{Binding Effective}" />
+                    </Border>
+
+                    <TextBlock Grid.Column="3" Style="{StaticResource Subtle}" Margin="12,4" VerticalAlignment="Center" Text="{Binding Note}" />
+                  </Grid>
+                </Border>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding IsGroup}" Value="True">
+                    <Setter TargetName="row" Property="Background" Value="{DynamicResource InfoBgBrush}" />
+                    <Setter TargetName="title" Property="FontWeight" Value="Bold" />
+                    <Setter TargetName="title" Property="FontFamily" Value="{StaticResource UiFont}" />
+                    <Setter TargetName="title" Property="Margin" Value="16,0,8,0" />
+                  </DataTrigger>
+                </DataTemplate.Triggers>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
     </Border>
   </DockPanel>
 </UserControl>
