@@ -28,8 +28,13 @@ The rules for the parts of the command:
 
 - **Short name**: 2–16 characters (letters, digits, `-` and `_`), starting with a letter. It is
   stored in upper case.
-- **URL**: the base address of Polarion, with HTTPS, ending in `/polarion`, without a query or a user
-  name.
+- **URL**: the address of Polarion, with HTTPS and without a user name. You can paste the address
+  from the browser: the server root, `…/polarion` or a project page such as
+  `https://polarion.example.local/polarion/#/project/PROJ-X/home` all become
+  `https://polarion.example.local/polarion`. A project in the pasted address is added as if you had
+  named it with `--project`.
+- **`--project`**: a project ID or a project URL; repeat it for several projects. Only needed when
+  the token may not list projects (see [Token that may not list projects](#token-that-may-not-list-projects)).
 - **`--expires`**: the expiry date of the token as `yyyy-mm-dd`. It drives the token status
   (green, yellow, red); without it the status is "expiry unknown".
 - **Token**: typed or pasted without echo. You can also pipe it in, for example from a password
@@ -98,6 +103,28 @@ polarion-mcp connection remove POLARION
 This removes the connection, its encrypted token and its project settings. Your permissions file
 and the activity log stay.
 
+## Token that may not list projects
+
+Some Polarion servers do not let a personal token list all projects, while it can still read the
+projects it has rights for. The test then cannot find the projects itself, and `connection add`
+stops with
+
+```text
+403 The token may not list projects – name the project: --project <ID>, or paste a project URL (…/polarion/#/project/<ID>)
+```
+
+Name the projects you need; all projects of one server share one connection and one token:
+
+```powershell
+polarion-mcp connection add POLARION --url https://polarion.example.local/polarion --project PROJ-X --project PROJ-Y
+polarion-mcp connection add-project POLARION PROJ-Z
+```
+
+`add-project` also takes a project URL. It tests the connection again and keeps the project only
+when the token can read it; otherwise it prints "Project “PROJ-Z” is not readable with this token".
+The test report says "token may not list projects – only named ones". `polarion_ping` then checks
+the server by reading the first named project.
+
 ## Several servers
 
 Add one connection per server, each with its own short name and token:
@@ -114,7 +141,10 @@ on several servers is written with the short name in front: `POLARION/PROJ-X`.
 
 "Connections & tokens" does the same as the commands above, with the same test: "Test and save"
 saves a connection only when the test passed, "Replace token" tests the new token first. The token
-field stays empty for a saved connection – the token cannot be shown again.
+field stays empty for a saved connection – the token cannot be shown again. When the token may not
+list projects, type a project ID or paste a project URL into "Project ID or project URL (only if the
+token may not list projects)" before "Test and save"; for a saved connection, "Add project" adds one
+more project.
 
 ![Connections & tokens: the connection POLARION with token expiry, detected features and test report](images/manager-connections.png)
 

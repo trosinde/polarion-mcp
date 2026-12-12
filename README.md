@@ -34,7 +34,10 @@ steps with screenshots of what you should see at each one.
 # 1. Run PolarionMcp-win-Setup.exe from the latest release, then name the installed server
 Set-Alias polarion-mcp "$env:LOCALAPPDATA\PolarionMcp\current\polarion-mcp.exe"
 
-# 2. Add a connection; the token is asked for without echo and tested before it is saved
+# 2. Add a connection; the token is asked for without echo and tested before it is saved.
+#    Any Polarion URL works: the server root, …/polarion, or a project page (…/polarion/#/project/PROJ-X/home).
+#    If the token may not list all projects, name each one (ID or project URL): --project PROJ-X (repeatable),
+#    or later polarion-mcp connection add-project POLARION PROJ-Y – all projects of a server share one connection
 polarion-mcp connection add POLARION --url https://polarion.example.local/polarion
 
 # 3. Check the requirement types the detection proposed for a project
