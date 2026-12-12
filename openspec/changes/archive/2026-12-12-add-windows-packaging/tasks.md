@@ -22,4 +22,4 @@
 - [x] 4.2 Tag `v0.2.0-rc.1`: release workflow green, all mandatory assets attached
 - [ ] 4.3 Owner on Windows: install the setup without UAC, Manager in the tray, server registered at `%LOCALAPPDATA%\PolarionMcp\current\polarion-mcp.exe`, approval works (also closes task 4.4 of `add-tray-manager`)
 - [ ] 4.4 Tag `v0.2.0`: signed release; the rc installation offers the update and applies it
-- [ ] 4.5 Archive `add-tray-manager` and `add-windows-packaging`
+- [x] 4.5 Archive `add-tray-manager` and `add-windows-packaging`
