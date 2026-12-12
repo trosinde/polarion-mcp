@@ -2,6 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
   <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
+  <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
   <Style x:Key="WindowStyle" TargetType="Window">
     <Setter Property="Background" Value="{DynamicResource WindowBgBrush}" />
@@ -17,7 +18,7 @@
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
   <Style x:Key="PageTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-    <Setter Property="FontSize" Value="24" />
+    <Setter Property="FontSize" Value="28" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Margin" Value="0,0,0,4" />
   </Style>
@@ -109,26 +110,27 @@
     <Setter Property="MinHeight" Value="24" />
   </Style>
 
-  <Style x:Key="NavItem" TargetType="RadioButton">
+  <Style x:Key="NavItem" TargetType="ListBoxItem">
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     <Setter Property="Height" Value="40" />
-    <Setter Property="Margin" Value="0,1" />
+    <Setter Property="Margin" Value="0,0,0,2" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <Setter.Value>
-        <ControlTemplate TargetType="RadioButton">
+        <ControlTemplate TargetType="ListBoxItem">
           <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="12,0">
             <Grid>
               <Border x:Name="Bar" Width="3" Height="16" CornerRadius="2" Background="{DynamicResource AccentBrush}"
                       HorizontalAlignment="Left" Margin="-12,0,0,0" Visibility="Collapsed" />
-              <ContentPresenter VerticalAlignment="Center" Margin="8,0,0,0" />
+              <ContentPresenter VerticalAlignment="Center" />
             </Grid>
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBrush}" />
             </Trigger>
-            <Trigger Property="IsChecked" Value="True">
+            <Trigger Property="IsSelected" Value="True">
               <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSelectedBrush}" />
               <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
               <Setter Property="FontWeight" Value="SemiBold" />
@@ -223,6 +225,64 @@
       <Trigger Property="IsSelected" Value="True">
         <Setter Property="Background" Value="{DynamicResource InfoBgBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- Segmented switch Allowed / Ask / Blocked, as in the AzDO MCP Manager. -->
+  <Style x:Key="SegBase" TargetType="RadioButton">
+    <Setter Property="Height" Value="24" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,1,0" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Border x:Name="b" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                  BorderBrush="{DynamicResource ButtonBorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+            <TextBlock Text="{TemplateBinding Content}" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}" TextWrapping="NoWrap" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Cursor" Value="Arrow" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="SegAllowed" TargetType="RadioButton" BasedOn="{StaticResource SegBase}">
+    <Style.Triggers>
+      <Trigger Property="IsChecked" Value="True">
+        <Setter Property="Background" Value="#107C10" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+  <Style x:Key="SegAsk" TargetType="RadioButton" BasedOn="{StaticResource SegBase}">
+    <Style.Triggers>
+      <Trigger Property="IsChecked" Value="True">
+        <Setter Property="Background" Value="#F7D44A" />
+        <Setter Property="Foreground" Value="#1B1B1B" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+  <Style x:Key="SegBlocked" TargetType="RadioButton" BasedOn="{StaticResource SegBase}">
+    <Setter Property="BorderThickness" Value="0" />
+    <Style.Triggers>
+      <Trigger Property="IsChecked" Value="True">
+        <Setter Property="Background" Value="#C42B1C" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="FontWeight" Value="SemiBold" />
       </Trigger>
     </Style.Triggers>
   </Style>

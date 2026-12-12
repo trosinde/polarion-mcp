@@ -11,7 +11,7 @@
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
 
-    <DockPanel Margin="8,10,8,12">
+    <DockPanel Margin="8,6,8,12">
       <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,0,0,14">
         <Image Source="Assets/app.ico" Width="20" Height="20" />
         <TextBlock Text="Polarion MCP Manager" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
@@ -20,23 +20,36 @@
         <TextBlock Style="{StaticResource Subtle}" Text="User installation · no admin" />
         <TextBlock Style="{StaticResource Subtle}" Text="{Binding DataFolder}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DataFolder}" />
       </StackPanel>
-      <StackPanel x:Name="Nav" AutomationProperties.Name="Navigation">
-        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Overview"
-                     IsChecked="{Binding Page, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Overview}}" />
-        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Connections &amp; tokens"
-                     IsChecked="{Binding Page, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Connections}}" />
-        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Projects &amp; fields"
-                     IsChecked="{Binding Page, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Projects}}" />
-        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Tools &amp; permissions"
-                     IsChecked="{Binding Page, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Permissions}}" />
-        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="MCP clients"
-                     IsChecked="{Binding Page, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Clients}}" />
-        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="Log"
-                     IsChecked="{Binding Page, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Log}}" />
-      </StackPanel>
+      <ListBox x:Name="Nav" ItemsSource="{Binding NavItems}" SelectedItem="{Binding CurrentNav, Mode=TwoWay}"
+               BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource NavItem}"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Navigation">
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="{x:Type vm:NavItem}">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock FontFamily="{StaticResource IconFont}" FontSize="16" Width="16" Margin="0,0,12,0" VerticalAlignment="Center"
+                         Foreground="{DynamicResource TextBrush}" TextWrapping="NoWrap">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding Icon}" Value="home"><Setter Property="Text" Value="&#xE80F;" /></DataTrigger>
+                      <DataTrigger Binding="{Binding Icon}" Value="key"><Setter Property="Text" Value="&#xE8D7;" /></DataTrigger>
+                      <DataTrigger Binding="{Binding Icon}" Value="folder"><Setter Property="Text" Value="&#xE8B7;" /></DataTrigger>
+                      <DataTrigger Binding="{Binding Icon}" Value="shield"><Setter Property="Text" Value="&#xEA18;" /></DataTrigger>
+                      <DataTrigger Binding="{Binding Icon}" Value="monitor"><Setter Property="Text" Value="&#xE7F4;" /></DataTrigger>
+                      <DataTrigger Binding="{Binding Icon}" Value="list"><Setter Property="Text" Value="&#xE8FD;" /></DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+              <TextBlock Text="{Binding Title}" FontSize="14" VerticalAlignment="Center" TextWrapping="NoWrap" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
     </DockPanel>
 
-    <Border Grid.Column="1" Background="{DynamicResource WindowBgBrush}" Padding="28,20,28,0">
+    <Border Grid.Column="1" Background="{DynamicResource ContentBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}"
+            BorderThickness="1,1,0,0" CornerRadius="8,0,0,0" Padding="28,20,28,0">
       <Grid>
         <views:OverviewView DataContext="{Binding Overview}"
                             Visibility="{Binding DataContext.Page, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource EqualsTo}, ConverterParameter={x:Static vm:Page.Overview}}" />

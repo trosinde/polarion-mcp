@@ -218,6 +218,40 @@ public sealed class ManagerUiTests
         }
     });
 
+    [Fact] // Scenario: Navigation switches the page
+    public Task Selecting_a_navigation_entry_switches_the_page() => Wpf.RunAsync(async () =>
+    {
+        await using var scene = await Scene.CreateAsync(empty: true);
+        var vm = new MainViewModel(scene.Context);
+        vm.Load();
+        Wpf.Errors.Take();
+        var window = new MainWindow(vm);
+        try
+        {
+            Wpf.Render(window);
+            var nav = Assert.IsType<System.Windows.Controls.ListBox>(window.FindName("Nav"));
+            Assert.Equal(vm.NavItems.Count, nav.Items.Count);
+            foreach (var item in vm.NavItems.Reverse())
+            {
+                // Through the binding, as a click does: the selection must reach the view model.
+                nav.SelectedItem = item;
+                Assert.Equal(item.Page, vm.Page);
+            }
+
+            nav.SelectedItem = vm.NavItems.First(n => n.Page == Page.Connections);
+            Assert.Equal(Page.Connections, vm.Page);
+            Assert.True(vm.Connections.IsNew);
+            Assert.True(vm.Connections.NewCommand.CanExecute(null));
+            vm.Page = Page.Log;
+            Assert.Equal(Page.Log, ((NavItem)nav.SelectedItem).Page);
+            NoBindingErrors("navigation");
+        }
+        finally
+        {
+            window.CloseForExit();
+        }
+    });
+
     [Fact] // Scenario: Two requests (window)
     public Task Approval_window_renders_the_request() => Wpf.RunAsync(async () =>
     {

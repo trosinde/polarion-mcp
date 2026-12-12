@@ -1,90 +1,142 @@
 <UserControl x:Class="PolarionMcp.Manager.Views.OverviewView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Layout as in the AzDO MCP Manager: header with buttons on the right, four figures,
+       connections as a table, clients in a row. -->
   <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel Margin="0,0,0,20">
+    <StackPanel Margin="0,4,0,24">
+      <!-- Header -->
       <DockPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-          <Button Content="Pause" Command="{Binding PauseCommand}" Visibility="{Binding Paused, Converter={StaticResource Visible}, ConverterParameter=invert}" />
-          <Button Content="Resume" Style="{StaticResource Primary}" Command="{Binding ResumeCommand}" Visibility="{Binding Paused, Converter={StaticResource Visible}}" />
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Content="Pause" Command="{Binding PauseCommand}" ToolTip="Stop: every tool call is denied until “Resume”"
+                  Visibility="{Binding Paused, Converter={StaticResource Visible}, ConverterParameter=invert}" />
+          <Button Content="Resume" Command="{Binding ResumeCommand}" Visibility="{Binding Paused, Converter={StaticResource Visible}}" />
+          <Button Style="{StaticResource Primary}" Content="+ Connection" Margin="0"
+                  Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="Connections" />
         </StackPanel>
-        <TextBlock Style="{StaticResource PageTitle}" Text="Overview" />
+        <StackPanel>
+          <TextBlock Style="{StaticResource PageTitle}" Text="Overview" />
+          <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+            <Border Style="{StaticResource Pill}" Tag="Green" Visibility="{Binding Paused, Converter={StaticResource Visible}, ConverterParameter=invert}">
+              <TextBlock Style="{StaticResource PillText}" Text="Active" />
+            </Border>
+            <Border Style="{StaticResource Pill}" Tag="Yellow" Visibility="{Binding Paused, Converter={StaticResource Visible}}">
+              <TextBlock Style="{StaticResource PillText}" Text="Paused" />
+            </Border>
+            <TextBlock Text="{Binding ServerState}" FontSize="13" Foreground="{DynamicResource SubtleTextBrush}" Margin="10,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
       </DockPanel>
-      <TextBlock Style="{StaticResource Lead}" Text="{Binding ServerState}" />
 
-      <UniformGrid Columns="4" Margin="0,0,0,12">
-        <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+      <!-- Figures -->
+      <UniformGrid Columns="4" Margin="-6,18,-6,0">
+        <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,14">
           <StackPanel>
             <TextBlock Style="{StaticResource Subtle}" Text="Tool calls today" />
-            <TextBlock Style="{StaticResource BigNumber}" Text="{Binding CallsToday}" />
+            <TextBlock Text="{Binding CallsToday}" FontSize="26" FontWeight="SemiBold" Margin="0,4" />
           </StackPanel>
         </Border>
-        <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+        <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,14">
           <StackPanel>
             <TextBlock Style="{StaticResource Subtle}" Text="Requirements read today" />
-            <TextBlock Style="{StaticResource BigNumber}" Text="{Binding RequirementsReadToday}" />
+            <TextBlock Text="{Binding RequirementsReadToday}" FontSize="26" FontWeight="SemiBold" Margin="0,4" />
           </StackPanel>
         </Border>
-        <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+        <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,14">
           <StackPanel>
-            <TextBlock Style="{StaticResource Subtle}" Text="Errors, last 24 hours" />
-            <TextBlock Style="{StaticResource BigNumber}" Text="{Binding ErrorsLast24Hours}" />
-            <TextBlock Style="{StaticResource Subtle}" Text="{Binding LatestError}" TextTrimming="CharacterEllipsis" ToolTip="{Binding LatestError}" />
+            <TextBlock Style="{StaticResource Subtle}" Text="Errors (24 h)" />
+            <TextBlock Text="{Binding ErrorsLast24Hours}" FontSize="26" FontWeight="SemiBold" Margin="0,4" />
+            <TextBlock Style="{StaticResource Subtle}" Text="{Binding LatestError}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding LatestError}"
+                       Visibility="{Binding LatestError, Converter={StaticResource Visible}}" />
           </StackPanel>
         </Border>
-        <Border Style="{StaticResource Card}" Margin="0">
+        <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,14">
           <StackPanel>
             <TextBlock Style="{StaticResource Subtle}" Text="Open approvals" />
-            <TextBlock Style="{StaticResource BigNumber}" Text="{Binding OpenApprovals}" />
+            <TextBlock Text="{Binding OpenApprovals}" FontSize="26" FontWeight="SemiBold" Margin="0,4" />
+            <Button Style="{StaticResource Link}" Content="Show log" FontSize="12.5" HorizontalAlignment="Left" Margin="-4,0,0,0"
+                    Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="Log" />
           </StackPanel>
         </Border>
       </UniformGrid>
 
-      <Border Style="{StaticResource Card}">
-        <StackPanel>
-          <TextBlock Style="{StaticResource SectionTitle}" Text="Connections" />
-          <TextBlock Style="{StaticResource Subtle}" Text="No connection yet – add one under Connections &amp; tokens."
-                     Visibility="{Binding Connections.Count, Converter={StaticResource Visible}, ConverterParameter=invert}" />
+      <!-- Connections -->
+      <Border Style="{StaticResource Card}" Padding="0" Margin="0,14,0,0">
+        <StackPanel Grid.IsSharedSizeScope="True">
+          <DockPanel Margin="14,12,14,8">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Content="Manage" Margin="0"
+                    Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="Connections" />
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Connections" Margin="0" VerticalAlignment="Center" />
+          </DockPanel>
+          <Grid Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="oProj" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="oExp" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="oStat" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Style="{StaticResource Label}" Margin="14,0,8,0" Text="Connection" />
+            <TextBlock Grid.Column="1" Style="{StaticResource Label}" Margin="8,0" Text="Projects¹" />
+            <TextBlock Grid.Column="2" Style="{StaticResource Label}" Margin="8,0" Text="Token expires" />
+            <TextBlock Grid.Column="3" Style="{StaticResource Label}" Margin="8,0,14,0" Text="Status" />
+          </Grid>
+          <Border Height="1" Background="{DynamicResource CardBorderBrush}" />
           <ItemsControl ItemsSource="{Binding Connections}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Grid Margin="0,6">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="160" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding ShortName}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="1" Style="{StaticResource Subtle}" VerticalAlignment="Center">
-                    <Run Text="{Binding Host, Mode=OneWay}" /> · <Run Text="{Binding Projects, Mode=OneWay}" /> project(s) · <Run Text="{Binding Status, Mode=OneWay}" />
-                  </TextBlock>
-                  <Border Grid.Column="3" Style="{StaticResource Pill}" Tag="{Binding TokenLevel, Converter={StaticResource PillColor}}">
-                    <TextBlock Style="{StaticResource PillText}" Text="{Binding TokenText, StringFormat=Token {0}}" />
-                  </Border>
-                </Grid>
+                <Border BorderBrush="{DynamicResource RowBorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="oProj" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="oExp" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="oStat" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="14,0,8,0" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding ShortName}" FontWeight="Bold" FontSize="13.5" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Host}" FontSize="12.5" Foreground="{DynamicResource SubtleTextBrush}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding Projects}" Margin="8,0" VerticalAlignment="Center" />
+                    <Border Grid.Column="2" Style="{StaticResource Pill}" Margin="8,0" Tag="{Binding TokenLevel, Converter={StaticResource PillColor}}">
+                      <TextBlock Style="{StaticResource PillText}" Text="{Binding TokenText}" />
+                    </Border>
+                    <Border Grid.Column="3" Style="{StaticResource Pill}" Margin="8,0,14,0" Tag="{Binding Ok, Converter={StaticResource PillColor}}" ToolTip="{Binding Status}">
+                      <TextBlock Style="{StaticResource PillText}" Text="{Binding Status}" MaxWidth="220" TextTrimming="CharacterEllipsis" />
+                    </Border>
+                  </Grid>
+                </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <TextBlock Style="{StaticResource Subtle}" Margin="14,12" Text="No connection yet – “+ Connection” sets up URL and token in one go."
+                     Visibility="{Binding Connections.Count, Converter={StaticResource Visible}, ConverterParameter=invert}" />
+          <TextBlock Margin="14,8,14,10" FontSize="11.5" Foreground="{DynamicResource SubtleTextBrush}"
+                     Text="¹ Projects the server offers; choose them under Projects &amp; fields." />
         </StackPanel>
       </Border>
 
-      <Border Style="{StaticResource Card}">
+      <!-- Clients -->
+      <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,14,0,0">
         <StackPanel>
-          <TextBlock Style="{StaticResource SectionTitle}" Text="MCP clients" />
+          <DockPanel Margin="0,0,0,4">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Content="Connect" Margin="0"
+                    Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="Clients" />
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Clients" Margin="0" VerticalAlignment="Center" />
+          </DockPanel>
           <ItemsControl ItemsSource="{Binding Clients.Items}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Grid Margin="0,6">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="160" />
-                    <ColumnDefinition Width="*" />
-                  </Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                  <Border Grid.Column="1" Style="{StaticResource Pill}" Tag="{Binding State, Converter={StaticResource PillColor}}">
+                <DockPanel Margin="0,8,16,0">
+                  <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Tag="{Binding State, Converter={StaticResource PillColor}}">
                     <TextBlock Style="{StaticResource PillText}" Text="{Binding StateText}" />
                   </Border>
-                </Grid>
+                  <TextBlock Text="{Binding Name}" FontSize="13.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                </DockPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>

@@ -202,8 +202,8 @@ the projects where a tool is not available, and a call for another project of `P
 ## In the Manager
 
 "Tools & permissions" edits `permissions.json`. Choose the level (global, a connection or a project),
-then a mode per group or tool. Rows without their own value show the inherited mode, faded;
-"Remove override" brings a row back to the inherited mode. "Effective" is what the next call gets.
+then click Allowed, Ask or Blocked per group or tool. Rows without their own value show the inherited
+mode, faded; ↺ brings a row back to the inherited mode. "Effective" is what the next call gets.
 Running servers apply every change from their next call.
 
 ![Tools & permissions at the level POLARION / PROJ-X: polarion_get_links is set to Ask, the other tools inherit](images/manager-permissions.png)

@@ -39,8 +39,9 @@ The log holds metadata only: no field values, no requirement texts, no tokens. T
 ## Viewing the log
 
 "Log" in the Manager shows the calls with filters for period, client, project and result, and a
-summary line. For a change, "Undo change" sets the old values again after you confirm
-([chapter 6](06-tools-and-permissions.md#undo)). "Export CSV" saves what the filter shows; "Open folder" opens the log folder. The files
+summary line. Select a call to see its details on the right. For a change, "Undo change" there sets
+the old values again after you confirm ([chapter 6](06-tools-and-permissions.md#undo)). "Export"
+saves what the filter shows as CSV; "Open folder" opens the log folder. The files
 are plain JSON lines, so any text editor works as well.
 
 ![Log: tool calls of today with client, tool, project, items, duration and result](images/manager-log.png)

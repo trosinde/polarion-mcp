@@ -150,3 +150,35 @@ profile, the Manager SHALL start from it and register the `polarion-mcp.exe` nex
 
 - **WHEN** the owner downloads the ZIP of a green CI run, unpacks it and starts `PolarionMcp.Manager.exe`
 - **THEN** the first-start wizard opens, and the client setup uses the path of the unpacked `polarion-mcp.exe`
+
+### Requirement: Main window as in the AzDO MCP Manager
+
+The main window SHALL have the frame of the AzDO MCP Manager: a navigation list on the left with one
+icon and one title per page (Overview, Connections & tokens, Projects & fields, Tools & permissions,
+MCP clients, Log), the selected entry marked with an accent bar, and the page in a content panel with
+its own background, a top and left border and a rounded top-left corner. Selecting a navigation entry
+with the mouse or the keyboard SHALL show its page.
+
+#### Scenario: Navigation switches the page
+
+- **WHEN** the user selects "Connections & tokens" in the navigation
+- **THEN** the Connections page is shown, the entry is marked, and with no connection set up the form
+  for a new connection is ready ("Test and save")
+
+#### Scenario: Page changed in code
+
+- **WHEN** the Manager switches to a page itself, for example from the tray menu
+- **THEN** the navigation marks that page's entry
+
+### Requirement: Pages as in the AzDO MCP Manager
+
+Each page SHALL follow the layout of its AzDO MCP Manager counterpart: title with a short line below
+and the page actions on the right, content in cards, and footnotes for marked column headers. In
+"Tools & permissions" the mode SHALL be a switch Allowed / Ask / Blocked that shows the inherited
+mode faded, and a reset button SHALL remove the own value.
+
+#### Scenario: Mode switch
+
+- **WHEN** a tool inherits "Allowed" and the user clicks "Blocked" in its row
+- **THEN** the level gets its own value "Blocked", the switch is no longer faded, and the reset
+  button appears

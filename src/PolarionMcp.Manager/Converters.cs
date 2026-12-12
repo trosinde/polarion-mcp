@@ -46,6 +46,9 @@ public sealed class PillColorConverter : IValueConverter
         bool b => b ? "Green" : "Red",
         string s when s == "yes" => "Green",
         string s when s == "no" => "Red",
+        string s when s.StartsWith("Allowed", StringComparison.Ordinal) => "Green",
+        string s when s.StartsWith("Ask", StringComparison.Ordinal) => "Yellow",
+        string s when s.StartsWith("Blocked", StringComparison.Ordinal) => "Red",
         _ => "Grey",
     };
 
@@ -69,8 +72,15 @@ public sealed class EqualsConverter : IValueConverter
         return targetType == typeof(Visibility) ? (equal ? Visibility.Visible : Visibility.Collapsed) : equal;
     }
 
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is true && parameter is string s && targetType.IsEnum ? Enum.Parse(targetType, s) : Binding.DoNothing;
+    // The parameter is usually an enum value ({x:Static}); a string names the value.
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => value is true && targetType.IsEnum
+        ? parameter switch
+        {
+            Enum e when e.GetType() == targetType => e,
+            string s => Enum.Parse(targetType, s),
+            _ => Binding.DoNothing,
+        }
+        : Binding.DoNothing;
 }
 
 /// <summary>Lines as one text.</summary>
