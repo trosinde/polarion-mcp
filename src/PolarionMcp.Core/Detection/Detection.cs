@@ -71,6 +71,9 @@ public sealed class DetectionResult
     /// <summary>How documents are listed ("project": all documents, or "default-space"); null = none.</summary>
     public string? DocumentListScope { get; set; }
 
+    /// <summary>"explicit" when the token may not list projects and only the named ones were read; null = full list.</summary>
+    public string? ProjectListScope { get; set; }
+
     [JsonIgnore]
     public bool RestAvailable => Interface is not null;
 
@@ -89,6 +92,10 @@ public sealed class CapabilityDetector(TimeProvider? time = null)
 {
     public const int MaxProjects = 10_000;
     public const string NotAvailable = "Polarion REST API not available on this server";
+    public const string ExplicitProjects = "explicit";
+
+    public const string ProjectListForbidden =
+        "403 The token may not list projects – name the project: --project <ID>, or paste a project URL (…/polarion/#/project/<ID>)";
 
     private const int PageSizeProbe = 1000;
     private readonly TimeProvider _time = time ?? TimeProvider.System;
@@ -110,26 +117,36 @@ public sealed class CapabilityDetector(TimeProvider? time = null)
                 return new DetectionOutcome(result, null, unauthorized);
             }
 
-            if ((int)first.Status >= 500 || first.Status is HttpStatusCode.TooManyRequests or HttpStatusCode.Forbidden)
+            if (first.Status == HttpStatusCode.Forbidden)
+            {
+                // The token may not list all projects: fall back to the projects named by the user.
+                var explicitOutcome = await DetectExplicitProjectsAsync(client, result, projects, ct).ConfigureAwait(false);
+                if (explicitOutcome is not null)
+                {
+                    return explicitOutcome;
+                }
+            }
+            else if ((int)first.Status >= 500 || first.Status is HttpStatusCode.TooManyRequests)
             {
                 result.Error = client.Map(first.Status, first.Body).Message;
                 return new DetectionOutcome(result, null, unauthorized);
             }
-
-            if (first.Status != HttpStatusCode.OK || !IsJsonApi(first.Body))
+            else if (first.Status != HttpStatusCode.OK || !IsJsonApi(first.Body))
             {
                 result.Error = NotAvailable;
                 return new DetectionOutcome(result, null, unauthorized);
             }
+            else
+            {
+                result.Interface = DetectionResult.RestInterface;
+                result.Version = VersionFrom(first);
+                result.PageSizeLimit = await DetectPageSizeAsync(client, ct).ConfigureAwait(false);
+                client.PageSizeLimit = result.PageSizeLimit;
 
-            result.Interface = DetectionResult.RestInterface;
-            result.Version = VersionFrom(first);
-            result.PageSizeLimit = await DetectPageSizeAsync(client, ct).ConfigureAwait(false);
-            client.PageSizeLimit = result.PageSizeLimit;
-
-            var all = await client.GetAllAsync("/projects", MaxProjects, ct).ConfigureAwait(false);
-            projects.AddRange(all.Items.Select(p => (Id: Str(p, "id") ?? "", Name: Attr(p, "name") ?? Str(p, "id") ?? ""))
-                .Where(p => p.Id.Length > 0));
+                var all = await client.GetAllAsync("/projects", MaxProjects, ct).ConfigureAwait(false);
+                projects.AddRange(all.Items.Select(p => (Id: Str(p, "id") ?? "", Name: Attr(p, "name") ?? Str(p, "id") ?? ""))
+                    .Where(p => p.Id.Length > 0));
+            }
 
             await DetectFeaturesAsync(client, projects, result, ct).ConfigureAwait(false);
             return new DetectionOutcome(result, projects, unauthorized);
@@ -205,6 +222,54 @@ public sealed class CapabilityDetector(TimeProvider? time = null)
         {
             connection.Projects.Add(new ProjectSettings { Id = id, Name = name, Visible = true, WriteEnabled = false, Read = Right.Yes, Write = Right.Unknown });
         }
+    }
+
+    /// <summary>
+    /// 403 on the project list: reads the projects already known to the connection one by one.
+    /// Returns an outcome to stop the detection, or null when at least one project is readable.
+    /// </summary>
+    private static async Task<DetectionOutcome?> DetectExplicitProjectsAsync(PolarionClient client, DetectionResult result,
+        List<(string Id, string Name)> projects, CancellationToken ct)
+    {
+        var candidates = client.Connection.Projects.Select(p => p.Id).Where(id => id.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (candidates.Count == 0)
+        {
+            result.Error = ProjectListForbidden;
+            return new DetectionOutcome(result, null, false);
+        }
+
+        RawResponse? firstOk = null;
+        foreach (var id in candidates)
+        {
+            var r = await client.GetRawAsync($"/projects/{Uri.EscapeDataString(id)}", ct).ConfigureAwait(false);
+            if (r.Status == HttpStatusCode.Unauthorized)
+            {
+                result.Error = "401 Token expired or invalid";
+                return new DetectionOutcome(result, null, true);
+            }
+
+            if (r.Status != HttpStatusCode.OK || !IsJsonApi(r.Body))
+            {
+                continue;
+            }
+
+            using var doc = JsonDocument.Parse(r.Body);
+            var data = doc.RootElement.GetProperty("data");
+            projects.Add((Str(data, "id") ?? id, Attr(data, "name") ?? id));
+            firstOk ??= r;
+        }
+
+        if (firstOk is null)
+        {
+            result.Error = $"403 No access to project(s) {string.Join(", ", candidates)}";
+            return new DetectionOutcome(result, null, false);
+        }
+
+        result.Interface = DetectionResult.RestInterface;
+        result.Version = VersionFrom(firstOk);
+        result.ProjectListScope = ExplicitProjects;
+        return null;
     }
 
     private static async Task<int> DetectPageSizeAsync(PolarionClient client, CancellationToken ct)

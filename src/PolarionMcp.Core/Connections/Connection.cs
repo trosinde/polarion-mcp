@@ -143,13 +143,42 @@ public static partial class ConnectionRules
             throw new ConfigurationException("Only HTTPS URLs are allowed");
         }
 
-        if (!string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment) || !string.IsNullOrEmpty(uri.UserInfo))
+        if (!string.IsNullOrEmpty(uri.UserInfo))
         {
-            throw new ConfigurationException("The URL must not contain a query, fragment or user name");
+            throw new ConfigurationException("The URL must not contain a user name");
         }
 
-        return uri.GetLeftPart(UriPartial.Path).TrimEnd('/');
+        // Any Polarion URL a user may paste (portal root, "/polarion/#/project/X/home", ".../rest/v1/...")
+        // is reduced to the context path; query and fragment are dropped.
+        var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).ToList();
+        var polarion = segments.FindIndex(s => s.Equals("polarion", StringComparison.OrdinalIgnoreCase));
+        var rest = segments.FindIndex(s => s.Equals("rest", StringComparison.OrdinalIgnoreCase));
+        if (polarion >= 0)
+        {
+            segments = segments[..(polarion + 1)];
+        }
+        else if (rest >= 0)
+        {
+            segments = segments[..rest];
+        }
+
+        if (segments.Count == 0)
+        {
+            segments.Add("polarion");
+        }
+
+        return $"{uri.GetLeftPart(UriPartial.Authority)}/{string.Join('/', segments)}";
     }
+
+    /// <summary>The project ID of a pasted Polarion web URL ("…/polarion/#/project/Pinguin/home"); null = none.</summary>
+    public static string? ProjectFromUrl(string url)
+    {
+        var m = ProjectInUrlPattern().Match(url);
+        return m.Success ? Uri.UnescapeDataString(m.Groups[1].Value) : null;
+    }
+
+    [GeneratedRegex("#/project/([^/?#]+)", RegexOptions.IgnoreCase)]
+    private static partial Regex ProjectInUrlPattern();
 
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9_-]{1,15}$")]
     private static partial Regex ShortNamePattern();

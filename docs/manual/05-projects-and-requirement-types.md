@@ -80,7 +80,8 @@ The server also tells the AI how to recognise this case, so the AI may point you
 ## Projects
 
 Every project your token can read appears automatically after `connection add` or
-`connection test`, with these settings:
+`connection test`. When the token may not list projects, only the projects you named appear
+([chapter 4](04-connections-and-tokens.md#token-that-may-not-list-projects)). Each project gets these settings:
 
 | Setting | Default | Meaning |
 |---|---|---|

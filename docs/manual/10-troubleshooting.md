@@ -108,9 +108,17 @@ Replace the token with `polarion-mcp connection set-token POLARION`.
 
 ### Polarion REST API not available on this server
 
-The address is wrong, or the REST API is switched off. Check that the URL ends in `/polarion`, for
-example `https://polarion.example.local/polarion`. If it does, ask your Polarion administrator to
-enable the REST API.
+The address is wrong, or the REST API is switched off. Polarion MCP adds `/polarion` to a server
+root and cuts pasted page addresses, so `https://polarion.example.local` becomes
+`https://polarion.example.local/polarion`. If your server uses another path, give the full path, for
+example `https://polarion.example.local/custom/polarion`. If the address is right, ask your Polarion
+administrator to enable the REST API.
+
+### 403 The token may not list projects
+
+The token can read projects but may not list all of them. Name the projects with `--project` or
+paste a project URL; see
+[chapter 4](04-connections-and-tokens.md#token-that-may-not-list-projects).
 
 ### Token not readable – please replace it
 
@@ -157,6 +165,7 @@ share them.
 |---|---|---|
 | 401 Token expired or invalid | Polarion refused the token | create a new token in Polarion, then `connection set-token` |
 | 403 No access | the token may not read this project or item | ask the Polarion administrator for read rights |
+| 403 The token may not list projects – … | the token may read projects but not list them | name the projects: `--project` or `connection add-project` |
 | 404 Not found | project, requirement or document does not exist | check the ID; `polarion_list_projects` lists the projects |
 | 429 Polarion is busy – try again later | Polarion limits the request rate | the server retried once; wait and ask again |
 | 503 Polarion unavailable – try again later | Polarion is down or in maintenance | the server retried once; try again later |
@@ -164,7 +173,7 @@ share them.
 | Server unreachable | no connection: network, VPN, proxy, certificate | open the Polarion URL in a browser on the same machine |
 | Token not readable – please replace it | the token file is missing or belongs to another Windows user | `connection set-token` |
 | Not supported by POLARION: … | the instance lacks the feature, for example the document list | nothing; the tool is not offered for that connection |
-| Polarion REST API not available on this server | the REST API is switched off or the URL is wrong | check the URL (ending in `/polarion`); ask the administrator to enable the REST API |
+| Polarion REST API not available on this server | the REST API is switched off or the URL is wrong | check the URL (server root or `…/polarion`); ask the administrator to enable the REST API |
 | Unknown project “…” | no connection has a project with this ID | `polarion_list_projects` lists the available IDs |
 | No access to … / No read access to … | the project is hidden, or the token can no longer read it | `connection test` refreshes the rights |
 | Tool blocked | `permissions.json` blocks the tool | [chapter 6](06-tools-and-permissions.md) |

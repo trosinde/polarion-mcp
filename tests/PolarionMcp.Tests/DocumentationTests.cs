@@ -100,7 +100,8 @@ public sealed partial class DocumentationTests
         {
             ["--version"] = [],
             ["--stdio"] = [],
-            ["connection add"] = ["--url", "--expires"],
+            ["connection add"] = ["--url", "--expires", "--project"],
+            ["connection add-project"] = [],
             ["connection set-token"] = ["--expires"],
             ["connection remove"] = [],
             ["connection list"] = [],
