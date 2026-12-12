@@ -77,7 +77,7 @@ public sealed class LivePolarionTests
 
         var text = string.Join(Environment.NewLine, report);
         TestContext.Current.TestOutputHelper?.WriteLine(text);
-        await File.WriteAllTextAsync(Path.Combine(Path.GetTempPath(), "polarion-live-report.txt"), text, ct);
+        await File.WriteAllTextAsync(Path.Join(Path.GetTempPath(), "polarion-live-report.txt"), text, ct);
 
         Assert.Empty(nonGet);
         Assert.True(failures.Count == 0, "Listed but not working:\n" + string.Join("\n", failures));
