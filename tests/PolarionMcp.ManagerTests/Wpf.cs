@@ -91,16 +91,25 @@ internal static class Wpf
         Settle();
         // The window's root visual (below the non-client area) keeps the content's margins.
         var content = (FrameworkElement)VisualTreeHelper.GetChild(window, 0);
+        var stretch = Stretch.Fill;
         if (size is { } s && window.Content is FrameworkElement page)
         {
             page.Width = s.Width;
             page.Height = s.Height;
             page.UpdateLayout();
             Settle();
+            // The window arranges its content into its own (capped) size, which clips the page. Arrange it
+            // once more at full size right before rendering, so nothing is clipped or scaled.
+            page.Measure(s);
+            page.Arrange(new Rect(s));
             content = page;
+            stretch = Stretch.None;
+        }
+        else
+        {
+            content.UpdateLayout();
         }
 
-        content.UpdateLayout();
         var width = (int)Math.Ceiling(content.ActualWidth * scale);
         var height = (int)Math.Ceiling(content.ActualHeight * scale);
         var bitmap = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
@@ -108,7 +117,18 @@ internal static class Wpf
         using (var dc = visual.RenderOpen())
         {
             dc.DrawRectangle((Brush)window.Background, null, new Rect(0, 0, content.ActualWidth, content.ActualHeight));
-            dc.DrawRectangle(new VisualBrush(content), null, new Rect(0, 0, content.ActualWidth, content.ActualHeight));
+            // Full-size pages: the page itself at 1:1 from its top left; otherwise the content stretched as before.
+            var brush = stretch == Stretch.None
+                ? new VisualBrush(content)
+                {
+                    Stretch = Stretch.None,
+                    AlignmentX = AlignmentX.Left,
+                    AlignmentY = AlignmentY.Top,
+                    ViewboxUnits = BrushMappingMode.Absolute,
+                    Viewbox = new Rect(0, 0, content.ActualWidth, content.ActualHeight),
+                }
+                : new VisualBrush(content);
+            dc.DrawRectangle(brush, null, new Rect(0, 0, content.ActualWidth, content.ActualHeight));
         }
 
         bitmap.Render(visual);
