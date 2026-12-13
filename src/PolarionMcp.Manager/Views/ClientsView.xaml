@@ -179,7 +179,8 @@
                         </Button.Style>
                         <StackPanel Orientation="Horizontal">
                           <Ellipse Style="{StaticResource Dot}" Tag="{Binding Cli.Status.Color}" />
-                          <TextBlock Text="{Binding Cli.Name}" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding Cli.Name}" VerticalAlignment="Center"
+                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                         </StackPanel>
                       </Button>
                       <Button Command="{Binding ShowDesktopCommand}" AutomationProperties.Name="{Binding Desktop.Name}">
@@ -197,7 +198,8 @@
                         </Button.Style>
                         <StackPanel Orientation="Horizontal">
                           <Ellipse Style="{StaticResource Dot}" Tag="{Binding Desktop.Status.Color}" />
-                          <TextBlock Text="{Binding Desktop.Name}" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding Desktop.Name}" VerticalAlignment="Center"
+                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                         </StackPanel>
                       </Button>
                     </StackPanel>
