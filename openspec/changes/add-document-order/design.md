@@ -25,6 +25,6 @@ The cursor counts requirements only. A page starts with the headings that lead t
 ## D4 Open question for the real instance
 
 Older LiveDocs can hold chapters as work items of type `heading` (parts of type `workitem`) instead
-of parts of type `heading`. Before implementation, `probe` on a real server checks which form it
-uses. If it is the work-item form, those work items are treated as headings by their type, not as
+of parts of type `heading`. Before implementation, the spike in `spike.md` checks on a real server which
+form it uses. If it is the work-item form, those work items are treated as headings by their type, not as
 requirements.

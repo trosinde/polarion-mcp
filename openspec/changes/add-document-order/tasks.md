@@ -2,7 +2,8 @@
 
 ## 1. Check the real instance
 
-- [ ] 1.1 `probe` on a real server: how headings appear in document parts (D4). Verify: anonymised answer in `tests/fixtures`
+- [x] 1.1 Spike `LivePolarionTests.Spike_how_documents_deliver_headings`, specified in `spike.md`. Verify: skipped without the variables, CI green
+- [ ] 1.2 Owner runs the spike against the company Polarion (`spike.md`) and pastes the report into the pull request. Verify: verdict for D4
 
 ## 2. Server
 
