@@ -126,17 +126,17 @@
           <ItemsControl ItemsSource="{Binding Clients.Items}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <UniformGrid Columns="5" />
+                <WrapPanel />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <DockPanel Margin="0,8,16,0">
-                  <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Tag="{Binding State, Converter={StaticResource PillColor}}">
+                <StackPanel Orientation="Horizontal" Margin="0,8,24,0">
+                  <TextBlock Text="{Binding Name}" FontSize="13.5" VerticalAlignment="Center" TextWrapping="NoWrap" Margin="0,0,8,0" />
+                  <Border Style="{StaticResource Pill}" Tag="{Binding State, Converter={StaticResource PillColor}}">
                     <TextBlock Style="{StaticResource PillText}" Text="{Binding StateText}" />
                   </Border>
-                  <TextBlock Text="{Binding Name}" FontSize="13.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                </DockPanel>
+                </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>

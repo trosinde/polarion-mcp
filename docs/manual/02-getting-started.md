@@ -1,37 +1,36 @@
 # 2. Getting started
 
-This chapter takes you once through the whole way: from the program on your disk to the first
-answer about your requirements in an AI client. It takes about ten minutes. Each step says what to
-do, why, and what you should see. If you see something else, the step tells you where to look.
+This chapter takes you once through the whole way: from the setup to the first answer about your
+requirements in an AI client. It takes about ten minutes and needs no command line: everything is
+done in the setup and in Polarion MCP Manager. Each step says what to do, why, and what you should
+see. If you see something else, the step tells you where to look.
 
 You need:
 
 - Windows 10 or 11 and your normal user account (no admin rights);
 - the address of your Polarion server, for example `https://polarion.example.local/polarion`;
 - a Polarion account that can read at least one project;
-- an AI client that supports MCP. This chapter uses Claude Code; [chapter 8](08-mcp-clients.md)
-  shows Claude Desktop, Copilot CLI, VS Code and OpenCode.
+- an AI client that supports MCP: Claude Code, Claude Desktop, GitHub Copilot (CLI or VS Code) or
+  OpenCode.
 
 The screenshots come from a test server that simulates Polarion. Your project names, IDs and numbers
-will differ.
+will differ. If you prefer the command line, [chapter 4](04-connections-and-tokens.md) and
+[chapter 5](05-projects-and-requirement-types.md) show the same steps as commands.
 
-## Step 1: Install and check it
+## Step 1: Install
 
-Download `PolarionMcp-win-Setup.exe` from the latest release on GitHub and run it
-([chapter 3](03-installation.md) has the details). It needs no admin rights and starts the Manager;
-each step below can also be done there, in "Connections & tokens" and "Projects & fields". This chapter also shows the command line;
-give the server a short name for this PowerShell session, so the commands below work as shown:
+Download `PolarionMcp-win-Setup.exe` from the
+[newest release](https://github.com/trosinde/polarion-mcp/releases/latest) and start it with a
+double-click. No admin prompt appears. The setup installs Polarion MCP for your Windows user and
+starts Polarion MCP Manager, which opens on its Overview and stays in the notification area of the
+taskbar ([chapter 3](03-installation.md) has the details).
 
-```powershell
-Set-Alias polarion-mcp "$env:LOCALAPPDATA\PolarionMcp\current\polarion-mcp.exe"
-polarion-mcp --version
-```
+![Overview of Polarion MCP Manager: server state, calls today, connections and MCP clients](images/manager-overview.png)
 
-![PowerShell running polarion-mcp --version, which prints the program name and version](images/cli-version.svg)
-
-**If you see something else:** "The term 'polarion-mcp' is not recognized" means the alias is
-missing in this window – run the `Set-Alias` line again. If the file is not found, the setup did not
-finish; run it again ([chapter 3](03-installation.md)).
+**If you see something else:** Windows shows "Windows protected your PC", or a company policy
+blocks the program – [chapter 3](03-installation.md) describes what to do. If the Manager window
+is closed, open it from the Start menu entry "Polarion MCP Manager" or from its icon in the
+notification area.
 
 ## Step 2: Create a personal access token in Polarion
 
@@ -44,7 +43,7 @@ with a personal access token instead of your password.
 
 Keep the token in the clipboard for the next step. You will not need it again afterwards:
 Polarion MCP stores it encrypted for your Windows user. When the token expires, you replace it
-with one command ([chapter 4](04-connections-and-tokens.md#replace-an-expired-token)).
+in the Manager ([chapter 4](04-connections-and-tokens.md#replace-an-expired-token)).
 
 **If you see something else:** if your account page offers no personal access tokens, the
 REST API or tokens are switched off on your server. Ask your Polarion administrator.
@@ -54,79 +53,86 @@ REST API or tokens are switched off on your server. Ask your Polarion administra
 A connection is your Polarion server plus your token under a short name. `POLARION` is a good name
 if you have only one server.
 
-```powershell
-polarion-mcp connection add POLARION --url https://polarion.example.local/polarion
-```
+In the Manager, open "Connections & tokens". With no connection yet, the form for a new connection
+is already open; otherwise choose "+ New connection".
 
-The command asks for the token. Paste it and press Enter; nothing appears while you paste, which is
-intended. Before it saves anything, the command tests the token and looks at what your server can
-do:
+1. **Short name:** keep `POLARION` or type your own; the AI uses it to pick the server.
+2. **Server URL:** paste the address of your Polarion. Any address from the browser works: the
+   server, `…/polarion`, or a project page.
+3. **Project ID or project URL:** leave it empty. Fill it in only if your token may not list all
+   projects (see below).
+4. **Personal access token:** paste the token from step 2.
+5. **Token valid until:** the expiry date, so the Manager reminds you before the token expires.
+6. Choose **"Test and save"**.
 
-![The connection add command asks for the token without echo, tests the server and prints a report ending in Saved POLARION](images/cli-connection-add.svg)
+Before it saves anything, the Manager tests the token and looks at what your server can do. The
+connection then appears in the list, and "Connection test" shows what was detected:
 
-What the report tells you:
+![Page Connections & tokens: the connection POLARION with its server URL and token status, and the features detected on the server](images/manager-connections.png)
 
-- **Server reachable** and the **Polarion version**: the server answered with your token.
-- **Page size**: how many items Polarion returns per call; the tools page through larger results
-  for you.
-- **Token expiry unknown**: you did not give an expiry date. Add `--expires 2027-02-01` (your date)
-  next time, or later with `connection set-token`, and the status warns you before the token
-  expires.
-- **Features**: what the AI can use on this server. A "no" removes the matching tool or option.
-  "change history" is not offered yet because the Polarion REST API has no history endpoint.
-- **Projects readable** and **requirement types set**: how many projects your token can read, and
-  for how many of them Polarion MCP knows which work items are requirements.
+What the test tells you:
 
-**If you see something else:** "401 Token expired or invalid" means Polarion refused the token.
-Nothing was saved, so run the same command again with a fresh token:
+- **Token status** in the list: valid, and how long until it expires.
+- **Detected** features: what the AI can use on this server. A "no" removes the matching tool or
+  option. "change history" is not offered yet because the Polarion REST API has no history endpoint.
 
-![The connection add command with a wrong token prints 401 Token expired or invalid and Nothing saved](images/cli-connection-add-wrong-token.svg)
+**If you see something else:** "401 Token expired or invalid" means Polarion refused the token;
+nothing was saved, so paste a fresh token and save again. "403 The token may not list projects"
+means your token may read projects but not list them: enter the project ID (for example `PROJ-X`)
+or a project page address in "Project ID or project URL" and save again. "Server unreachable" or
+"Polarion REST API not available on this server" point to the address or the network – see
+[chapter 10](10-troubleshooting.md#the-command-line-says). Everything about connections and tokens
+is in [chapter 4](04-connections-and-tokens.md).
 
-"Server unreachable" or "Polarion REST API not available on this server" point to the address or
-the network – see [chapter 10](10-troubleshooting.md#the-command-line-says). All options of the
-command are in [chapter 4](04-connections-and-tokens.md).
-
-## Step 4: Check what counts as a requirement
+## Step 4: Check your projects and what counts as a requirement
 
 Polarion stores requirements, test cases, change requests and more as work items. The AI should get
 your requirements only, so Polarion MCP keeps per project a list of requirement types. It proposed
-them during the test; check them for a project you know:
+them during the test; check them now.
 
-```powershell
-polarion-mcp project types POLARION/PROJ-X
-```
+Open "Projects & fields". The list on the left shows the projects your token can read; checked
+projects are visible to the AI. Select a project you know: "Requirement types" lists its work item
+types, and the checked ones count as requirements.
 
-![The project types command lists the work item types, link roles and the requirement types sysReq and softwareRequirement of PROJ-X](images/cli-project-types.svg)
+![Page Projects & fields: the projects visible to the AI and the requirement types of PROJ-X, with the requirement types checked](images/manager-projects.png)
 
-The line **Requirement types** should list the types your team uses for requirements. Here the
-detection chose `sysReq` and `softwareRequirement` and left out test cases and change requests.
+Uncheck projects the AI should not see. If a requirement type is missing or a test case is checked,
+change the boxes and choose "Save requirement types"; "Choose automatically" brings back the
+proposal.
 
-**If you see something else:** if the line says "none" or lists the wrong types, set them by hand
-with `--set` – [chapter 5](05-projects-and-requirement-types.md) shows how. A project without
-requirement types returns no requirements to the AI.
+**If you see something else:** if no type is checked, the project returns no requirements to the
+AI – check the types your team uses for requirements. If the list of projects is empty, the
+connection test did not run or found no readable project; go back to step 3.
+[Chapter 5](05-projects-and-requirement-types.md) explains projects and requirement types in depth.
 
-## Step 5: Register the server in your AI client
+## Step 5: Connect your AI client
 
-The AI client starts Polarion MCP itself whenever it needs it. You only tell it where the program
-is. In Claude Code:
+The AI client starts Polarion MCP itself whenever it needs it. You only register the program once.
 
-```powershell
-claude mcp add --scope user polarion -- "$env:LOCALAPPDATA\PolarionMcp\current\polarion-mcp.exe" --stdio
-claude mcp list
-```
+Open "MCP clients". There is one card per tool: Claude, GitHub Copilot and OpenCode, each with a
+switch between the command-line and the desktop variant. On the side of your client:
 
-`claude mcp list` shows `polarion` as connected. The client configuration contains only the path
-to the program, never your token.
+- **Claude Code:** "Run" registers the server with the `claude` command line.
+- **Claude Desktop, Copilot CLI, VS Code, OpenCode:** "Write to config" (for VS Code "User
+  mcp.json") adds the server to the client's configuration file and keeps a backup.
 
-**If you see something else:** if `polarion` is listed as failed, run the path from the command
-above with `--version` in PowerShell. If that works, see
-[chapter 10](10-troubleshooting.md#the-ai-client-shows-no-polarion-tools). For other clients see
-[chapter 8](08-mcp-clients.md).
+Or choose "Copy prompt", paste it into your assistant, and it sets up the server itself.
+
+![Page MCP clients with the program path and one card per tool with its setup status](images/manager-clients.png)
+
+The side then shows "set up". Restart the client so that it loads the server. The client
+configuration contains only the path to the program, never your token.
+
+**If you see something else:** "Claude Code CLI (“claude”) not found" means the `claude` command
+is not on the search path: use "Copy command" and run it in a terminal where `claude` works.
+"File faulty" means the client's file is not valid JSON; the Manager left it unchanged – see
+[chapter 10](10-troubleshooting.md#the-managers-mcp-clients-page-says). All clients and buttons
+are described in [chapter 8](08-mcp-clients.md).
 
 ## Step 6: Ask your first question
 
-Start a new conversation in Claude Code so that it loads the new server, and ask which projects it
-can read. The AI calls the tool `polarion_list_projects`; most clients show the call and let you
+Start a new conversation in your AI client so that it loads the new server, and ask which projects
+it can read, for example "Which Polarion projects do you know?". The AI calls the tool `polarion_list_projects`; most clients show the call and let you
 open its result:
 
 ![A chat in which the user asks which Polarion projects the AI can read; the AI calls polarion_list_projects and answers with the projects](images/chat-list-projects.svg)
@@ -145,7 +151,7 @@ the fields it needs. This keeps large projects within what the AI can take in at
 *Illustration: real tool call and result against a test server; the AI's wording varies.*
 
 **If you see something else:** "401 Token expired or invalid" means your token expired; replace it
-with `polarion-mcp connection set-token POLARION`. "Tool blocked" means a permission blocks the
+in "Connections & tokens" with "Replace token". "Tool blocked" means a permission blocks the
 tool. All messages and what to do are in [chapter 10](10-troubleshooting.md).
 
 ## Where to go next
@@ -153,4 +159,6 @@ tool. All messages and what to do are in [chapter 10](10-troubleshooting.md).
 - Limit what the AI may do, per tool and per project: [chapter 6](06-tools-and-permissions.md).
 - Add a second Polarion server or replace a token: [chapter 4](04-connections-and-tokens.md).
 - See what was called: [chapter 9](09-activity-log.md).
-- Use the server in Claude Desktop, Copilot CLI, VS Code or OpenCode: [chapter 8](08-mcp-clients.md).
+- Use the server in another client: [chapter 8](08-mcp-clients.md).
+- Work on the command line: [chapter 4](04-connections-and-tokens.md) and
+  [chapter 5](05-projects-and-requirement-types.md).

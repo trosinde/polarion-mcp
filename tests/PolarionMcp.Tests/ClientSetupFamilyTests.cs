@@ -458,6 +458,15 @@ public sealed class ClientSetupFamilyTests : IAsyncDisposable
     }
 
     [Fact]
+    public void Page_shows_client_files_with_placeholders_for_the_user_folders()
+    {
+        var vm = new ClientsViewModel(_ctx);
+        Assert.StartsWith(@"%USERPROFILE%" + Path.DirectorySeparatorChar + ".copilot", vm.Tools[1].Cli.Location, StringComparison.Ordinal);
+        Assert.StartsWith(@"%APPDATA%" + Path.DirectorySeparatorChar + "Claude", vm.Tools[0].Desktop.Location, StringComparison.Ordinal);
+        Assert.DoesNotContain(_h.Root, string.Concat(vm.Cards.Select(c => c.Location)), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Page_workspace_write_asks_for_a_folder()
     {
         var vm = new ClientsViewModel(_ctx);
