@@ -212,10 +212,10 @@ public sealed class ManagerUiTests
 
         Wpf.Errors.Take();
         // Manual screenshots at the size of the AzDO MCP screenshots, so tables and cards are not cut off.
-        var window = new MainWindow(vm) { Width = Scene.ScreenshotWidth, Height = Scene.ScreenshotHeight };
+        var window = new MainWindow(vm);
         try
         {
-            var png = Wpf.Render(window);
+            var png = Wpf.Render(window, size: new Size(Scene.ScreenshotWidth, Scene.ScreenshotHeight));
             NoBindingErrors(page.ToString());
             Save("manager-" + page.ToString().ToLowerInvariant(), png);
         }

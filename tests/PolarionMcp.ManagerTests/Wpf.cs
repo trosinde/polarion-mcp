@@ -74,8 +74,12 @@ internal static class Wpf
         }
     }
 
-    /// <summary>Shows the window off-screen, lays it out and returns its content as a PNG (96 dpi × scale).</summary>
-    public static byte[] Render(Window window, double scale = 1.0)
+    /// <summary>
+    /// Shows the window off-screen, lays it out and returns its content as a PNG (96 dpi × scale). With
+    /// <paramref name="size"/>, the content is laid out at that size, independent of the runner's screen,
+    /// which caps the window itself.
+    /// </summary>
+    public static byte[] Render(Window window, double scale = 1.0, Size? size = null)
     {
         window.ShowActivated = false;
         window.ShowInTaskbar = false;
@@ -87,6 +91,15 @@ internal static class Wpf
         Settle();
         // The window's root visual (below the non-client area) keeps the content's margins.
         var content = (FrameworkElement)VisualTreeHelper.GetChild(window, 0);
+        if (size is { } s && window.Content is FrameworkElement page)
+        {
+            page.Width = s.Width;
+            page.Height = s.Height;
+            page.UpdateLayout();
+            Settle();
+            content = page;
+        }
+
         content.UpdateLayout();
         var width = (int)Math.Ceiling(content.ActualWidth * scale);
         var height = (int)Math.Ceiling(content.ActualHeight * scale);
