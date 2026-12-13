@@ -175,8 +175,9 @@ public sealed class SimulatorDataTests
         Assert.Equal(["SIM_SMALL/Software/SoftwareRequirements"], (await sim.GetAsync("/projects/SIM_SMALL/spaces/Software/documents")).Body.Ids());
         var parts = (await sim.GetAsync("/projects/SIM_SMALL/spaces/Software/documents/SoftwareRequirements/parts")).Body!["data"]!.AsArray();
         Assert.Equal("heading", parts[0]!["attributes"]!["type"]!.GetValue<string>());
-        Assert.Equal(21, parts.Count);
-        Assert.Equal("SIM_SMALL/SIMS-31", parts[1]!["relationships"]!["workItem"]!["data"]!["id"]!.GetValue<string>());
+        Assert.Equal(23, parts.Count);
+        Assert.Equal("heading", parts[1]!["attributes"]!["type"]!.GetValue<string>());
+        Assert.Equal("SIM_SMALL/SIMS-31", parts[2]!["relationships"]!["workItem"]!["data"]!["id"]!.GetValue<string>());
         Assert.Equal(HttpStatusCode.NotFound, (await sim.GetAsync("/projects/SIM_SMALL/spaces")).Status);
     }
 }

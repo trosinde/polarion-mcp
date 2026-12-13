@@ -159,7 +159,8 @@ public static class ToolCatalog
 
         if (ctx.DocumentList)
         {
-            props.Add(("document", String("Only requirements of this document: space/document ID from polarion_list_documents."), false));
+            props.Add(("document", String("Only requirements of this document: space/document ID from polarion_list_documents. The IDs come in document order."), false));
+            props.Add(("outline", Boolean("With document: also return the chapter headings as {heading, level} before the IDs they head."), false));
         }
 
         props.Add(Cursor());

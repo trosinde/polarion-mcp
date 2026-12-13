@@ -194,6 +194,20 @@ public sealed class StdioVariantTests
     }, new SimVariants { DocumentList = false });
 
     [Fact]
+    public Task Outline_over_stdio() => McpSession.RunAsync(async s =>
+    {
+        var page = await s.CallOkAsync("polarion_list_requirement_ids", Args.Of(("project", SimData.Small), ("document", "Software/SoftwareRequirements"), ("outline", true)));
+        Assert.Equal(20, page["total"]!.GetValue<int>());
+        var items = page["ids"]!.AsArray();
+        Assert.Equal("Software Requirements", items[0]!["heading"]!.GetValue<string>());
+        Assert.Equal(1, items[0]!["level"]!.GetValue<int>());
+        Assert.Equal("Chapter 1", items[1]!["heading"]!.GetValue<string>());
+        Assert.Equal(2, items[1]!["level"]!.GetValue<int>());
+        Assert.Equal("SIMS-31", items[2]!.GetValue<string>());
+        Assert.Equal(23, items.Count);
+    });
+
+    [Fact]
     public Task Document_list_on() => McpSession.RunAsync(async s =>
     {
         var docs = await s.CallOkAsync("polarion_list_documents", Args.Of(("project", SimData.Small)));

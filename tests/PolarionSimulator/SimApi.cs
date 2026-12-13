@@ -510,25 +510,39 @@ internal sealed class SimApi(SimulatorHost host)
         var doc = p.Documents.FirstOrDefault(d => d.Space == space && d.Id == docId) ?? throw new SimHttpException(404, $"Document {space}/{docId} not found");
         var parts = new List<JsonNode>
         {
-            new JsonObject
+            HeadingPart(p, space, docId, "heading_1", 1, doc.Title),
+        };
+        var chapter = 0;
+        foreach (var (w, index) in doc.WorkItemIds.Select((w, i) => (w, i)))
+        {
+            // A second-level chapter before every tenth requirement, so documents hold several levels.
+            if (index % 10 == 0)
+            {
+                parts.Add(HeadingPart(p, space, docId, $"heading_{++chapter + 1}", 2, $"Chapter {chapter}"));
+            }
+
+            parts.Add(new JsonObject
             {
                 ["type"] = "document_parts",
-                ["id"] = $"{p.Id}/{space}/{docId}/heading_1",
-                ["attributes"] = new JsonObject { ["id"] = "heading_1", ["type"] = "heading", ["level"] = 1, ["content"] = $"<h1>{doc.Title}</h1>" },
-            },
-        };
-        parts.AddRange(doc.WorkItemIds.Select(w => (JsonNode)new JsonObject
-        {
-            ["type"] = "document_parts",
-            ["id"] = $"{p.Id}/{space}/{docId}/workitem_{w}",
-            ["attributes"] = new JsonObject { ["id"] = $"workitem_{w}", ["type"] = "workitem" },
-            ["relationships"] = new JsonObject
-            {
-                ["workItem"] = new JsonObject { ["data"] = new JsonObject { ["type"] = "workitems", ["id"] = $"{p.Id}/{w}" } },
-            },
-        }));
+                ["id"] = $"{p.Id}/{space}/{docId}/workitem_{w}",
+                ["attributes"] = new JsonObject { ["id"] = $"workitem_{w}", ["type"] = "workitem" },
+                ["relationships"] = new JsonObject
+                {
+                    ["workItem"] = new JsonObject { ["data"] = new JsonObject { ["type"] = "workitems", ["id"] = $"{p.Id}/{w}" } },
+                },
+            });
+        }
+
         return List(parts, paging);
     }
+
+    /// <summary>A chapter as Polarion sends it: the level only in the HTML tag of the content.</summary>
+    private static JsonObject HeadingPart(SimProject p, string space, string docId, string id, int level, string title) => new()
+    {
+        ["type"] = "document_parts",
+        ["id"] = $"{p.Id}/{space}/{docId}/{id}",
+        ["attributes"] = new JsonObject { ["id"] = id, ["type"] = "heading", ["content"] = $"<h{level}>{title}</h{level}>" },
+    };
 }
 
 internal sealed class SimHttpException(int status, string message) : Exception(message)

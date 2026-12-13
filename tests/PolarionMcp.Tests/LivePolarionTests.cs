@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using PolarionMcp.Core.Detection;
 using PolarionMcp.Core.Polarion;
+using PolarionMcp.Core.Tools;
 
 namespace PolarionMcp.Tests;
 
@@ -81,6 +82,91 @@ public sealed class LivePolarionTests
 
         Assert.Empty(nonGet);
         Assert.True(failures.Count == 0, "Listed but not working:\n" + string.Join("\n", failures));
+    }
+
+    /// <summary>
+    /// Spike for change add-document-order (design D4): how does this server deliver the chapters of a
+    /// document – as document parts of type "heading", or as work items of type "heading"? Reads the
+    /// parts of up to POLARION_SPIKE_DOCUMENTS documents (default 3; or only POLARION_SPIKE_DOCUMENT =
+    /// space/ID) and reports counts only: part types, heading levels and the types of the referenced
+    /// work items. No titles or texts. GET only. Report: polarion-document-spike.txt in the temp folder.
+    /// </summary>
+    [Fact]
+    public async Task Spike_how_documents_deliver_headings()
+    {
+        var token = LiveSettings.Token;
+        Assert.SkipWhen(token is null || LiveSettings.Url is null || LiveSettings.Project is null, LiveSettings.SkipReason);
+        var project = LiveSettings.Project!;
+        var ct = TestContext.Current.CancellationToken;
+        var report = new List<string>();
+        void Log(FormattableString line) => report.Add(FormattableString.Invariant(line));
+
+        using var h = new Harness(PolarionClientFactory.DefaultHandler());
+        var added = await new ConnectionService(h.Store, h.Clients).AddAsync("LIVE", LiveSettings.Url!, token!, null, ct, [project]);
+        Assert.True(added.Ok, string.Join(" | ", added.Errors));
+        var connection = added.Connection!;
+        var client = h.Clients.Create(connection, h.Store.ReadToken(connection));
+
+        var documents = new List<(string Space, string Id)>();
+        if (Environment.GetEnvironmentVariable("POLARION_SPIKE_DOCUMENT") is { Length: > 0 } one)
+        {
+            var slash = one.IndexOf('/', StringComparison.Ordinal);
+            documents.Add(slash > 0 ? (one[..slash], one[(slash + 1)..]) : (PolarionPaths.DefaultSpace, one));
+        }
+        else
+        {
+            var r = await h.Executor().ExecuteAsync("polarion_list_documents", Args.Of(("project", project)), "live", ct);
+            Assert.False(r.IsError, r.Text);
+            var max = int.TryParse(Environment.GetEnvironmentVariable("POLARION_SPIKE_DOCUMENTS"), out var n) && n > 0 ? n : 3;
+            documents.AddRange((JsonNode.Parse(r.Text)?["documents"]?.AsArray() ?? [])
+                .Select(d => (d!["space"]!.GetValue<string>(), d["id"]!.GetValue<string>())).Take(max));
+        }
+
+        Log($"project {project}: {documents.Count} document(s) checked");
+        var headingParts = 0;
+        var headingWorkItems = 0;
+        for (var i = 0; i < documents.Count; i++)
+        {
+            var (space, doc) = documents[i];
+            var parts = await client.GetAllAsync(PolarionPaths.DocumentParts(project, space, doc), RequirementTools.MaxDocumentParts, ct, RequirementTools.PartFields);
+            var partTypes = parts.Items.GroupBy(pt => CapabilityDetector.Attr(pt, "type") ?? "(none)")
+                .Select(g => $"{g.Key}={g.Count()}");
+            var levels = parts.Items.Where(pt => CapabilityDetector.Attr(pt, "type") == "heading")
+                .GroupBy(pt => System.Text.RegularExpressions.Regex.Match(CapabilityDetector.Attr(pt, "content") ?? "", @"<h([1-6])[\s>]", System.Text.RegularExpressions.RegexOptions.IgnoreCase) is { Success: true } m ? m.Groups[1].Value : "?")
+                .OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"L{g.Key}={g.Count()}");
+            headingParts += parts.Items.Count(pt => CapabilityDetector.Attr(pt, "type") == "heading");
+
+            var ids = parts.Items
+                .Select(pt => pt.TryGetProperty("relationships", out var rel) && rel.TryGetProperty("workItem", out var wi) && wi.TryGetProperty("data", out var d)
+                    ? CapabilityDetector.Str(d, "id") : null)
+                .OfType<string>().Where(id => id.StartsWith(project + "/", StringComparison.OrdinalIgnoreCase))
+                .Select(WorkItemReader.ShortId).Distinct(StringComparer.Ordinal).ToList();
+            var types = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var chunk in ids.Chunk(WorkItemReader.IdsPerQuery))
+            {
+                var page = await client.GetAllAsync(
+                    $"{PolarionPaths.WorkItems(project)}?query={Uri.EscapeDataString(RequirementScope.IdTerm(chunk))}&{WorkItemReader.FieldsParam(["type"])}", chunk.Length, ct);
+                foreach (var type in page.Items.Select(item => CapabilityDetector.Attr(item, "type") ?? "(none)"))
+                {
+                    types[type] = types.GetValueOrDefault(type) + 1;
+                }
+            }
+
+            headingWorkItems += types.Where(t => t.Key.Contains("heading", StringComparison.OrdinalIgnoreCase)).Sum(t => t.Value);
+            Log($"document {i + 1}: {parts.Items.Count} parts [{string.Join(", ", partTypes)}] headings by level [{string.Join(", ", levels)}] work item types [{string.Join(", ", types.OrderByDescending(t => t.Value).Select(t => $"{t.Key}={t.Value}"))}]");
+        }
+
+        var verdict = headingParts > 0 && headingWorkItems == 0 ? "parts of type heading (as in the example answer)"
+            : headingParts == 0 && headingWorkItems > 0 ? "work items of type heading (D4 work-item form)"
+            : headingParts > 0 ? "both forms" : "no headings found";
+        Log($"verdict: heading parts {headingParts}, work items of a heading type {headingWorkItems} → {verdict}");
+        var nonGet = h.Observer.Requests.Count(q => q.Method != HttpMethod.Get);
+        Log($"requests: {h.Observer.Requests.Count}, non-GET: {nonGet}");
+
+        var text = string.Join(Environment.NewLine, report);
+        TestContext.Current.TestOutputHelper?.WriteLine(text);
+        await File.WriteAllTextAsync(Path.Join(Path.GetTempPath(), "polarion-document-spike.txt"), text, ct);
+        Assert.Equal(0, nonGet);
     }
 
     private static string Short(string text)

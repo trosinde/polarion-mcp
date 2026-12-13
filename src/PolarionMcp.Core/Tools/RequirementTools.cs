@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using PolarionMcp.Core.Connections;
 using PolarionMcp.Core.Detection;
 using PolarionMcp.Core.Polarion;
@@ -9,7 +10,7 @@ using PolarionMcp.Core.Polarion;
 namespace PolarionMcp.Core.Tools;
 
 /// <summary>The phase 1 read tools (spec requirement-tools). GET only, stateless.</summary>
-public static class RequirementTools
+public static partial class RequirementTools
 {
     public const int MaxIds = 200;
     public const int MaxIdPage = 1000;
@@ -153,6 +154,12 @@ public static class RequirementTools
         var status = args.Strings("status");
         var query = args.String("query")?.Trim();
         var document = args.String("document")?.Trim();
+        var outline = args.Bool("outline") ?? false;
+        if (outline && string.IsNullOrEmpty(document))
+        {
+            throw new ToolArgumentException("outline needs document");
+        }
+
         string? since = null;
         if (args.String("changedSince") is { Length: > 0 } changed)
         {
@@ -173,95 +180,239 @@ public static class RequirementTools
             since is null ? null : $"updated:[{since.Replace("-", "", StringComparison.Ordinal)} TO 30000101]",
         };
         var filter = RequirementScope.And(terms);
-        var hash = Cursor.Hash("ids", scope.Project.Connection.ShortName, scope.ProjectId, string.Join(' ', types), string.Join(' ', status), query, since, document);
+        var hash = Cursor.Hash("ids", scope.Project.Connection.ShortName, scope.ProjectId, string.Join(' ', types), string.Join(' ', status), query, since, document, outline ? "outline" : null);
         var cursor = Cursor.Decode(args.String("cursor"), hash);
         var builder = new ResponseBuilder(inv.ResponseBudget, "ids");
         var pageSize = Math.Min(scope.Client.PageSizeLimit, MaxIdPage);
 
-        List<string> pageIds;
+        List<ListEntry> entries;
         int total;
         if (!string.IsNullOrEmpty(document))
         {
             WorkItemReader.RequireFeature(scope.Project, Feature.DocumentList);
-            var all = await DocumentRequirementIdsAsync(scope, document, filter).ConfigureAwait(false);
-            total = all.Count;
-            pageIds = all.Skip((cursor.Page - 1) * pageSize).Take(pageSize).ToList();
+            var all = await DocumentOutlineAsync(scope, document, filter).ConfigureAwait(false);
+            total = all.Ids.Count;
+            entries = PageEntries(all, (cursor.Page - 1) * pageSize, pageSize, cursor.Offset, outline);
         }
         else
         {
             var path = $"{PolarionPaths.WorkItems(scope.ProjectId)}?query={Uri.EscapeDataString(filter)}&{WorkItemReader.FieldsParam(["id"])}";
             var page = await scope.Client.GetPageAsync(path, cursor.Page, pageSize, scope.Ct).ConfigureAwait(false);
-            pageIds = page.Items.Select(i => CapabilityDetector.Str(i, "id")).OfType<string>().Select(WorkItemReader.ShortId).ToList();
-            total = page.TotalCount ?? ((cursor.Page - 1) * pageSize) + pageIds.Count;
+            entries = page.Items.Select(i => CapabilityDetector.Str(i, "id")).OfType<string>().Select(i => new ListEntry(WorkItemReader.ShortId(i))).Skip(cursor.Offset).ToList();
+            total = page.TotalCount ?? ((cursor.Page - 1) * pageSize) + cursor.Offset + entries.Count;
         }
 
         string? nextCursor = null;
-        var index = cursor.Offset;
-        for (; index < pageIds.Count; index++)
+        var shown = 0;
+        var pending = new List<ListEntry>();
+        foreach (var entry in entries)
         {
-            if (!builder.TryAdd(JsonValue.Create(pageIds[index])!, pageIds[index]))
+            if (entry.Id is null)
             {
-                nextCursor = new Cursor(cursor.Page, index).Encode(hash);
+                pending.Add(entry);
+                continue;
+            }
+
+            // A heading is only written together with the ID it leads to.
+            var fits = true;
+            var headings = new List<JsonNode>();
+            foreach (var h in pending)
+            {
+                var node = new JsonObject { ["heading"] = h.Heading, ["level"] = h.Level };
+                if (!builder.TryAdd(node, "outline"))
+                {
+                    fits = false;
+                    break;
+                }
+
+                headings.Add(node);
+            }
+
+            if (!fits || !builder.TryAdd(JsonValue.Create(entry.Id)!, entry.Id))
+            {
+                builder.Remove(headings);
+                nextCursor = new Cursor(cursor.Page, cursor.Offset + shown).Encode(hash);
                 break;
             }
+
+            pending.Clear();
+            shown++;
         }
 
-        var shownUntil = ((cursor.Page - 1) * pageSize) + index;
-        if (nextCursor is null && shownUntil < total && pageIds.Count > 0)
+        var shownUntil = ((cursor.Page - 1) * pageSize) + cursor.Offset + shown;
+        if (nextCursor is null && shownUntil < total && entries.Count > 0)
         {
             nextCursor = new Cursor(cursor.Page + 1).Encode(hash);
         }
 
         var from = ((cursor.Page - 1) * pageSize) + cursor.Offset + 1;
-        var summary = builder.Count == 0
+        var summary = shown == 0
             ? $"No requirement IDs{(total > 0 ? " on this page" : "")} in {scope.ProjectId} (total {total})."
-            : $"Requirement IDs {from}–{from + builder.Count - 1} of {total} in {scope.ProjectId}.";
-        return new ToolOutput(builder.Build(summary, total, nextCursor is not null, nextCursor), builder.Count);
+            : $"Requirement IDs {from}–{from + shown - 1} of {total} in {scope.ProjectId}.";
+        return new ToolOutput(builder.Build(summary, total, nextCursor is not null, nextCursor), shown);
+    }
+
+    /// <summary>An ID or a chapter heading in an answer list.</summary>
+    private sealed record ListEntry(string? Id, string? Heading = null, int Level = 0);
+
+    private sealed record DocumentOutline(List<ListEntry> Entries)
+    {
+        public List<string> Ids { get; } = Entries.Where(e => e.Id is not null).Select(e => e.Id!).ToList();
     }
 
     /// <summary>
-    /// Requirement IDs of a document (design D5): work item IDs from the document parts, filtered in
-    /// chunks of 100 with the query, sorted. Recomputed on every page; nothing is stored.
+    /// The entries of one page (design D3), starting <paramref name="offset"/> IDs into it. With the outline, the
+    /// open chapters of the first ID come first, then each heading that has a requirement in its chapter.
     /// </summary>
-    private static async Task<List<string>> DocumentRequirementIdsAsync(RequirementScope scope, string document, string filter)
+    private static List<ListEntry> PageEntries(DocumentOutline doc, int pageStart, int pageSize, int offset, bool outline)
+    {
+        var first = pageStart + offset;
+        var last = pageStart + pageSize;
+        var result = new List<ListEntry>();
+        var open = new List<ListEntry>();
+        var idIndex = 0;
+        for (var i = 0; i < doc.Entries.Count && idIndex < last; i++)
+        {
+            var e = doc.Entries[i];
+            if (e.Id is not null)
+            {
+                if (idIndex >= first)
+                {
+                    if (idIndex == first)
+                    {
+                        result.AddRange(open);
+                    }
+
+                    result.Add(e);
+                }
+
+                idIndex++;
+            }
+            else if (!outline)
+            {
+                continue;
+            }
+            else if (idIndex < first)
+            {
+                open.RemoveAll(h => h.Level >= e.Level);
+                if (HasIdInChapter(doc.Entries, i))
+                {
+                    open.Add(e);
+                }
+            }
+            else if (HasIdInChapter(doc.Entries, i))
+            {
+                result.Add(e);
+            }
+        }
+
+        return outline ? result : result.Where(e => e.Id is not null).ToList();
+    }
+
+    /// <summary>True if a requirement follows the heading before the next heading of the same or a higher level.</summary>
+    private static bool HasIdInChapter(List<ListEntry> entries, int headingIndex)
+    {
+        for (var j = headingIndex + 1; j < entries.Count; j++)
+        {
+            if (entries[j].Id is not null)
+            {
+                return true;
+            }
+
+            if (entries[j].Level <= entries[headingIndex].Level)
+            {
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Requirement IDs and chapter headings of a document in document order (design D1, D2): work item IDs
+    /// from the document parts, filtered in chunks of 100 with the query. The parts are read with all fields,
+    /// because Polarion otherwise leaves out type, content and the work item reference. Recomputed on every
+    /// page; nothing is stored.
+    /// </summary>
+    private static async Task<DocumentOutline> DocumentOutlineAsync(RequirementScope scope, string document, string filter)
     {
         var slash = document.IndexOf('/');
         var (space, doc) = slash > 0 ? (document[..slash], document[(slash + 1)..]) : (PolarionPaths.DefaultSpace, document);
         PolarionPage parts;
         try
         {
-            parts = await scope.Client.GetAllAsync(PolarionPaths.DocumentParts(scope.ProjectId, space, doc), MaxDocumentParts, scope.Ct).ConfigureAwait(false);
+            parts = await scope.Client.GetAllAsync(PolarionPaths.DocumentParts(scope.ProjectId, space, doc), MaxDocumentParts, scope.Ct, PartFields).ConfigureAwait(false);
         }
         catch (PolarionException ex) when (ex.Status == HttpStatusCode.NotFound)
         {
             throw new ToolArgumentException($"Unknown document “{document}” in {scope.ProjectId}. See polarion_list_documents (document = space/ID).");
         }
 
-        var ids = new List<string>();
+        var ordered = new List<ListEntry>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var part in parts.Items)
         {
+            if (CapabilityDetector.Attr(part, "type") == "heading")
+            {
+                // Chapters are work items too, but never requirements.
+                if (HeadingOf(part) is { } heading)
+                {
+                    ordered.Add(heading);
+                }
+
+                continue;
+            }
+
             if (part.TryGetProperty("relationships", out var rels) && rels.TryGetProperty("workItem", out var wi)
                 && wi.TryGetProperty("data", out var data) && CapabilityDetector.Str(data, "id") is { } rid)
             {
                 var segments = rid.Split('/');
-                if (segments.Length < 2 || string.Equals(segments[0], scope.ProjectId, StringComparison.OrdinalIgnoreCase))
+                if ((segments.Length < 2 || string.Equals(segments[0], scope.ProjectId, StringComparison.OrdinalIgnoreCase)) && seen.Add(segments[^1]))
                 {
-                    ids.Add(segments[^1]);
+                    ordered.Add(new ListEntry(segments[^1]));
                 }
             }
         }
 
-        var matched = new List<string>();
-        foreach (var chunk in ids.Distinct(StringComparer.Ordinal).Chunk(WorkItemReader.IdsPerQuery))
+        var matched = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var chunk in ordered.Where(e => e.Id is not null).Select(e => e.Id!).Chunk(WorkItemReader.IdsPerQuery))
         {
             var q = RequirementScope.And([RequirementScope.IdTerm(chunk), filter]);
             var page = await scope.Client.GetAllAsync($"{PolarionPaths.WorkItems(scope.ProjectId)}?query={Uri.EscapeDataString(q)}&{WorkItemReader.FieldsParam(["id"])}", chunk.Length, scope.Ct).ConfigureAwait(false);
-            matched.AddRange(page.Items.Select(i => CapabilityDetector.Str(i, "id")).OfType<string>().Select(WorkItemReader.ShortId));
+            matched.UnionWith(page.Items.Select(i => CapabilityDetector.Str(i, "id")).OfType<string>().Select(WorkItemReader.ShortId));
         }
 
-        matched.Sort(WorkItemReader.CompareIds);
-        return matched;
+        return new DocumentOutline(ordered.Where(e => e.Id is null || matched.Contains(e.Id)).ToList());
     }
+
+    /// <summary>All fields of a document part; without them Polarion sends only the part IDs.</summary>
+    public const string PartFields = "fields%5Bdocument_parts%5D=%40all";
+
+    /// <summary>Level from the heading tag of the content (heading parts carry no level), else a level attribute, else 1.</summary>
+    private static ListEntry? HeadingOf(JsonElement part)
+    {
+        var content = CapabilityDetector.Attr(part, "content");
+        var text = HtmlText.ToText(content).ReplaceLineEndings(" ").Trim();
+        if (text.Length == 0)
+        {
+            return null;
+        }
+
+        var level = 1;
+        if (content is not null && HeadingTag().Match(content) is { Success: true } m)
+        {
+            level = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+        }
+        else if (part.TryGetProperty("attributes", out var at) && at.TryGetProperty("level", out var l) && l.TryGetInt32(out var n) && n > 0)
+        {
+            level = n;
+        }
+
+        return new ListEntry(null, text, level);
+    }
+
+    [GeneratedRegex(@"<h([1-6])[\s>]", RegexOptions.IgnoreCase)]
+    private static partial Regex HeadingTag();
 
     // ---------------------------------------------------------------- polarion_get_requirements
 

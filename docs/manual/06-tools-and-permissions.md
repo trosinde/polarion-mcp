@@ -15,7 +15,7 @@ block a whole group at once.
 | `polarion_ping` | System | per connection: answers or not, interface, version, page size and detected features |
 | `polarion_list_documents` | Read structure | documents (LiveDocs) of a project with space, ID and title |
 | `polarion_list_fields` | Read structure | fields of a requirement type: ID, name, data type, standard or custom, allowed values, required; plus the project's requirement types and link roles |
-| `polarion_list_requirement_ids` | Read requirements | only requirement IDs and the total, page by page; filters `type`, `status`, `query`, `changedSince`, `document` |
+| `polarion_list_requirement_ids` | Read requirements | only requirement IDs and the total, page by page; filters `type`, `status`, `query`, `changedSince`, `document` (IDs in document order; with `outline` also the chapter headings) |
 | `polarion_get_requirements` | Read requirements | up to 200 requirements per call with the chosen fields (default title, type, status, updated; `all` for every field); rich text as plain text |
 | `polarion_get_links` | Read requirements | linked work items per requirement with role, direction (out, in), ID, type and title |
 | `polarion_update_fields` | Write requirements | changes field values of requirements; preview with old and new values, then per requirement updated, skipped or failed |
@@ -37,6 +37,12 @@ whole sequence for one question.
 **Step 1 – only the IDs.** `polarion_list_requirement_ids` returns IDs and the total, filtered by
 type, status, a Polarion query, a date or a document. For large results it pages: while `more` is
 true, the AI calls again with `nextCursor`.
+
+**Reading a document in order.** With `document`, the IDs come in the order of the document, not
+sorted by ID. With `outline` set to true, the answer also holds the chapter headings (`heading` text
+and `level`) in front of the IDs they head. A filter never leaves an empty chapter, `total` counts only
+requirements, and each page starts with the chapters that are open at its first ID, so the AI can read
+every page on its own.
 
 ![The AI calls polarion_list_requirement_ids with project PROJ-X, type sysReq and status draft and gets 4 IDs](images/chat-requirement-ids.svg)
 

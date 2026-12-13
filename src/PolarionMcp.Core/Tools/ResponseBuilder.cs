@@ -66,6 +66,15 @@ public sealed class ResponseBuilder(int budget, string itemsName)
         return true;
     }
 
+    /// <summary>Takes back items added just before (headings whose ID did not fit).</summary>
+    public void Remove(IEnumerable<JsonNode> items)
+    {
+        foreach (var item in items.Where(_items.Remove))
+        {
+            _itemChars -= Size(item) + 1;
+        }
+    }
+
     /// <summary>The answer as compact JSON. Empty values are left out.</summary>
     public string Build(string summary, int? total, bool more, string? nextCursor = null, IReadOnlyCollection<string>? remainingIds = null, JsonObject? extra = null)
     {
