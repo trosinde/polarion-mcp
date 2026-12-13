@@ -1,6 +1,6 @@
 # Polarion MCP
 
-Polarion MCP lets AI clients such as Claude Code, Claude Desktop, OpenCode and VS Code read
+Polarion MCP lets AI clients such as Claude Code, Claude Desktop, GitHub Copilot, OpenCode and VS Code read
 requirements from Siemens Polarion – under your control: you decide which projects and tools the AI
 may use, every call is logged, and nothing needs admin rights.
 
@@ -23,7 +23,7 @@ first, your approval for every change by default, no overwriting of newer change
 - Windows 10 or 11. No admin rights, no .NET installation.
 - A Polarion server with the REST API enabled, and a personal access token with read access to the
   projects you want to use.
-- An MCP client: Claude Code, Claude Desktop, OpenCode or VS Code with Copilot.
+- An MCP client: Claude Code, Claude Desktop, GitHub Copilot CLI, VS Code with Copilot or OpenCode.
 
 ## Quick start
 

@@ -11,7 +11,7 @@ You ──question──▶ AI client ──tool call──▶ polarion-mcp.exe 
     ◀──answer───           ◀──result─────                   ◀──────────────────────
 ```
 
-An AI client – Claude Code, Claude Desktop, OpenCode or VS Code with Copilot – starts the program
+An AI client – Claude Code, Claude Desktop, GitHub Copilot CLI, VS Code with Copilot or OpenCode – starts the program
 `polarion-mcp.exe` on your computer and talks to it through the Model Context Protocol (MCP). The
 program offers the AI a small set of tools, such as "list the requirement IDs of a project" or
 "read these requirements". When the AI calls one, the program checks your permissions, calls the

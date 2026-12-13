@@ -18,7 +18,7 @@ say when they follow.
 5. [Projects and requirement types](05-projects-and-requirement-types.md) – what counts as a requirement
 6. [Tools and permissions](06-tools-and-permissions.md) – what the AI can call and how you limit it
 7. [Approvals](07-approvals.md) – deciding on single calls
-8. [MCP clients](08-mcp-clients.md) – Claude Code, Claude Desktop, VS Code, OpenCode
+8. [MCP clients](08-mcp-clients.md) – Claude Code, Claude Desktop, Copilot CLI, VS Code, OpenCode
 9. [Activity log](09-activity-log.md) – what was called, when, with what result
 10. [Troubleshooting](10-troubleshooting.md) – what you see and what to do
 11. [Data and privacy](11-data-and-privacy.md) – what is stored where

@@ -12,7 +12,7 @@ stand-alone. All numbers, project and field names are example data.
 | `Connections.dc.html` | 2 · Connections & tokens (detected features) |
 | `Projects.dc.html` | 3 · Projects & fields |
 | `Tools.dc.html` | 4 · Tools & permissions |
-| `Clients.dc.html` | 5 · MCP clients |
+| `Clients.dc.html` | 5 · Connect MCP clients, one card per tool with a CLI \| Desktop toggle (change `unify-client-setup`; same page as in the AzDO MCP Manager) |
 | `Log.dc.html` | 6 · Log |
 | `Tray.dc.html` | 7 · Tray menu & approval window (Phase 2 field changes) |
 | `Setup.dc.html` | 8 · Installation & first start |

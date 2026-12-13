@@ -25,7 +25,7 @@ public sealed class ManagerViewModelTests : IAsyncDisposable
         _host.Start();
         var clientDir = Path.Combine(_h.Root, "clients");
         var setup = new ClientSetupService(@"C:\Users\max.muster\AppData\Local\PolarionMcp\polarion-mcp.exe",
-            new ClientLocations(Path.Combine(clientDir, "claude_desktop_config.json"), Path.Combine(clientDir, "mcp.json")));
+            new ClientLocations(clientDir, Path.Join(clientDir, "Roaming"), Path.Join(clientDir, "Local")));
         _ctx = new ManagerContext(_h.Paths, _h.Store, _h.Clients, _host, setup, _autostart, _shell);
     }
 
@@ -435,7 +435,7 @@ public sealed class ManagerViewModelTests : IAsyncDisposable
         Assert.Equal("POLARION", main.Connections.ShortName);
     }
 
-    [Fact] // Scenarios: Existing servers kept; Written configuration
+    [Fact] // Scenarios: Existing servers kept; Written configuration; Backup created
     public void Client_configuration_keeps_other_servers_and_holds_no_token()
     {
         _h.AddConnection("POLARION", "XPR_FW");
@@ -444,10 +444,10 @@ public sealed class ManagerViewModelTests : IAsyncDisposable
         File.WriteAllText(file, """{ "mcpServers": { "other": { "command": "other.exe" } }, "theme": "dark" }""");
 
         var vm = new ClientsViewModel(_ctx);
-        vm.Refresh();
-        var desktop = vm.Items.Single(i => i.Kind == McpClientKind.ClaudeDesktop);
-        Assert.Equal(McpClientState.NotSetUp, desktop.State);
-        desktop.WriteCommand.Execute(null);
+        var desktop = vm.Tools[0].Desktop;
+        Assert.Equal("not set up", desktop.Status.Text);
+        Assert.Equal(McpClientState.NotSetUp, vm.Items.Single(i => i.Kind == McpClientKind.ClaudeDesktop).State);
+        desktop.Actions.Single(a => a.Text == "Write to config").Command.Execute(null);
 
         var text = File.ReadAllText(file);
         Assert.Contains("\"other\"", text);
@@ -455,36 +455,53 @@ public sealed class ManagerViewModelTests : IAsyncDisposable
         Assert.Contains("\"theme\"", text);
         Assert.Contains("--stdio", text);
         Assert.DoesNotContain(Harness.Token, text);
-        Assert.True(File.Exists(file + ".bak"));
-        Assert.Equal(McpClientState.SetUp, desktop.State);
-
-        desktop.RemoveCommand.Execute(null);
-        Assert.DoesNotContain("\"polarion\"", File.ReadAllText(file));
-        Assert.Contains("\"other\"", File.ReadAllText(file));
+        Assert.DoesNotContain("http", text, StringComparison.Ordinal);
+        var backup = Assert.Single(Directory.GetFiles(Path.GetDirectoryName(file)!, "*.polarion-mcp-backup-*"));
+        Assert.DoesNotContain("\"polarion\"", File.ReadAllText(backup));
+        Assert.Equal(("set up", "Green"), (desktop.Status.Text, desktop.Status.Color));
+        Assert.Equal(McpClientState.SetUp, vm.Items.Single(i => i.Kind == McpClientKind.ClaudeDesktop).State);
+        Assert.StartsWith("Added: Added to", Assert.Single(_shell.Infos), StringComparison.Ordinal);
     }
 
     [Fact] // Scenario: Broken file
     public void Broken_client_configuration_is_left_unchanged()
     {
-        var file = _ctx.ClientSetup.Locations.VsCodeConfig;
+        var file = _ctx.ClientSetup.Locations.VsCodeUserConfig;
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, "{ not json");
         var vm = new ClientsViewModel(_ctx);
-        vm.Refresh();
-        var code = vm.Items.Single(i => i.Kind == McpClientKind.VsCode);
-        code.WriteCommand.Execute(null);
+        var code = vm.Tools[1].Desktop;
+        Assert.Equal(("File faulty", "Red"), (code.Status.Text, code.Status.Color));
+        code.Actions.Single(a => a.Text == "User mcp.json").Command.Execute(null);
         Assert.Equal("{ not json", File.ReadAllText(file));
-        Assert.Equal(ClientSetupService.InvalidJson, code.Message);
+        Assert.StartsWith("Not added: The file was not changed.", Assert.Single(_shell.Errors), StringComparison.Ordinal);
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(file)!, "*backup*"));
     }
 
-    [Fact] // Scenario: WSL path
+    [Fact] // Scenarios: WSL path; Claude Code
     public void Copy_commands_for_claude_code_and_opencode()
     {
         var vm = new ClientsViewModel(_ctx);
-        vm.Refresh();
-        vm.Items.Single(i => i.Kind == McpClientKind.ClaudeCode).CopyCommand.Execute(null);
-        vm.Items.Single(i => i.Kind == McpClientKind.OpenCodeWsl).CopyCommand.Execute(null);
+        vm.Tools[0].Cli.Actions.Single(a => a.Text == "Copy command").Command.Execute(null);
+        var openCode = vm.Tools[2].Cli;
+        openCode.ShowWslCommand!.Execute(null);
+        openCode.Actions.Single(a => a.Text == "Copy JSON").Command.Execute(null);
         Assert.Equal(@"claude mcp add --scope user polarion -- ""C:\Users\max.muster\AppData\Local\PolarionMcp\polarion-mcp.exe"" --stdio", _shell.Copied[0]);
-        Assert.Contains("/mnt/c/Users/max.muster/AppData/Local/PolarionMcp/polarion-mcp.exe", _shell.Copied[1]);
+        Assert.Contains("/mnt/c/Users/max.muster/AppData/Local/PolarionMcp/polarion-mcp.exe", _shell.Copied[1], StringComparison.Ordinal);
+    }
+
+    [Fact] // Scenario: Active client
+    public async Task Overview_lists_five_clients_and_marks_the_active_one()
+    {
+        var vm = new ClientsViewModel(_ctx);
+        Assert.Equal(["Claude Code", "Claude Desktop", "GitHub Copilot CLI", "VS Code / Copilot", "OpenCode"], vm.Items.Select(i => i.Name));
+        Assert.All(vm.Items, i => Assert.Equal("not set up", i.StateText));
+
+        await using var channel = new ManagerChannel(_hub, retryInterval: TimeSpan.FromMilliseconds(100));
+        channel.Start();
+        channel.SetClientName("claude-code");
+        await Eventually.True(() => _host.Instances.Any(i => i.ClientName == "claude-code"));
+        vm.Refresh();
+        Assert.Equal("active", vm.Items.Single(i => i.Kind == McpClientKind.ClaudeCode).StateText);
     }
 }

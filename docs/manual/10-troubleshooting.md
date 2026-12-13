@@ -144,9 +144,44 @@ or server start.
 
 ## The AI client shows no Polarion tools
 
-- Check the path to `polarion-mcp.exe` in the client configuration ([chapter 8](08-mcp-clients.md)).
+- Check that "MCP clients" in the Manager shows the client as "set up", and restart the client
+  ([chapter 8](08-mcp-clients.md)).
+- Check the path to `polarion-mcp.exe` in the client configuration.
 - Run `polarion-mcp.exe --version` in a terminal.
 - The server writes its diagnostics to stderr; most clients show them in their MCP log.
+
+## The Manager's MCP clients page says
+
+### File faulty, Not added
+
+> “Not added” – “The file was not changed.” and the reason
+
+The client's configuration file is not valid JSON, so the Manager writes nothing into it; the side
+shows "File faulty". Fix the file in an editor, or use "Copy prompt" and let the assistant do the
+setup ([chapter 8](08-mcp-clients.md#setup-prompt)). Without a reason (only a Windows message), the
+file is read-only or open in the client: quit the client and try again.
+
+### OpenCode: entry on both levels
+
+> “polarion” is under “mcp” and under “mcp” → “servers” – keep one
+
+`opencode.json` has the entry `polarion` directly under `mcp` (OpenCode 1.x) and under `mcp` →
+`servers` (OpenCode 2.x); the side shows "check". Keep the level of your OpenCode version
+(`opencode --version`) and delete the other entry, or use "Copy prompt" and paste it into OpenCode.
+
+### Copilot CLI not found
+
+> Copilot CLI (“copilot”) not found on PATH – copy the command or write the file.
+
+The command `copilot` is not on the search path. "Write to config" writes the entry without the
+CLI; or "Copy command" and run it in a terminal where `copilot` works.
+
+### Claude Code not found
+
+> Claude Code CLI (“claude”) not found. Copy the command and run it in a terminal.
+
+"Run" needs the command `claude` on the search path. Use "Copy command" and run it in a terminal
+where `claude` works.
 
 ## Sending details for an unknown instance
 
