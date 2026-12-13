@@ -263,7 +263,7 @@ public sealed partial class DocumentationTests
     public void Manager_screenshots_are_shown()
     {
         var all = string.Join("\n", Documents().Select(d => d.Text));
-        foreach (var page in new[] { "overview", "connections", "projects", "permissions", "clients", "log", "approval", "first-start" })
+        foreach (var page in new[] { "overview", "connections", "projects", "permissions", "clients", "log", "approval" })
         {
             Assert.Contains($"images/manager-{page}.png", all);
         }

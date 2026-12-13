@@ -18,8 +18,8 @@ will differ.
 ## Step 1: Install and check it
 
 Download `PolarionMcp-win-Setup.exe` from the latest release on GitHub and run it
-([chapter 3](03-installation.md) has the details). It needs no admin rights and starts the Manager,
-which guides you through the following steps as well. This chapter also shows the command line;
+([chapter 3](03-installation.md) has the details). It needs no admin rights and starts the Manager;
+each step below can also be done there, in "Connections & tokens" and "Projects & fields". This chapter also shows the command line;
 give the server a short name for this PowerShell session, so the commands below work as shown:
 
 ```powershell

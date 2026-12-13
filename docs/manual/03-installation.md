@@ -31,10 +31,8 @@ The programs are signed with the certificate `CN=Polarion MCP Manager`; its thum
 1. Run `PolarionMcp-win-Setup.exe`. No admin rights, no UAC prompt.
 2. The setup installs into `%LOCALAPPDATA%\PolarionMcp\`, creates the Start menu entry
    "Polarion MCP Manager", turns on "Start with Windows" and starts the Manager.
-3. The first start guides you through the connection and the MCP clients
+3. Set up the connection in "Connections & tokens" and the projects in "Projects & fields"
    ([chapter 2](02-getting-started.md)).
-
-![The first-start window of Polarion MCP Manager at the step Connection](images/manager-first-start.png)
 
 The server is always at `%LOCALAPPDATA%\PolarionMcp\current\polarion-mcp.exe`, also after updates,
 so the MCP client settings never need changing. The Manager registers exactly this path.

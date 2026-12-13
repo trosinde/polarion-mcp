@@ -424,40 +424,15 @@ public sealed class ManagerViewModelTests : IAsyncDisposable
     }
 
     [Fact] // Scenario: Nothing set up
-    public async Task First_start_runs_connection_then_clients()
+    public void Without_a_connection_the_main_window_offers_a_new_connection()
     {
         var main = new MainViewModel(_ctx);
-        Assert.True(main.NeedsFirstStart);
-        var wizard = new FirstStartViewModel(_ctx);
-        Assert.Equal(FirstStartStep.Connection, wizard.Step);
-        var closed = false;
-        wizard.Closed += (_, _) => closed = true;
+        main.Load();
 
-        wizard.Connection.Url = Harness.Url;
-        wizard.Connection.Token = "wrong-token-value";
-        await wizard.Connection.SaveCommand.ExecuteAsync();
-        Assert.Equal(FirstStartStep.Connection, wizard.Step);
-
-        wizard.Connection.Token = Harness.Token;
-        await wizard.Connection.SaveCommand.ExecuteAsync();
-        Assert.Equal(FirstStartStep.Clients, wizard.Step);
-        wizard.NextCommand.Execute(null);
-        Assert.Equal(FirstStartStep.Done, wizard.Step);
-        wizard.FinishCommand.Execute(null);
-        Assert.True(closed);
-        Assert.False(main.NeedsFirstStart);
-    }
-
-    [Fact]
-    public void First_start_skip_saves_nothing()
-    {
-        var wizard = new FirstStartViewModel(_ctx);
-        var closed = false;
-        wizard.Closed += (_, _) => closed = true;
-        wizard.Connection.Url = Harness.Url;
-        wizard.SkipCommand.Execute(null);
-        Assert.True(closed);
         Assert.Empty(_h.Store.Connections);
+        Assert.Equal(Page.Overview, main.Page);
+        Assert.True(main.Connections.IsNew);
+        Assert.Equal("POLARION", main.Connections.ShortName);
     }
 
     [Fact] // Scenarios: Existing servers kept; Written configuration

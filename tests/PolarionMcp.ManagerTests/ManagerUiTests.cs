@@ -293,21 +293,6 @@ public sealed class ManagerUiTests
         window!.CloseForExit();
     });
 
-    [Fact] // Scenario: Nothing set up
-    public Task First_start_renders_at_the_connection_step() => Wpf.RunAsync(async () =>
-    {
-        await using var scene = await Scene.CreateAsync(empty: true);
-        Assert.True(new MainViewModel(scene.Context).NeedsFirstStart);
-        var wizard = new FirstStartViewModel(scene.Context);
-        Assert.Equal(FirstStartStep.Connection, wizard.Step);
-        Wpf.Errors.Take();
-        var window = new FirstStartWindow(wizard);
-        var png = Wpf.Render(window);
-        NoBindingErrors("first start");
-        Save("manager-first-start", png);
-        window.Close();
-    });
-
     [Fact]
     public Task Dark_theme_renders() => Wpf.RunAsync(async () =>
     {
