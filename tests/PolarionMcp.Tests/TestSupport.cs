@@ -385,7 +385,7 @@ internal sealed class FakePolarion : HttpMessageHandler
         if (parts is ["projects", var p7, "spaces", var space2, "documents", var docId, "parts"])
         {
             var doc = docs.FirstOrDefault(d => d.Space == space2 && d.Id == docId);
-            return doc is null ? NotFound() : List(doc.WorkItemIds.Select(w => (object)new
+            return doc is null ? NotFound() : List(doc.WorkItemIds.Select(w => w.StartsWith('#') ? HeadingPart(p7, space2, docId, w) : (object)new
             {
                 type = "document_parts",
                 id = $"{p7}/{space2}/{docId}/workitem_{w}",
@@ -395,6 +395,20 @@ internal sealed class FakePolarion : HttpMessageHandler
         }
 
         return NotFound();
+    }
+
+    /// <summary>A "#2 Title" entry of <see cref="FakeDocument.WorkItemIds"/> is a chapter heading of level 2, as Polarion sends it: with the work item of the chapter and the level only in the HTML.</summary>
+    private static object HeadingPart(string project, string space, string doc, string entry)
+    {
+        var level = entry[1] - '0';
+        var title = entry[3..];
+        return new
+        {
+            type = "document_parts",
+            id = $"{project}/{space}/{doc}/heading_{title}",
+            attributes = new { type = "heading", content = $"<h{level} id=\"polarion_wiki macro name=module-workitem;params=id=H-{level}\">{title}</h{level}>" },
+            relationships = new { workItem = new { data = new { type = "workitems", id = $"{project}/H-{level}" } } },
+        };
     }
 
     /// <summary>Projects whose token may read but not write: changes answer 403.</summary>

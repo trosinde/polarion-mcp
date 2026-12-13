@@ -8,8 +8,9 @@
 
 ## D2 Headings
 
-Document parts of type `heading` carry `level` and `content` (HTML) in the example answer
-`tests/fixtures/document-parts.json`. With `outline` true, the answer list holds, in document order,
+Document parts of type `heading` carry `content` (HTML) in the example answer
+`tests/fixtures/document-parts.json`. The level is the number of the heading tag in the content (`<h2>` is 2);
+a `level` attribute is used only if there is no tag. With `outline` true, the answer list holds, in document order,
 the IDs as strings and the headings as objects `{"heading": "<plain text>", "level": <n>}`.
 
 A heading is kept only if a requirement that passes the filters follows before the next heading of
@@ -22,9 +23,15 @@ The cursor counts requirements only. A page starts with the headings that lead t
 (the path of open chapters), so each page can be read on its own. The cursor hash includes
 `outline`.
 
-## D4 Open question for the real instance
+## D4 Result of the spike on a real instance
 
-Older LiveDocs can hold chapters as work items of type `heading` (parts of type `workitem`) instead
-of parts of type `heading`. Before implementation, the spike in `spike.md` checks on a real server which
-form it uses. If it is the work-item form, those work items are treated as headings by their type, not as
-requirements.
+Checked on 3 LiveDocs of a company server (GET only, counts only): chapters are document parts of type
+`heading`, and each of them also has a `workItem` reference (the chapter is a work item too). Part types seen:
+`heading`, `workitem`, `normal`, `toc`, `table`, `pagebreak`. Two findings shape the implementation:
+
+- Without `fields[document_parts]=@all` the server sends only the part IDs: no type, no content, no
+  `workItem` reference. The parts are therefore always read with all fields (this also makes the existing
+  `document` filter work there).
+- A heading part has no `level`; the level is in the heading tag of the content (D2).
+
+Parts of type `heading` are never taken as requirements, although they reference a work item.

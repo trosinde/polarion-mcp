@@ -128,11 +128,11 @@ public sealed class LivePolarionTests
         for (var i = 0; i < documents.Count; i++)
         {
             var (space, doc) = documents[i];
-            var parts = await client.GetAllAsync(PolarionPaths.DocumentParts(project, space, doc), RequirementTools.MaxDocumentParts, ct);
+            var parts = await client.GetAllAsync(PolarionPaths.DocumentParts(project, space, doc), RequirementTools.MaxDocumentParts, ct, RequirementTools.PartFields);
             var partTypes = parts.Items.GroupBy(pt => CapabilityDetector.Attr(pt, "type") ?? "(none)")
                 .Select(g => $"{g.Key}={g.Count()}");
             var levels = parts.Items.Where(pt => CapabilityDetector.Attr(pt, "type") == "heading")
-                .GroupBy(pt => pt.TryGetProperty("attributes", out var at) && at.TryGetProperty("level", out var l) ? l.ToString() : "?")
+                .GroupBy(pt => System.Text.RegularExpressions.Regex.Match(CapabilityDetector.Attr(pt, "content") ?? "", @"<h([1-6])[\s>]", System.Text.RegularExpressions.RegexOptions.IgnoreCase) is { Success: true } m ? m.Groups[1].Value : "?")
                 .OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"L{g.Key}={g.Count()}");
             headingParts += parts.Items.Count(pt => CapabilityDetector.Attr(pt, "type") == "heading");
 

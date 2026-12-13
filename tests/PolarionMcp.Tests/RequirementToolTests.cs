@@ -435,16 +435,67 @@ public sealed class ListRequirementIdsTests : IDisposable
     }
 
     [Fact]
-    public async Task Document_filter_reads_the_parts_and_keeps_only_requirements()
+    public async Task Document_order_follows_the_parts_and_only_requirements_stay()
     {
         _h.Polarion.Documents["XPR_FW"] = [new("Specs", "SRS", "System Requirements", ["XPR-900", "XPR-40", "XPR-12"])];
         var (r, json) = await _h.Call("polarion_list_requirement_ids", ("project", "XPR_FW"), ("document", "Specs/SRS"));
         Assert.False(r.IsError, r.Text);
-        Assert.Equal(["XPR-12", "XPR-40"], json!["ids"].Strings());
+        Assert.Equal(["XPR-40", "XPR-12"], json!["ids"].Strings());
         Assert.Equal(2, json["total"]!.GetValue<int>());
+        Assert.Contains(_h.Polarion.Paths(), p => p.Contains("/parts?", StringComparison.Ordinal) && Uri.UnescapeDataString(p).Contains("fields[document_parts]=@all", StringComparison.Ordinal));
 
         var (missing, _) = await _h.Call("polarion_list_requirement_ids", ("project", "XPR_FW"), ("document", "Specs/NOPE"));
         Assert.StartsWith("Unknown document “Specs/NOPE” in XPR_FW", missing.Text);
+    }
+
+    private void SeedOutline()
+    {
+        foreach (var id in new[] { "XPR-1", "XPR-2", "XPR-3", "XPR-4" })
+        {
+            _h.Polarion.Add("XPR_FW", id, "sysReq", "t");
+        }
+
+        _h.Polarion.Documents["XPR_FW"] =
+            [new("Specs", "SRS", "SRS", ["#1 Intro", "#2 Scope", "XPR-3", "#2 Empty", "#1 Design", "#2 Parts", "XPR-1", "XPR-3", "XPR-2", "#1 Appendix", "#2 Notes", "XPR-4"])];
+    }
+
+    [Fact] // Scenario: Outline
+    public async Task Outline_headings_come_before_their_ids_and_empty_chapters_are_left_out()
+    {
+        SeedOutline();
+        var (r, json) = await _h.Call("polarion_list_requirement_ids", ("project", "XPR_FW"), ("document", "Specs/SRS"), ("outline", true), ("status", new[] { "open" }));
+        Assert.False(r.IsError, r.Text);
+        Assert.Equal(4, json!["total"]!.GetValue<int>());
+        Assert.Equal(
+            ["Intro/1", "Scope/2", "XPR-3", "Design/1", "Parts/2", "XPR-1", "XPR-2", "Appendix/1", "Notes/2", "XPR-4"],
+            json["ids"]!.AsArray().Select(n => n is JsonObject o ? $"{o["heading"]}/{o["level"]}" : n!.GetValue<string>()));
+    }
+
+    [Fact]
+    public async Task Outline_paging_starts_each_page_with_its_open_chapters()
+    {
+        SeedOutline();
+        _h.Budget(10_000);
+        _h.EditConnection("POLARION", c => c.Detection!.PageSizeLimit = 2);
+        var (_, first) = await _h.Call("polarion_list_requirement_ids", ("project", "XPR_FW"), ("document", "Specs/SRS"), ("outline", true));
+        Assert.Equal(["Intro/1", "Scope/2", "XPR-3", "Design/1", "Parts/2", "XPR-1"], Flatten(first));
+        var (_, second) = await _h.Call("polarion_list_requirement_ids", ("project", "XPR_FW"), ("document", "Specs/SRS"), ("outline", true), ("cursor", first!["nextCursor"]!.GetValue<string>()));
+        Assert.Equal(["Design/1", "Parts/2", "XPR-2", "Appendix/1", "Notes/2", "XPR-4"], Flatten(second));
+        Assert.False(second!["more"]!.GetValue<bool>());
+
+        var (r, _) = await _h.Call("polarion_list_requirement_ids", ("project", "XPR_FW"), ("document", "Specs/SRS"), ("cursor", first["nextCursor"]!.GetValue<string>()));
+        Assert.Equal("Cursor does not match this query – start again without cursor", r.Text);
+
+        static IEnumerable<string> Flatten(JsonNode? json) =>
+            json!["ids"]!.AsArray().Select(n => n is JsonObject o ? $"{o["heading"]}/{o["level"]}" : n!.GetValue<string>());
+    }
+
+    [Fact] // Scenario: Outline without document
+    public async Task Outline_needs_a_document()
+    {
+        var (r, _) = await _h.Call("polarion_list_requirement_ids", ("project", "XPR_FW"), ("outline", true));
+        Assert.True(r.IsError);
+        Assert.Equal("outline needs document", r.Text);
     }
 
     [Fact] // Scenario: Requirements only – no mapping
