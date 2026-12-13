@@ -246,16 +246,16 @@ public sealed class ClientsViewModel : ObservableObject
         claudeCode.WindowsActions.Add(new("Copy command", Copy(() => setup.ClaudeCodeCommand)));
 
         var claudeDesktop = Side(McpClientKind.ClaudeDesktop, "Claude Desktop", true,
-            $"{locations.ClaudeDesktopConfig} · “mcpServers”", ClientSetupService.EntryText(setup.ClaudeDesktopEntry()));
+            $"{setup.DisplayPath(locations.ClaudeDesktopConfig)} · “mcpServers”", ClientSetupService.EntryText(setup.ClaudeDesktopEntry()));
         claudeDesktop.WindowsActions.Add(new("Write to config", new RelayCommand(() => Write(setup.WriteClaudeDesktop)), true));
 
         var copilotCli = Side(McpClientKind.CopilotCli, "Copilot CLI", false,
-            $"{locations.CopilotCliConfig} · “mcpServers”", setup.CopilotCliCommand);
+            $"{setup.DisplayPath(locations.CopilotCliConfig)} · “mcpServers”", setup.CopilotCliCommand);
         copilotCli.WindowsActions.Add(new("Write to config", new RelayCommand(() => Write(setup.WriteCopilotCli)), true));
         copilotCli.WindowsActions.Add(new("Copy command", Copy(() => setup.CopilotCliCommand)));
 
         var vscode = Side(McpClientKind.VsCode, "VS Code", true,
-            $"{locations.VsCodeUserConfig} · “servers”", ClientSetupService.EntryText(setup.VsCodeEntry()));
+            $"{setup.DisplayPath(locations.VsCodeUserConfig)} · “servers”", ClientSetupService.EntryText(setup.VsCodeEntry()));
         vscode.WindowsActions.Add(new("User mcp.json", new RelayCommand(() => Write(() => setup.WriteVsCode())), true));
         vscode.WindowsActions.Add(new("Workspace .vscode/mcp.json …", new RelayCommand(WriteWorkspace)));
 
@@ -265,7 +265,7 @@ public sealed class ClientsViewModel : ObservableObject
         var openCode = new ClientCard(McpClientKind.OpenCode, "OpenCode", false)
         {
             HasPlatformSwitch = true,
-            WindowsLocation = locations.OpenCodeConfig,
+            WindowsLocation = setup.DisplayPath(locations.OpenCodeConfig),
             WslLocation = ClientSetupService.OpenCodeWslConfig + " (in WSL) · the Manager cannot write into WSL",
             WindowsSnippet = windowsSnippet,
             WslSnippet = wslSnippet,

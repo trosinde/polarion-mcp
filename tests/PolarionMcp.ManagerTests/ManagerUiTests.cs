@@ -19,6 +19,10 @@ namespace PolarionMcp.ManagerTests;
 /// </summary>
 internal sealed class Scene : IAsyncDisposable
 {
+    public const double ScreenshotWidth = 1344;
+
+    public const double ScreenshotHeight = 820;
+
     public const string ServerExe = @"C:\Users\max.muster\AppData\Local\PolarionMcp\current\polarion-mcp.exe";
 
     private Scene(Harness h, InMemoryPipeHub hub, ManagerHost host, ManagerChannel channel, ManagerContext ctx)
@@ -207,7 +211,8 @@ public sealed class ManagerUiTests
         }
 
         Wpf.Errors.Take();
-        var window = new MainWindow(vm);
+        // Manual screenshots at the size of the AzDO MCP screenshots, so tables and cards are not cut off.
+        var window = new MainWindow(vm) { Width = Scene.ScreenshotWidth, Height = Scene.ScreenshotHeight };
         try
         {
             var png = Wpf.Render(window);

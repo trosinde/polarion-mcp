@@ -99,11 +99,27 @@ public sealed class ClientSetupService(string serverExe, ClientLocations locatio
     {
         get
         {
-            var root = Locations.LocalAppData.TrimEnd('\\', '/');
-            var inside = root.Length > 0 && ServerExe.Length > root.Length
-                && ServerExe.StartsWith(root, StringComparison.OrdinalIgnoreCase) && ServerExe[root.Length] is '\\' or '/';
-            return inside ? "%LOCALAPPDATA%" + ServerExe[root.Length..] : ServerExe;
+            var shown = DisplayPath(ServerExe);
+            return shown.StartsWith("%LOCALAPPDATA%", StringComparison.Ordinal) ? shown : ServerExe;
         }
+    }
+
+    /// <summary>
+    /// A client file as the page shows it: <c>%APPDATA%\…</c> or <c>%USERPROFILE%\…</c> in place of the user's
+    /// folders, as the manual writes them.
+    /// </summary>
+    public string DisplayPath(string path)
+    {
+        foreach (var (root, name) in new[] { (Locations.AppData, "%APPDATA%"), (Locations.LocalAppData, "%LOCALAPPDATA%"), (Locations.UserProfile, "%USERPROFILE%") })
+        {
+            var r = root.TrimEnd('\\', '/');
+            if (r.Length > 0 && path.Length > r.Length && path.StartsWith(r, StringComparison.OrdinalIgnoreCase) && path[r.Length] is '\\' or '/')
+            {
+                return name + path[r.Length..];
+            }
+        }
+
+        return path;
     }
 
     public static string DisplayName(McpClientKind kind) => kind switch
