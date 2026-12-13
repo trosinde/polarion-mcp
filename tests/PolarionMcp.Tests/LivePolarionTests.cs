@@ -146,9 +146,8 @@ public sealed class LivePolarionTests
             {
                 var page = await client.GetAllAsync(
                     $"{PolarionPaths.WorkItems(project)}?query={Uri.EscapeDataString(RequirementScope.IdTerm(chunk))}&{WorkItemReader.FieldsParam(["type"])}", chunk.Length, ct);
-                foreach (var item in page.Items)
+                foreach (var type in page.Items.Select(item => CapabilityDetector.Attr(item, "type") ?? "(none)"))
                 {
-                    var type = CapabilityDetector.Attr(item, "type") ?? "(none)";
                     types[type] = types.GetValueOrDefault(type) + 1;
                 }
             }

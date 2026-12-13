@@ -69,12 +69,9 @@ public sealed class ResponseBuilder(int budget, string itemsName)
     /// <summary>Takes back items added just before (headings whose ID did not fit).</summary>
     public void Remove(IEnumerable<JsonNode> items)
     {
-        foreach (var item in items)
+        foreach (var item in items.Where(_items.Remove))
         {
-            if (_items.Remove(item))
-            {
-                _itemChars -= Size(item) + 1;
-            }
+            _itemChars -= Size(item) + 1;
         }
     }
 
