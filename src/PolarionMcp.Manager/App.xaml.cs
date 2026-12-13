@@ -78,7 +78,11 @@ public partial class App : Application
         var store = new ConnectionStore(paths, SecretProtectors.CreateDefault());
         _host = new ManagerHost(new NamedPipeServerTransport(pipe));
         var exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "PolarionMcp.Manager.exe");
-        var setup = new ClientSetupService(Path.Combine(AppContext.BaseDirectory, "polarion-mcp.exe"), ClientLocations.ForCurrentUser());
+        _updater = new Updater();
+        var setup = new ClientSetupService(Path.Combine(AppContext.BaseDirectory, "polarion-mcp.exe"), ClientLocations.ForCurrentUser())
+        {
+            IsInstalled = _updater.IsInstalled,
+        };
         var ctx = new ManagerContext(paths, store, new PolarionClientFactory(), _host, setup,
             new RegistryAutostart(exe), new WindowsShell(), new WpfDispatcher(Dispatcher));
         ViewModel = new MainViewModel(ctx);
@@ -98,7 +102,6 @@ public partial class App : Application
             ShowMain();
         }
 
-        _updater = new Updater();
         _ = CheckForUpdatesAsync(interactive: false);
     }
 

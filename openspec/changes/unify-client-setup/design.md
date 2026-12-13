@@ -48,7 +48,7 @@ cannot be parsed shows "File faulty" and is not written.
 
 AzDO names its default project in the second question. Polarion MCP has no default project. The question uses the first
 visible project of the first connection, in the order of `connections.json`; without one only the first question is
-shown. The question is computed on refresh, so the wizard shows it right after the connection was added. It is shown on
+shown. The question is computed on refresh, so the page shows it right after a connection was added. It is shown on
 the page only; prompts never contain a project name.
 
 ## D8 Dialogs

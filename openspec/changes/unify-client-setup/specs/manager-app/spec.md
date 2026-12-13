@@ -22,7 +22,7 @@ up". "Pause" SHALL pause all instances and "Resume" SHALL resume them.
 
 ### Requirement: MCP clients page
 
-The page SHALL show "Connect MCP clients", the note that each client starts `polarion-mcp.exe --stdio` itself and tokens stay in the user profile, the program path with the note that it stays the same after updates and "Copy path", and one card per tool: Claude, GitHub Copilot, OpenCode. The step "MCP clients" of the first-start wizard SHALL show the same page.
+The page SHALL show "Connect MCP clients", the note that each client starts `polarion-mcp.exe --stdio` itself and tokens stay in the user profile, the program path with the note that it stays the same after updates and "Copy path", and one card per tool: Claude, GitHub Copilot, OpenCode.
 
 #### Scenario: Path shown
 - **WHEN** the app runs from the installed location

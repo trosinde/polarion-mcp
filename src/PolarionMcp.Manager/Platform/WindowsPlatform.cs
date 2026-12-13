@@ -64,6 +64,18 @@ public sealed class WindowsShell : IShell
 
     public bool Confirm(string question) =>
         MessageBox.Show(Application.Current.MainWindow, question, "Polarion MCP Manager", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+
+    public void ShowInfo(string title, string message) =>
+        MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.OK, MessageBoxImage.Information);
+
+    public void ShowError(string title, string message) =>
+        MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    public string? PickFolder(string title)
+    {
+        var dialog = new OpenFolderDialog { Title = title };
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FolderName : null;
+    }
 }
 
 /// <summary>Posts pipe-host events to the WPF UI thread.</summary>

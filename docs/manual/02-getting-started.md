@@ -10,7 +10,7 @@ You need:
 - the address of your Polarion server, for example `https://polarion.example.local/polarion`;
 - a Polarion account that can read at least one project;
 - an AI client that supports MCP. This chapter uses Claude Code; [chapter 8](08-mcp-clients.md)
-  shows Claude Desktop, VS Code and OpenCode.
+  shows Claude Desktop, Copilot CLI, VS Code and OpenCode.
 
 The screenshots come from a test server that simulates Polarion. Your project names, IDs and numbers
 will differ.
@@ -153,4 +153,4 @@ tool. All messages and what to do are in [chapter 10](10-troubleshooting.md).
 - Limit what the AI may do, per tool and per project: [chapter 6](06-tools-and-permissions.md).
 - Add a second Polarion server or replace a token: [chapter 4](04-connections-and-tokens.md).
 - See what was called: [chapter 9](09-activity-log.md).
-- Use the server in Claude Desktop, VS Code or OpenCode: [chapter 8](08-mcp-clients.md).
+- Use the server in Claude Desktop, Copilot CLI, VS Code or OpenCode: [chapter 8](08-mcp-clients.md).

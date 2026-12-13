@@ -19,7 +19,7 @@ namespace PolarionMcp.ManagerTests;
 /// </summary>
 internal sealed class Scene : IAsyncDisposable
 {
-    public const string ServerExe = @"C:\Users\max.muster\AppData\Local\PolarionMcp\polarion-mcp.exe";
+    public const string ServerExe = @"C:\Users\max.muster\AppData\Local\PolarionMcp\current\polarion-mcp.exe";
 
     private Scene(Harness h, InMemoryPipeHub hub, ManagerHost host, ManagerChannel channel, ManagerContext ctx)
     {
@@ -98,10 +98,12 @@ internal sealed class Scene : IAsyncDisposable
         host.Start();
         var clients = Path.Combine(h.Root, "clients");
         Directory.CreateDirectory(clients);
-        var setup = new ClientSetupService(ServerExe, new ClientLocations(Path.Combine(clients, "claude_desktop_config.json"), Path.Combine(clients, "mcp.json")));
+        // The client files live in the test folder; %LOCALAPPDATA% is the placeholder user's, so the page shows
+        // %LOCALAPPDATA%\PolarionMcp\current\polarion-mcp.exe.
+        var setup = new ClientSetupService(ServerExe, new ClientLocations(clients, Path.Join(clients, "Roaming"), @"C:\Users\max.muster\AppData\Local"));
         if (!empty)
         {
-            setup.Write(McpClientKind.ClaudeDesktop);
+            setup.WriteClaudeDesktop();
         }
 
         var ctx = new ManagerContext(h.Paths, h.Store, h.Clients, host, setup, new MemoryAutostart(), new RecordingShell(),

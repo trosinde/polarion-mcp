@@ -45,7 +45,7 @@ the product name, server name, program path, secrets and test questions are thos
 - `PolarionMcp.Manager.Core`: `Services/ClientSetup.cs`, a JSONC editor taken over from AzDO MCP, `IShell` (message and
   folder dialogs), `ClientsViewModel.cs`, `OverviewViewModel.cs`.
 - `PolarionMcp.Manager`: `Views/ClientsView.xaml`, `Views/OverviewView.xaml`, `Platform/WindowsPlatform.cs`,
-  `App.xaml.cs`. The first-start wizard shows the same page in its step "MCP clients".
+  `App.xaml.cs`.
 - Tests, manual chapters 8 and 10, client lists in README and manual, screenshots.
 - No new packages, no change to the server, the tools or the write features.
 

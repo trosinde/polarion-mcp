@@ -126,7 +126,7 @@
           <ItemsControl ItemsSource="{Binding Clients.Items}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <UniformGrid Columns="4" />
+                <UniformGrid Columns="5" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
