@@ -29,7 +29,8 @@ UI proposal (`docs/konzept/ui-proposal/`) describe.
      client's configuration with a backup), OpenCode in WSL (copy JSON); state per client.
   6. **Log**: activity log with filters for period, client, project and result; CSV export; open
      the folder.
-- **First start**: a short wizard (connection, MCP clients, done) when no connection exists.
+- **First start**: no separate setup window; the connection is set up in "Connections & tokens", the
+  projects in "Projects & fields".
 - **Start with Windows**: per-user entry under `HKCU\...\Run`, switchable in the tray menu.
 - Light and dark mode follow Windows.
 - Manual: chapter "Approvals" is written; the chapters on connections, projects, permissions,

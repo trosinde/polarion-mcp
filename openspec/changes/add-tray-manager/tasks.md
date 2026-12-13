@@ -20,7 +20,7 @@
 - [x] 3.5 Tools & permissions (groups and tools per level, inherited faded, reset, effective mode, System not editable, no write or history group); verify with Linux view model tests that save and reload `permissions.json` and compare with `PermissionResolver`.
 - [x] 3.6 MCP clients (states, write with backup, refuse invalid JSON, copy command, WSL snippet, remove); verify with Linux service tests on temporary files and a test that no written file contains the token of a test connection.
 - [x] 3.7 Log (period, client, project and result filters, summary, Export CSV, Open folder); verify with Linux view model tests on a fixture log and the exported CSV.
-- [x] 3.8 First-start wizard (Connection, MCP clients, Done, "Skip, set up later"); verify with Linux view model tests and a Windows render test.
+- [x] 3.8 First start without a separate window (the first-start wizard was removed after owner feedback: it opened on its own and duplicated "Connections & tokens"); verify with a Linux view model test.
 
 ## 4. Build, docs and checks
 

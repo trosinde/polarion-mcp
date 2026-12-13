@@ -120,14 +120,15 @@ It SHALL show metadata only, as stored.
 
 ### Requirement: First start
 
-When no connection exists, the Manager SHALL open a first-start wizard with the steps "Connection",
-"MCP clients" and "Done". The connection step SHALL use the same test as the view "Connections &
-tokens"; "Skip, set up later" SHALL close the wizard without saving.
+When no connection exists, the Manager SHALL start like with connections: it SHALL NOT open a
+separate setup window. The connection is set up in the view "Connections & tokens", the projects in
+the view "Projects & fields".
 
 #### Scenario: Nothing set up
 
-- **WHEN** the Manager starts and `connections.json` holds no connection
-- **THEN** the wizard opens at the step "Connection"
+- **WHEN** the Manager starts without `--tray` and `connections.json` holds no connection
+- **THEN** the main window opens on the overview, no other window opens, and "Connections & tokens"
+  shows the form for a new connection
 
 ### Requirement: Manager stays in the user profile
 
@@ -149,7 +150,7 @@ profile, the Manager SHALL start from it and register the `polarion-mcp.exe` nex
 #### Scenario: Try from the artifact
 
 - **WHEN** the owner downloads the ZIP of a green CI run, unpacks it and starts `PolarionMcp.Manager.exe`
-- **THEN** the first-start wizard opens, and the client setup uses the path of the unpacked `polarion-mcp.exe`
+- **THEN** the main window opens, and the client setup uses the path of the unpacked `polarion-mcp.exe`
 
 ### Requirement: Main window as in the AzDO MCP Manager
 

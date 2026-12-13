@@ -93,11 +93,7 @@ public partial class App : Application
         _ticker.Tick += (_, _) => ViewModel.Approvals.Tick();
         _ticker.Start();
 
-        if (ViewModel.NeedsFirstStart)
-        {
-            ShowFirstStart();
-        }
-        else if (!e.Args.Contains("--tray"))
+        if (!e.Args.Contains("--tray"))
         {
             ShowMain();
         }
@@ -191,18 +187,6 @@ public partial class App : Application
         _main.Topmost = true;
         _main.Topmost = false;
         _main.Focus();
-    }
-
-    private void ShowFirstStart()
-    {
-        var wizard = new FirstStartWindow(new FirstStartViewModel(ViewModel!.Context));
-        wizard.Closed += (_, _) =>
-        {
-            ViewModel.Load();
-            ShowMain();
-        };
-        wizard.Show();
-        wizard.Activate();
     }
 
     private void ShowApproval(bool show)

@@ -126,67 +126,6 @@ public sealed class TrayViewModel : ObservableObject
     }
 }
 
-/// <summary>Steps of the first-start wizard.</summary>
-public enum FirstStartStep
-{
-    Connection,
-    Clients,
-    Done,
-}
-
-/// <summary>First-start wizard (spec manager-app, "First start"): the same test as "Connections &amp; tokens".</summary>
-public sealed class FirstStartViewModel : ObservableObject
-{
-    private FirstStartStep _step = FirstStartStep.Connection;
-
-    public FirstStartViewModel(ManagerContext ctx)
-    {
-        Connection = new ConnectionsViewModel(ctx);
-        Clients = new ClientsViewModel(ctx);
-        Connection.Load();
-        Connection.SaveCommand.Completed += (_, _) =>
-        {
-            if (ctx.Store.Connections.Count > 0 && !Connection.Failed)
-            {
-                Clients.Refresh();
-                Step = FirstStartStep.Clients;
-            }
-        };
-        NextCommand = new RelayCommand(() => Step = Step == FirstStartStep.Clients ? FirstStartStep.Done : Step, () => Step == FirstStartStep.Clients);
-        SkipCommand = new RelayCommand(() => Closed?.Invoke(this, EventArgs.Empty));
-        FinishCommand = new RelayCommand(() => Closed?.Invoke(this, EventArgs.Empty));
-    }
-
-    /// <summary>The wizard should close.</summary>
-    public event EventHandler? Closed;
-
-    public ConnectionsViewModel Connection { get; }
-
-    public ClientsViewModel Clients { get; }
-
-    public FirstStartStep Step
-    {
-        get => _step;
-        private set
-        {
-            if (Set(ref _step, value))
-            {
-                OnPropertyChanged(nameof(StepIndex));
-                NextCommand.Refresh();
-            }
-        }
-    }
-
-    public int StepIndex => (int)Step;
-
-    public RelayCommand NextCommand { get; }
-
-    /// <summary>"Skip, set up later": closes without saving.</summary>
-    public RelayCommand SkipCommand { get; }
-
-    public RelayCommand FinishCommand { get; }
-}
-
 /// <summary>The main window: navigation and the view models of all pages.</summary>
 public sealed class MainViewModel : ObservableObject
 {
@@ -221,8 +160,6 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public ManagerContext Context => _ctx;
-
-    public bool NeedsFirstStart => _ctx.Store.Connections.Count == 0;
 
     public Page Page
     {

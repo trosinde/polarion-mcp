@@ -41,8 +41,8 @@ Polarion MCP – portable build to try
 
 1. Unpack this folder anywhere in your user profile, e.g. %LOCALAPPDATA%\PolarionMcpPortable.
 2. Start PolarionMcp.Manager.exe. No admin rights are needed.
-3. The first start asks for the Polarion connection and registers polarion-mcp.exe (next to the
-   Manager) with your MCP clients.
+3. Add the Polarion connection in "Connections & tokens", check the projects in "Projects & fields"
+   and register polarion-mcp.exe (next to the Manager) with your MCP clients in "MCP clients".
 
 Your settings and tokens live in %LOCALAPPDATA%\PolarionMcpData, not in this folder.
 '@ | Set-Content -Encoding utf8 (Join-Path $Output 'README.txt')
