@@ -157,10 +157,10 @@ public sealed class LivePolarionTests
             Log($"document {i + 1}: {parts.Items.Count} parts [{string.Join(", ", partTypes)}] headings by level [{string.Join(", ", levels)}] work item types [{string.Join(", ", types.OrderByDescending(t => t.Value).Select(t => $"{t.Key}={t.Value}"))}]");
         }
 
-        Log($"verdict: heading parts {headingParts}, work items of a heading type {headingWorkItems} → " +
-            (headingParts > 0 && headingWorkItems == 0 ? "parts of type heading (as in the example answer)"
+        var verdict = headingParts > 0 && headingWorkItems == 0 ? "parts of type heading (as in the example answer)"
             : headingParts == 0 && headingWorkItems > 0 ? "work items of type heading (D4 work-item form)"
-            : headingParts > 0 ? "both forms" : "no headings found"));
+            : headingParts > 0 ? "both forms" : "no headings found";
+        Log($"verdict: heading parts {headingParts}, work items of a heading type {headingWorkItems} → {verdict}");
         var nonGet = h.Observer.Requests.Count(q => q.Method != HttpMethod.Get);
         Log($"requests: {h.Observer.Requests.Count}, non-GET: {nonGet}");
 
