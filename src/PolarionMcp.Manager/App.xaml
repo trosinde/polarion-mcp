@@ -15,6 +15,7 @@
       <local:InheritedOpacityConverter x:Key="InheritedOpacity" />
       <local:EqualsConverter x:Key="EqualsTo" />
       <local:LinesConverter x:Key="Lines" />
+      <local:TrayDotConverter x:Key="TrayDot" />
     </ResourceDictionary>
   </Application.Resources>
 </Application>

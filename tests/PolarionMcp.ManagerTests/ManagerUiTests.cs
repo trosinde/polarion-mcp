@@ -288,7 +288,7 @@ public sealed class ManagerUiTests
         await Scene.Until(() => window is not null && vm.Approvals.HasRequest);
         Assert.Equal("polarion_get_links is set to Ask for PROJ-X", vm.Approvals.WhyAsked);
         Assert.Equal(1, vm.Tray.OpenApprovals);
-        Assert.Equal("Show open approval (1)", vm.Tray.ShowApprovalText);
+        Assert.Equal("Open approvals (1)", vm.Tray.PendingMenuText);
 
         Wpf.Errors.Take();
         var png = Wpf.Render(window!);

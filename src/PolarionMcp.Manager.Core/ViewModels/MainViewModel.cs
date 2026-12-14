@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using PolarionMcp.Core.Connections;
 using PolarionMcp.Manager.Core.Mvvm;
 
 namespace PolarionMcp.Manager.Core.ViewModels;
@@ -17,14 +18,27 @@ public enum Page
 /// <summary>One entry of the navigation: page, title and icon name (as in the AzDO MCP Manager).</summary>
 public sealed record NavItem(Page Page, string Title, string Icon);
 
-/// <summary>The state of one connection in the tray menu.</summary>
-public sealed record TrayConnection(string Text, bool Ok);
+/// <summary>Status level of the tray icon and of one tray menu line.</summary>
+public enum TrayLevel
+{
+    Ok,
+    Warning,
+    Error,
+}
 
-/// <summary>Tray icon tooltip and menu (spec manager-app, "Tray menu").</summary>
+/// <summary>One connection in the tray menu: status dot, short name and a hint on the right ("Token in 4 days").</summary>
+public sealed record TrayConnection(string Name, TrayLevel Level, string Hint);
+
+/// <summary>Tray icon, tooltip and menu – the same form as in every MCP server of the family (spec manager-app, "Tray menu").</summary>
 public sealed class TrayViewModel : ObservableObject
 {
+    public const string AppName = "Polarion MCP Manager";
+
     private readonly ManagerContext _ctx;
-    private string _tooltip = "Polarion MCP";
+    private readonly Dictionary<string, DateOnly> _reminded = new(StringComparer.OrdinalIgnoreCase);
+    private string _tooltip = AppName;
+    private string _status = "Server ready · no client active";
+    private TrayLevel _overallLevel;
     private int _openApprovals;
     private bool _autostart;
     private string _message = "";
@@ -35,25 +49,52 @@ public sealed class TrayViewModel : ObservableObject
         _autostart = ctx.Autostart.IsEnabled;
         StopAllCommand = new AsyncCommand(async () =>
         {
-            var n = await _ctx.Host.RequestServersExitAsync(TimeSpan.FromSeconds(5));
+            if (_ctx.Host.IsPaused)
+            {
+                await _ctx.Host.ResumeAsync();
+            }
+            else
+            {
+                await _ctx.Host.PauseAsync();
+            }
+
             _ctx.Ui.Post(() =>
             {
-                Message = $"Asked {n} server instance(s) to exit.";
+                Refresh();
                 StoppedAll?.Invoke(this, EventArgs.Empty);
             });
         });
     }
 
-    /// <summary>Raised after "Stop all server instances" so the views refresh.</summary>
+    /// <summary>Raised after "Stop all server instances" or "Resume all server instances" so the views refresh.</summary>
     public event EventHandler? StoppedAll;
 
     public ObservableCollection<TrayConnection> Connections { get; } = [];
 
+    /// <summary>"Polarion MCP Manager – Server running · 1 client active" or "… – Open approvals (1)".</summary>
     public string Tooltip
     {
         get => _tooltip;
         private set => Set(ref _tooltip, value);
     }
+
+    /// <summary>Header line: "Server running · 2 clients active", "Server ready · no client active" or "Server paused".</summary>
+    public string Status
+    {
+        get => _status;
+        private set => Set(ref _status, value);
+    }
+
+    /// <summary>Worst state of the connections; an open approval or a pause makes it at least Warning.</summary>
+    public TrayLevel OverallLevel
+    {
+        get => _overallLevel;
+        private set => Set(ref _overallLevel, value);
+    }
+
+    public bool IsStopped => _ctx.Host.IsPaused;
+
+    public string StopMenuText => _ctx.Host.IsPaused ? "Resume all server instances" : "Stop all server instances";
 
     public int OpenApprovals
     {
@@ -63,14 +104,15 @@ public sealed class TrayViewModel : ObservableObject
             if (Set(ref _openApprovals, value))
             {
                 OnPropertyChanged(nameof(HasOpenApprovals));
-                OnPropertyChanged(nameof(ShowApprovalText));
+                OnPropertyChanged(nameof(PendingMenuText));
             }
         }
     }
 
     public bool HasOpenApprovals => OpenApprovals > 0;
 
-    public string ShowApprovalText => $"Show open approval ({OpenApprovals})";
+    /// <summary>Always shown, also with 0.</summary>
+    public string PendingMenuText => $"Open approvals ({OpenApprovals})";
 
     /// <summary>"Start with Windows": writes the HKCU Run value at once.</summary>
     public bool Autostart
@@ -109,20 +151,61 @@ public sealed class TrayViewModel : ObservableObject
     {
         var clients = _ctx.Host.Instances.Select(i => i.ClientName).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         OpenApprovals = _ctx.Host.PendingApprovals.Count;
-        var parts = new List<string> { "Polarion MCP" };
-        parts.Add(_ctx.Host.IsPaused ? "paused" : clients == 1 ? "1 active client" : $"{clients} active clients");
-        if (OpenApprovals > 0)
-        {
-            parts.Add(OpenApprovals == 1 ? "1 open approval" : $"{OpenApprovals} open approvals");
-        }
+        Status = _ctx.Host.IsPaused
+            ? "Server paused"
+            : clients switch
+            {
+                0 => "Server ready · no client active",
+                1 => "Server running · 1 client active",
+                _ => $"Server running · {clients} clients active",
+            };
 
-        Tooltip = string.Join(" · ", parts);
         Connections.Clear();
+        var worst = TrayLevel.Ok;
         foreach (var c in _ctx.Store.Connections)
         {
             var row = ConnectionRow.From(c, _ctx.Today);
-            Connections.Add(new TrayConnection($"{row.ShortName}: {row.Status} · token {row.TokenText}", row.Ok && row.TokenLevel is not PolarionMcp.Core.Connections.ExpiryLevel.Red));
+            var level = !row.Ok || row.TokenLevel == ExpiryLevel.Red ? TrayLevel.Error
+                : row.TokenLevel == ExpiryLevel.Yellow ? TrayLevel.Warning
+                : TrayLevel.Ok;
+            var hint = level == TrayLevel.Error && !row.Ok ? row.Status : "Token " + row.TokenText;
+            Connections.Add(new TrayConnection(row.ShortName, level, hint));
+            worst = (TrayLevel)Math.Max((int)worst, (int)level);
         }
+
+        if ((OpenApprovals > 0 || _ctx.Host.IsPaused) && worst == TrayLevel.Ok)
+        {
+            worst = TrayLevel.Warning;
+        }
+
+        OverallLevel = worst;
+        Tooltip = OpenApprovals > 0 ? $"{AppName} – {PendingMenuText}" : $"{AppName} – {Status}";
+        OnPropertyChanged(nameof(IsStopped));
+        OnPropertyChanged(nameof(StopMenuText));
+    }
+
+    /// <summary>
+    /// Token reminders for the tray balloon: each connection whose token expires soon or has expired, at most once per
+    /// day and connection.
+    /// </summary>
+    public IReadOnlyList<string> DueReminders()
+    {
+        var today = _ctx.Today;
+        var due = new List<string>();
+        foreach (var c in _ctx.Store.Connections)
+        {
+            var expiry = ExpiryStatus.For(c, today);
+            if (expiry.Level is not (ExpiryLevel.Yellow or ExpiryLevel.Red)
+                || (_reminded.TryGetValue(c.ShortName, out var last) && last == today))
+            {
+                continue;
+            }
+
+            _reminded[c.ShortName] = today;
+            due.Add($"Token for {c.ShortName}: {expiry.Text}");
+        }
+
+        return due;
     }
 }
 
@@ -130,6 +213,8 @@ public sealed class TrayViewModel : ObservableObject
 public sealed class MainViewModel : ObservableObject
 {
     private readonly ManagerContext _ctx;
+    private string _footerVersion = "";
+    private RelayCommand? _footerVersionCommand;
     private Page _page = Page.Overview;
 
     public MainViewModel(ManagerContext ctx)
@@ -157,6 +242,13 @@ public sealed class MainViewModel : ObservableObject
         ctx.Host.ApprovalClosed += (_, _) => ctx.Ui.Post(RefreshLive);
         ctx.DataChanged += (_, _) => ctx.Ui.Post(RefreshData);
         Tray.StoppedAll += (_, _) => RefreshLive();
+    }
+
+    /// <summary>Opens "Connections &amp; tokens" with the given connection selected (click on a tray menu line).</summary>
+    public void ShowConnection(string shortName)
+    {
+        Page = Page.Connections;
+        Connections.Load(shortName);
     }
 
     public ManagerContext Context => _ctx;
@@ -218,6 +310,18 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>Shown in the navigation footer; screenshots replace it with a placeholder.</summary>
     public string DataFolder { get; set; } = "";
+
+    /// <summary>Footer link with version and update state ("v0.3.0 · Check for updates", "v0.3.0 · Update to 0.4.0 available").</summary>
+    public string FooterVersion
+    {
+        get => _footerVersion;
+        set => Set(ref _footerVersion, value);
+    }
+
+    /// <summary>Click on the footer version: the app checks for updates or offers the available one.</summary>
+    public RelayCommand FooterVersionCommand => _footerVersionCommand ??= new RelayCommand(() => FooterVersionClicked?.Invoke(this, EventArgs.Empty));
+
+    public event EventHandler? FooterVersionClicked;
 
     /// <summary>Loads everything; the app calls it once at start.</summary>
     public void Load()

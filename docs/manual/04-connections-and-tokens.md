@@ -148,5 +148,8 @@ more project.
 
 ![Connections & tokens: the connection POLARION with token expiry, detected features and test report](images/manager-connections.png)
 
+The tray menu lists every connection with a status dot and its token hint; a click opens it here. Once a
+day the Manager shows a balloon for each token that expires within its reminder days or has expired.
+
 The token expiry is green, yellow when the reminder period has started, and red when it has
 expired.

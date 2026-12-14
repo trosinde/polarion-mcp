@@ -4,6 +4,7 @@ using System.Windows.Data;
 using PolarionMcp.Core.Audit;
 using PolarionMcp.Core.Connections;
 using PolarionMcp.Manager.Core.Services;
+using PolarionMcp.Manager.Core.ViewModels;
 
 namespace PolarionMcp.Manager;
 
@@ -30,6 +31,30 @@ public sealed class VisibleConverter : IValueConverter
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Tray status level as the dot colour: green, yellow or red (the family's traffic light).</summary>
+public sealed class TrayDotConverter : IValueConverter
+{
+    private static readonly System.Windows.Media.Brush Ok = Frozen(0x10, 0x7C, 0x10);
+    private static readonly System.Windows.Media.Brush Warning = Frozen(0xE3, 0xB1, 0x00);
+    private static readonly System.Windows.Media.Brush Error = Frozen(0xC4, 0x2B, 0x1C);
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    {
+        TrayLevel.Error => Error,
+        TrayLevel.Warning => Warning,
+        _ => Ok,
+    };
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+
+    private static System.Windows.Media.SolidColorBrush Frozen(byte r, byte g, byte b)
+    {
+        var brush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
 }
 
 /// <summary>A state as the pill colour name: Green, Yellow, Red or Grey.</summary>

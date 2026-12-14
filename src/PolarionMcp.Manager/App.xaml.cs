@@ -1,10 +1,7 @@
 using System.IO;
 using System.Net.Http;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using H.NotifyIcon;
 using Microsoft.Win32;
 using PolarionMcp.Core;
 using PolarionMcp.Core.Connections;
@@ -14,6 +11,7 @@ using PolarionMcp.Manager.Core.Ipc;
 using PolarionMcp.Manager.Core.Services;
 using PolarionMcp.Manager.Core.ViewModels;
 using PolarionMcp.Manager.Platform;
+using PolarionMcp.Manager.Tray;
 
 namespace PolarionMcp.Manager;
 
@@ -25,12 +23,13 @@ public partial class App : Application
 {
     private SingleInstance? _instance;
     private ManagerHost? _host;
-    private TaskbarIcon? _tray;
+    private TrayIcon? _tray;
+    private TrayMenuWindow? _menu;
+    private DateTime _lastReminderCheck = DateTime.MinValue;
     private MainWindow? _main;
     private ApprovalWindow? _approval;
     private DispatcherTimer? _ticker;
     private Updater? _updater;
-    private string _updateStatus = "";
 
     internal MainViewModel? ViewModel { get; private set; }
 
@@ -91,10 +90,19 @@ public partial class App : Application
         ViewModel.Approvals.VisibilityRequested += (_, show) => ShowApproval(show);
         _host.Start();
         ViewModel.Load();
+        ViewModel.FooterVersionClicked += (_, _) => OnFooterVersion();
+        SetFooter(_updater.IsInstalled ? "Check for updates" : "Portable");
         CreateTray();
 
         _ticker = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _ticker.Tick += (_, _) => ViewModel.Approvals.Tick();
+        _ticker.Tick += (_, _) =>
+        {
+            ViewModel.Approvals.Tick();
+            if (DateTime.Now - _lastReminderCheck > TimeSpan.FromHours(1))
+            {
+                CheckReminders();
+            }
+        };
         _ticker.Start();
 
         if (!e.Args.Contains("--tray"))
@@ -122,7 +130,7 @@ public partial class App : Application
         try
         {
             var available = await _updater.CheckAsync();
-            _updateStatus = available is null ? "" : $"Update to {available} available";
+            SetFooter(available is null ? "up to date" : $"Update to {available} available");
             if (!interactive)
             {
                 return;
@@ -139,7 +147,7 @@ public partial class App : Application
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or TaskCanceledException)
         {
-            _updateStatus = "";
+            SetFooter("Updates: error");
             if (interactive)
             {
                 MessageBox.Show($"Could not check for updates: {ex.Message}", "Polarion MCP Manager",
@@ -210,72 +218,108 @@ public partial class App : Application
         }
     }
 
+    /// <summary>Version and update state in the footer of the main window, as in the other MCP servers of the family.</summary>
+    private void SetFooter(string state)
+    {
+        if (ViewModel is not null)
+        {
+            ViewModel.FooterVersion = $"v{Updater.CurrentVersion} · {state}";
+        }
+    }
+
+    private void OnFooterVersion() =>
+        _ = _updater?.Available is { } available ? OfferUpdateAsync(available) : CheckForUpdatesAsync(interactive: true);
+
     private void CreateTray()
     {
         var vm = ViewModel!;
-        _tray = new TaskbarIcon
+        _tray = new TrayIcon();
+        _tray.OpenRequested += (_, _) => ShowMain();
+        _tray.MenuRequested += (_, _) => ShowMenu();
+        _tray.BalloonClicked += (_, _) =>
         {
-            IconSource = new BitmapImage(new Uri("pack://application:,,,/PolarionMcp.Manager;component/Assets/app.ico")),
-            ToolTipText = vm.Tray.Tooltip,
-            ContextMenu = new ContextMenu(),
-            NoLeftClickDelay = true,
+            ShowMain();
+            vm.Page = Page.Connections;
         };
-        _tray.TrayLeftMouseUp += (_, _) => ShowMain();
-        _tray.PreviewTrayContextMenuOpen += (_, _) => BuildTrayMenu();
+        _menu = new TrayMenuWindow { DataContext = vm.Tray };
+        _menu.CommandChosen += (_, c) => OnTrayCommand(c);
+        _menu.ConnectionChosen += (_, name) =>
+        {
+            ShowMain();
+            vm.ShowConnection(name);
+        };
         vm.Tray.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(TrayViewModel.Tooltip))
+            if (args.PropertyName is nameof(TrayViewModel.Tooltip) or nameof(TrayViewModel.OverallLevel)
+                or nameof(TrayViewModel.IsStopped) or nameof(TrayViewModel.OpenApprovals))
             {
-                _tray.ToolTipText = vm.Tray.Tooltip;
-            }
-
-            if (args.PropertyName == nameof(TrayViewModel.OpenApprovals))
-            {
-                var icon = vm.Tray.HasOpenApprovals ? "app-attention.ico" : "app.ico";
-                _tray.IconSource = new BitmapImage(new Uri($"pack://application:,,,/PolarionMcp.Manager;component/Assets/{icon}"));
+                UpdateTrayIcon();
             }
         };
-        BuildTrayMenu();
-        _tray.ForceCreate(enablesEfficiencyMode: false);
+        vm.Tray.Refresh();
+        UpdateTrayIcon();
     }
 
-    private void BuildTrayMenu()
+    private void UpdateTrayIcon()
+    {
+        if (ViewModel is { } vm && _tray is not null)
+        {
+            _tray.SetStatus(TrayIcon.StateOf(vm.Tray), vm.Tray.Tooltip);
+        }
+    }
+
+    private void ShowMenu()
+    {
+        ViewModel?.Tray.Refresh();
+        _menu?.ShowAtCursor();
+    }
+
+    private void OnTrayCommand(TrayCommand command)
     {
         var vm = ViewModel!;
-        vm.Tray.Refresh();
-        var menu = _tray!.ContextMenu!;
-        menu.Items.Clear();
-        menu.Items.Add(new MenuItem { Header = "Polarion MCP", IsEnabled = false, FontWeight = FontWeights.SemiBold });
-        foreach (var c in vm.Tray.Connections)
+        switch (command)
         {
-            menu.Items.Add(new MenuItem { Header = (c.Ok ? "● " : "○ ") + c.Text, IsEnabled = false });
-        }
+            case TrayCommand.Open:
+                ShowMain();
+                break;
+            case TrayCommand.Approvals:
+                if (vm.Tray.HasOpenApprovals)
+                {
+                    vm.Approvals.Refresh();
+                }
+                else
+                {
+                    ShowMain();
+                    vm.Page = Page.Log;
+                }
 
-        menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Open manager", ShowMain));
-        if (vm.Tray.HasOpenApprovals)
-        {
-            menu.Items.Add(Item(vm.Tray.ShowApprovalText, vm.Approvals.Refresh));
+                break;
+            case TrayCommand.StopResume:
+                vm.Tray.StopAllCommand.Execute(null);
+                break;
+            case TrayCommand.ToggleAutostart:
+                vm.Tray.Autostart = !vm.Tray.Autostart;
+                break;
+            case TrayCommand.Exit:
+                ExitApp();
+                break;
         }
-
-        menu.Items.Add(Item("Stop all server instances", () => vm.Tray.StopAllCommand.Execute(null)));
-        var autostart = new MenuItem { Header = "Start with Windows", IsCheckable = true, IsChecked = vm.Tray.Autostart };
-        autostart.Click += (_, _) => vm.Tray.Autostart = autostart.IsChecked;
-        menu.Items.Add(autostart);
-        menu.Items.Add(new Separator());
-        menu.Items.Add(_updateStatus.Length > 0 && _updater?.Available is { } available
-            ? Item(_updateStatus + "…", () => _ = OfferUpdateAsync(available))
-            : Item("Check for updates", () => _ = CheckForUpdatesAsync(interactive: true)));
-        menu.Items.Add(new MenuItem { Header = $"Version {Updater.CurrentVersion}", IsEnabled = false });
-        menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Exit", ExitApp));
     }
 
-    private static MenuItem Item(string header, Action action)
+    /// <summary>Once per day and connection: a balloon when its token expires soon or has expired (spec manager-app).</summary>
+    private void CheckReminders()
     {
-        var item = new MenuItem { Header = header };
-        item.Click += (_, _) => action();
-        return item;
+        _lastReminderCheck = DateTime.Now;
+        if (ViewModel is null || _tray is null)
+        {
+            return;
+        }
+
+        var due = ViewModel.Tray.DueReminders();
+        if (due.Count > 0)
+        {
+            _tray.ShowBalloon("Renew token", string.Join("\n", due), warning: true);
+        }
     }
 
     internal void ExitApp()
@@ -283,7 +327,9 @@ public partial class App : Application
         _ticker?.Stop();
         _approval?.CloseForExit();
         _main?.CloseForExit();
+        _menu?.Close();
         _tray?.Dispose();
+        _tray = null;
         Shutdown(0);
     }
 
