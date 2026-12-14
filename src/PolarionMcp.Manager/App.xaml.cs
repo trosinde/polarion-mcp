@@ -227,17 +227,8 @@ public partial class App : Application
         }
     }
 
-    private void OnFooterVersion()
-    {
-        if (_updater?.Available is { } available)
-        {
-            _ = OfferUpdateAsync(available);
-        }
-        else
-        {
-            _ = CheckForUpdatesAsync(interactive: true);
-        }
-    }
+    private void OnFooterVersion() =>
+        _ = _updater?.Available is { } available ? OfferUpdateAsync(available) : CheckForUpdatesAsync(interactive: true);
 
     private void CreateTray()
     {
