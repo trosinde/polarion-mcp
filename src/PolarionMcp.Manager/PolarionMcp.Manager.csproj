@@ -3,6 +3,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <!-- The tray icon uses the WinForms NotifyIcon, as in the other MCP servers of the family. -->
+    <UseWindowsForms>true</UseWindowsForms>
     <!-- The solution also builds on Linux (CI, cloud sessions); the app runs on Windows only. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>PolarionMcp.Manager</AssemblyName>
@@ -13,7 +15,11 @@
     <StartupObject>PolarionMcp.Manager.Program</StartupObject>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="H.NotifyIcon.Wpf" />
+    <!-- WPF and WinForms both define Application, MessageBox, ...; keep WPF's. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Velopack" />
   </ItemGroup>
   <ItemGroup>

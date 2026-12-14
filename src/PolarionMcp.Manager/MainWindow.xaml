@@ -18,6 +18,9 @@
       </StackPanel>
       <StackPanel DockPanel.Dock="Bottom" Margin="12,0,0,0">
         <TextBlock Style="{StaticResource Subtle}" Text="User installation · no admin" />
+        <TextBlock Margin="0,0,0,2" AutomationProperties.Name="Version and updates">
+          <Hyperlink Command="{Binding FooterVersionCommand}" Foreground="{DynamicResource AccentBrush}"><Run Text="{Binding FooterVersion, Mode=OneWay}" /></Hyperlink>
+        </TextBlock>
         <TextBlock Style="{StaticResource Subtle}" Text="{Binding DataFolder}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DataFolder}" />
       </StackPanel>
       <ListBox x:Name="Nav" ItemsSource="{Binding NavItems}" SelectedItem="{Binding CurrentNav, Mode=TwoWay}"

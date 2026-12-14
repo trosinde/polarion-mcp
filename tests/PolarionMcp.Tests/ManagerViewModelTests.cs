@@ -399,28 +399,62 @@ public sealed class ManagerViewModelTests : IAsyncDisposable
         Assert.False(shown.Last());
     }
 
-    [Fact] // Scenario: Stop all; tray tooltip
-    public async Task Tray_shows_clients_and_approvals_and_stops_all()
+    [Fact] // Scenario: Stop and resume; tray tooltip
+    public async Task Tray_shows_clients_and_approvals_and_stops_and_resumes_all()
     {
         _h.AddConnection("POLARION", "XPR_FW");
         await using var channel = new ManagerChannel(_hub, retryInterval: TimeSpan.FromMilliseconds(100));
-        var exitRequested = false;
-        channel.ExitRequested += () => exitRequested = true;
         channel.Start();
         channel.SetClientName("Claude Code");
         await Eventually.True(() => _host.Instances.Count == 1);
 
         var main = new MainViewModel(_ctx);
         main.Load();
-        Assert.Equal("Polarion MCP · 1 active client", main.Tray.Tooltip);
+        Assert.Equal("Polarion MCP Manager – Server running · 1 client active", main.Tray.Tooltip);
+        Assert.Equal("Server running · 1 client active", main.Tray.Status);
         Assert.False(main.Tray.HasOpenApprovals);
-        Assert.Single(main.Tray.Connections);
+        Assert.Equal("Open approvals (0)", main.Tray.PendingMenuText);
+        Assert.Equal("POLARION", Assert.Single(main.Tray.Connections).Name);
+        Assert.Equal("Stop all server instances", main.Tray.StopMenuText);
 
         main.Tray.Autostart = true;
         Assert.True(_autostart.IsEnabled);
 
         await main.Tray.StopAllCommand.ExecuteAsync();
-        await Eventually.True(() => exitRequested);
+        await Eventually.True(() => channel.IsPaused);
+        Assert.True(main.Tray.IsStopped);
+        Assert.Equal("Resume all server instances", main.Tray.StopMenuText);
+        Assert.Equal("Server paused", main.Tray.Status);
+        Assert.Equal(TrayLevel.Warning, main.Tray.OverallLevel);
+
+        await main.Tray.StopAllCommand.ExecuteAsync();
+        await Eventually.True(() => !channel.IsPaused);
+        Assert.False(main.Tray.IsStopped);
+    }
+
+    [Fact] // Scenario: Token reminder
+    public void Tray_reminds_of_an_expiring_token_once_per_day()
+    {
+        _h.AddConnection("POLARION", "XPR_FW");
+        _h.EditConnection("POLARION", c => c.TokenExpires = _ctx.Today.AddDays(2));
+
+        var main = new MainViewModel(_ctx);
+        main.Load();
+        Assert.Equal(TrayLevel.Warning, main.Tray.OverallLevel);
+        Assert.Equal("Token expires in 2 days", main.Tray.Connections.Single().Hint);
+        Assert.Equal(["Token for POLARION: expires in 2 days"], main.Tray.DueReminders());
+        Assert.Empty(main.Tray.DueReminders());
+    }
+
+    [Fact] // Scenario: Connection entry
+    public void Tray_connection_opens_the_connection()
+    {
+        _h.AddConnection("POLARION", "XPR_FW");
+        var main = new MainViewModel(_ctx);
+        main.Load();
+        main.ShowConnection("POLARION");
+        Assert.Equal(Page.Connections, main.Page);
+        Assert.Equal("POLARION", main.Connections.Selected?.ShortName);
     }
 
     [Fact] // Scenario: Nothing set up

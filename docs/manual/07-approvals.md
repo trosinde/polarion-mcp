@@ -19,14 +19,15 @@ Polarion MCP Manager shows a window in front of all others, bottom right:
 - Without a decision the call is denied after two minutes: "No answer – denied".
 - Further requests wait and come one after the other; the window shows how many are waiting.
 
-Closing the window does not decide: the request stays open, and the tray menu offers
-"Show open approval (n)". Approvals work while the main window is closed and the Manager runs only in
+Closing the window does not decide: the request stays open, the tray icon shows a yellow dot, and the
+tray menu offers "Open approvals (n)". Approvals work while the main window is closed and the Manager runs only in
 the tray.
 
 ## Pause all calls
 
-"Pause" on the Overview stops every call of every client until you choose "Resume". A paused call
-fails with "Paused by the user" and is logged.
+"Pause" on the Overview, or "Stop all server instances" in the tray menu, stops every call of every client
+until you choose "Resume" or "Resume all server instances". A paused call fails with "Paused by the user" and
+is logged. While paused, the tray icon is grey with pause bars.
 
 ![Overview: server running, calls and requirements read today, errors, open approvals, connections and clients](images/manager-overview.png)
 

@@ -59,8 +59,9 @@ To have the alias in every window, add the `Set-Alias` line to your PowerShell p
 
 ## Update
 
-The installed Manager looks for a new release at every start. When there is one, the tray menu shows
-"Update to <version> available…"; "Check for updates" asks on request. After you confirm, the
+The installed Manager looks for a new release at every start. The footer of the main window shows the
+version and the update state, for example "v0.3.0 · Update to 0.4.0 available"; a click on it offers the
+update, or checks for one when none is known. After you confirm, the
 Manager asks running server instances to exit, installs the update and restarts in the tray. Your AI
 clients start the new server on their next call.
 
