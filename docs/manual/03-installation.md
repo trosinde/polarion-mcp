@@ -59,7 +59,9 @@ To have the alias in every window, add the `Set-Alias` line to your PowerShell p
 
 ## Update
 
-The installed Manager looks for a new release at every start. The footer of the main window shows the
+The installed Manager looks for a new release at every start and every six hours while it runs. A
+prerelease installation (for example 0.3.0-rc.1) also gets newer prereleases; a regular one only regular
+releases. Nothing is installed without your confirmation. The footer of the main window shows the
 version and the update state, for example "v0.3.0 · Update to 0.4.0 available"; a click on it offers the
 update, or checks for one when none is known. After you confirm, the
 Manager asks running server instances to exit, installs the update and restarts in the tray. Your AI
