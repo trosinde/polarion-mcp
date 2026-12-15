@@ -18,6 +18,22 @@ public sealed class ConnectionStoreTests : IDisposable
         Assert.NotNull(_h.Store.Find("Polarion"));
     }
 
+    [Fact] // change connection-projects-access: files written before Links existed still load
+    public void Project_without_learned_rights_loads_with_unknown_rights()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_h.Paths.ConnectionsFile)!);
+        File.WriteAllText(_h.Paths.ConnectionsFile, """
+            {"schema":1,"connections":[{"id":"a1","shortName":"POLARION","url":"https://polarion.example.local/polarion",
+             "projects":[{"id":"PROJ-X","name":"Project X","read":"Yes","write":"No"}]}]}
+            """);
+
+        var p = _h.Store.Find("POLARION")!.FindProject("PROJ-X")!;
+
+        Assert.Equal(Right.No, p.Write);
+        Assert.Equal(Right.Unknown, p.Links);
+        Assert.Null(p.RightsLearnedAt);
+    }
+
     [Fact] // Scenario: Duplicate short name
     public void Duplicate_short_name_is_rejected()
     {

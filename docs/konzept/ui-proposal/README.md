@@ -9,7 +9,7 @@ stand-alone. All numbers, project and field names are example data.
 | File | View |
 | --- | --- |
 | `Main.dc.html` | 1 · Overview |
-| `Connections.dc.html` | 2 · Connections & tokens (detected features) |
+| `Connections.dc.html` | 2 · Connections & tokens: projects per connection, "Add project", access tiles with drill-down (change `connection-projects-access`) |
 | `Projects.dc.html` | 3 · Projects & fields |
 | `Tools.dc.html` | 4 · Tools & permissions |
 | `Clients.dc.html` | 5 · Connect MCP clients, one card per tool with a CLI \| Desktop toggle (change `unify-client-setup`; same page as in the AzDO MCP Manager) |

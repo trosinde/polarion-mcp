@@ -1,5 +1,6 @@
 using PolarionMcp.Core.Audit;
 using PolarionMcp.Core.Connections;
+using PolarionMcp.Core.Detection;
 using PolarionMcp.Core.Ipc;
 using PolarionMcp.Core.Permissions;
 using PolarionMcp.Manager.Core.Ipc;
@@ -455,6 +456,63 @@ public sealed class ManagerViewModelTests : IAsyncDisposable
         main.ShowConnection("POLARION");
         Assert.Equal(Page.Connections, main.Page);
         Assert.Equal("POLARION", main.Connections.Selected?.ShortName);
+    }
+
+    [Fact] // Scenarios: All readable; Drill down into write; Back to all projects (spec capability-detection)
+    public void Tiles_summarize_rights_and_filter_the_project_table()
+    {
+        _h.AddConnection("POLARION", "XPR_FW", "LAB");
+        _h.EditProject("POLARION", "XPR_FW", p => { p.WriteEnabled = true; p.Write = Right.Yes; p.Links = Right.No; });
+        _h.EditProject("POLARION", "LAB", p => { p.WriteEnabled = true; p.Write = Right.No; p.Links = Right.No; });
+        var c = new MainViewModel(_ctx).Connections;
+        c.Load("POLARION");
+
+        Assert.Equal(ExpiryLevel.Green, c.ReadTile!.Level);
+        Assert.Null(c.ReadTile.Command);
+        Assert.Equal(ExpiryLevel.Yellow, c.WriteTile!.Level);
+        Assert.Equal("1 of 2 projects", c.WriteTile.Summary);
+        Assert.Equal(ExpiryLevel.Red, c.LinksTile!.Level);
+        Assert.Equal("Blocked", c.LinksTile.State);
+        Assert.Equal(["XPR_FW", "LAB"], c.Selected!.ProjectList.Select(p => p.Id));
+
+        c.FilterCommand.Execute(AccessFilter.Write);
+        var row = Assert.Single(c.Projects);
+        Assert.Equal("LAB", row.Id);
+        Assert.Equal(ProjectRow.Refused, row.Reason);
+        Assert.Equal("Only projects where write does not work", c.FilterText);
+
+        c.ShowAllCommand.Execute(null);
+        Assert.Equal(2, c.Projects.Count);
+        Assert.False(c.Filtered);
+    }
+
+    [Fact] // Scenario: Remove in the Manager
+    public void Remove_project_asks_first_and_drops_the_row()
+    {
+        _h.AddConnection("POLARION", "XPR_FW", "LAB");
+        var c = new MainViewModel(_ctx).Connections;
+        c.Load("POLARION");
+
+        c.RemoveProjectCommand.Execute(c.Projects.Single(p => p.Id == "LAB"));
+
+        Assert.Equal("Remove LAB from POLARION? Its settings are lost.", _shell.Questions.Last());
+        Assert.Equal(["XPR_FW"], c.Projects.Select(p => p.Id));
+        Assert.Equal("Project LAB removed from POLARION.", c.Message);
+    }
+
+    [Fact] // Scenario: Token may not list projects (spec connections, "Discover projects")
+    public void Discover_is_off_when_the_token_may_not_list_projects()
+    {
+        _h.AddConnection("POLARION", "XPR_FW");
+        var c = new MainViewModel(_ctx).Connections;
+        c.Load("POLARION");
+        Assert.True(c.DiscoverCommand.CanExecute(null));
+
+        _h.EditConnection("POLARION", x => x.Detection!.ProjectListScope = CapabilityDetector.ExplicitProjects);
+        c.Load("POLARION");
+
+        Assert.True(c.Restricted);
+        Assert.False(c.DiscoverCommand.CanExecute(null));
     }
 
     [Fact] // Scenario: Nothing set up

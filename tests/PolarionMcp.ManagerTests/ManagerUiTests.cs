@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 using PolarionMcp.Core.Audit;
 using PolarionMcp.Core.Connections;
@@ -71,6 +72,20 @@ internal sealed class Scene : IAsyncDisposable
                 p.TypesDetectedAt = DateTimeOffset.Now.AddHours(-2);
             });
             h.EditProject("POLARION", "PROJ-Y", p => p.Name = "Project Y");
+
+            // Mixed rights, so the Connections page shows a yellow tile and its drill-down.
+            h.EditProject("POLARION", "PROJ-X", p =>
+            {
+                p.WriteEnabled = true;
+                p.Write = Right.Yes;
+                p.Links = Right.Yes;
+            });
+            h.EditProject("POLARION", "PROJ-Y", p =>
+            {
+                p.WriteEnabled = true;
+                p.Write = Right.Unknown;
+                p.Links = Right.No;
+            });
 
             var s = new PermissionSettings();
             s.Projects["POLARION/PROJ-X"] = new LevelModes { Tools = { ["polarion_get_links"] = PermissionMode.Ask } };
@@ -224,6 +239,83 @@ public sealed class ManagerUiTests
             window.CloseForExit();
         }
     });
+
+    [Fact] // Scenario: Narrow window (spec connections, "Projects of a connection in the Manager")
+    public Task Add_project_is_fully_visible_at_the_minimum_window_size() => Wpf.RunAsync(async () =>
+    {
+        await using var scene = await Scene.CreateAsync();
+        var vm = new MainViewModel(scene.Context);
+        vm.Load();
+        vm.Page = Page.Connections;
+        vm.Connections.Selected = vm.Connections.Items[0];
+        Wpf.Errors.Take();
+        var window = new MainWindow(vm);
+        try
+        {
+            Wpf.Render(window, size: new Size(window.MinWidth, window.MinHeight));
+            var button = Descendants(window).OfType<System.Windows.Controls.Button>()
+                .Single(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Add project");
+            Assert.True(button.IsVisible, "Add project is not visible");
+            var bounds = button.TransformToAncestor(window).TransformBounds(new Rect(button.RenderSize));
+            var viewer = Ancestors(button).OfType<System.Windows.Controls.ScrollViewer>().First();
+            var area = viewer.TransformToAncestor(window).TransformBounds(new Rect(viewer.RenderSize));
+            Assert.True(bounds.Right <= area.Right && bounds.Right <= window.ActualWidth, $"Add project cut off: {bounds} in {area}");
+            NoBindingErrors("narrow connections");
+        }
+        finally
+        {
+            window.CloseForExit();
+        }
+    });
+
+    [Fact] // Scenario: Drill down into write (spec capability-detection)
+    public Task Write_tile_filters_the_project_table() => Wpf.RunAsync(async () =>
+    {
+        await using var scene = await Scene.CreateAsync();
+        var vm = new MainViewModel(scene.Context);
+        vm.Load();
+        vm.Page = Page.Connections;
+        var c = vm.Connections;
+        c.Selected = c.Items[0];
+        Assert.Equal(ExpiryLevel.Green, c.ReadTile!.Level);
+        Assert.Equal(ExpiryLevel.Yellow, c.WriteTile!.Level);
+        c.WriteTile.Command!.Execute(c.WriteTile.Filter);
+        var row = Assert.Single(c.Projects);
+        Assert.Equal("PROJ-Y", row.Id);
+        Assert.Equal(ProjectRow.NotTested, row.Reason);
+        Wpf.Errors.Take();
+        var window = new MainWindow(vm);
+        try
+        {
+            Assert.True(Wpf.Render(window, size: new Size(Scene.ScreenshotWidth, Scene.ScreenshotHeight)).Length > 1000);
+            NoBindingErrors("connections filtered");
+        }
+        finally
+        {
+            window.CloseForExit();
+        }
+    });
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var d in Descendants(child))
+            {
+                yield return d;
+            }
+        }
+    }
+
+    private static IEnumerable<DependencyObject> Ancestors(DependencyObject item)
+    {
+        for (var p = VisualTreeHelper.GetParent(item); p is not null; p = VisualTreeHelper.GetParent(p))
+        {
+            yield return p;
+        }
+    }
 
     [Fact] // Scenario: Navigation switches the page
     public Task Selecting_a_navigation_entry_switches_the_page() => Wpf.RunAsync(async () =>

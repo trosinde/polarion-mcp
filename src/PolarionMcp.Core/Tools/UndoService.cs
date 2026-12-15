@@ -108,7 +108,8 @@ public sealed class UndoService(ConnectionStore store, IPolarionClientFactory cl
     {
         var entry = plan.Entry;
         var started = _time.GetUtcNow();
-        var writer = new PolarionWriter(clients.Create(plan.Connection, store.ReadToken(plan.Connection)));
+        var writer = new PolarionWriter(clients.Create(plan.Connection, store.ReadToken(plan.Connection)),
+            (project, kind, accepted) => RightsLearning.Apply(store, plan.Connection.ShortName, project, kind, accepted, _time.GetUtcNow()));
         var undone = new List<string>();
         var failed = new List<(string, string)>();
         foreach (var item in plan.Items)

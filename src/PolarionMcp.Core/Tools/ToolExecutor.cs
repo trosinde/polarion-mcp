@@ -274,6 +274,7 @@ public sealed class ToolExecutor
                 WriteLimit = _settings.Get().WriteLimit,
                 ClientName = client,
                 Journal = _journal,
+                RightOutcome = project is null ? null : (learnedProject, learnedKind, learnedOk) => LearnRight(project.Connection.ShortName, learnedProject, learnedKind, learnedOk, client),
             }).ConfigureAwait(false);
             return Finish(AuditOutcome.Ok, output.Text, items: output.Items, output: output);
         }
@@ -456,6 +457,32 @@ public sealed class ToolExecutor
             _ => "Polarion MCP Manager not running – approval not possible",
         };
         return (denied, request.RequestId);
+    }
+
+    /// <summary>Stores a right learned from a write and logs only project and new value (spec audit-log).</summary>
+    private void LearnRight(string connection, string project, RightKind kind, bool accepted, string client)
+    {
+        try
+        {
+            if (RightsLearning.Apply(_store, connection, project, kind, accepted, _time.GetUtcNow()) is { } value)
+            {
+                TryAudit(new AuditRecord
+                {
+                    Time = _time.GetUtcNow(),
+                    Client = client,
+                    Tool = "rights",
+                    Connection = connection,
+                    Project = project,
+                    Outcome = AuditOutcome.Ok,
+                    Result = $"{(kind == RightKind.Links ? "Links" : "Write")}: {value.Display()}",
+                    ProcessId = Environment.ProcessId,
+                });
+            }
+        }
+        catch (Exception ex) when (ex is IOException or TimeoutException or ConfigurationException)
+        {
+            Console.Error.WriteLine($"Right not stored: {ex.Message}");
+        }
     }
 
     private void MarkUnauthorized(string shortName)

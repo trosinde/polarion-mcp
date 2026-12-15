@@ -14,6 +14,7 @@ internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFa
     public const string Usage = """
         Usage:  polarion-mcp connection add <short name> --url <https url> [--project <ID>]... [--expires <yyyy-mm-dd>]
                 polarion-mcp connection add-project <short name> <project ID>
+                polarion-mcp connection remove-project <short name> <project ID>
                 polarion-mcp connection set-token <short name> [--expires <yyyy-mm-dd>]
                 polarion-mcp connection remove <short name>
                 polarion-mcp connection list
@@ -42,6 +43,7 @@ internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFa
             {
                 "add" when name is not null && Option(args, "--url") is { } url => await AddAsync(name, url, Options(args, "--project"), Expires(args), ct),
                 "add-project" when name is not null && args.ElementAtOrDefault(2) is { } project => await AddProjectAsync(name, project, ct),
+                "remove-project" when name is not null && args.ElementAtOrDefault(2) is { } removed => RemoveProject(name, removed),
                 "set-token" when name is not null => await SetTokenAsync(name, Expires(args), ct),
                 "remove" when name is not null => Remove(name),
                 "list" => List(),
@@ -112,6 +114,14 @@ internal sealed class ConnectionCommand(ConnectionStore store, IPolarionClientFa
         }
 
         output.WriteLine($"Token of {connection.ShortName} replaced.");
+        return 0;
+    }
+
+    private int RemoveProject(string shortName, string project)
+    {
+        Service.RemoveProject(shortName, project);
+        var id = ConnectionRules.ProjectFromUrl(project) ?? project.Trim();
+        output.WriteLine($"Project {id} removed from {store.Find(shortName)!.ShortName}.");
         return 0;
     }
 

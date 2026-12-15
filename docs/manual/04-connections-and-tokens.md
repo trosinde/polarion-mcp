@@ -125,6 +125,15 @@ when the token can read it; otherwise it prints "Project “PROJ-Z” is not rea
 The test report says "token may not list projects – only named ones". `polarion_ping` then checks
 the server by reading the first named project.
 
+To drop a project again, with all its settings:
+
+```powershell
+polarion-mcp connection remove-project POLARION PROJ-Z
+```
+
+The last project of such a connection stays: "A connection needs at least one project when the
+token may not list projects".
+
 ## Several servers
 
 Add one connection per server, each with its own short name and token:
@@ -141,12 +150,27 @@ on several servers is written with the short name in front: `POLARION/PROJ-X`.
 
 "Connections & tokens" does the same as the commands above, with the same test: "Test and save"
 saves a connection only when the test passed, "Replace token" tests the new token first. The token
-field stays empty for a saved connection – the token cannot be shown again. When the token may not
-list projects, type a project ID or paste a project URL into "Project ID or project URL (only if the
-token may not list projects)" before "Test and save"; for a saved connection, "Add project" adds one
-more project.
+field stays empty for a saved connection – the token cannot be shown again.
 
-![Connections & tokens: the connection POLARION with token expiry, detected features and test report](images/manager-connections.png)
+**Projects.** The list on the left shows each connection with its projects below it; "R" and "W"
+show whether the token can read and write there. Next to it, "Projects (N)" lists the projects of
+the selected connection with read (R), write (W) and links (L). To add one, type its ID or paste its
+Polarion address into "Project ID or Polarion address" and click "Add project"; for a new connection
+the project goes along with "Test and save". The line below says "Project PROJ-Z added to POLARION."
+or why the project was not added. The ✕ in a row removes the project after a question. When the
+token may list projects, "Discover projects" adds every project it can see; when Polarion refuses
+the list, the button is off and the page says "Polarion refused the project list (403), so projects
+are added by hand."
+
+**What this token can do.** Three tiles show read, write and links for the selected connection:
+green "Works" in every project, yellow "Partly", red "Blocked". A green tile needs no details. Click
+a yellow or red tile and the project table shows only the projects where it does not work, each with
+the reason and what to do: "Not tested yet – the first change shows it.", "Polarion refused it (403).
+Ask the Polarion admin." or "Write switch is off – switch it on under Projects & fields." "Show all"
+brings back the full table. Write and links are learned from real changes only, see
+[chapter 6](06-tools-and-permissions.md#changing-requirements).
+
+![Connections & tokens: the connection POLARION with its projects, the project table with read, write and links, the tiles What this token can do and the connection test](images/manager-connections.png)
 
 The tray menu lists every connection with a status dot and its token hint; a click opens it here. Once a
 day the Manager shows a balloon for each token that expires within its reminder days or has expired.

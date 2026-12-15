@@ -66,7 +66,12 @@ public sealed class ConnectionService(ConnectionStore store, IPolarionClientFact
         }
 
         store.SetToken(connection.ShortName, token, expires);
-        store.Update(doc => CapabilityDetector.Apply(ConnectionStore.Require(doc, connection.ShortName), outcome));
+        store.Update(doc =>
+        {
+            var c = ConnectionStore.Require(doc, connection.ShortName);
+            CapabilityDetector.Apply(c, outcome);
+            RightsLearning.Reset(c);
+        });
         var warnings = await DetectTypesAsync(connection.ShortName, ct).ConfigureAwait(false);
         return new(true, store.Find(connection.ShortName), [], warnings);
     }
@@ -122,6 +127,24 @@ public sealed class ConnectionService(ConnectionStore store, IPolarionClientFact
         }
 
         return result;
+    }
+
+    public const string LastProjectKept = "A connection needs at least one project when the token may not list projects";
+
+    /// <summary>Removes a project and its settings (spec connections, "Remove a project").</summary>
+    public void RemoveProject(string shortName, string projectId)
+    {
+        var connection = store.Find(shortName) ?? throw new ConfigurationException($"Unknown connection “{shortName}”");
+        var id = ProjectId(projectId);
+        var project = connection.FindProject(id) ?? throw new ConfigurationException(
+            $"Unknown project “{id}” in {connection.ShortName}. Projects: {string.Join(", ", connection.Projects.Select(p => p.Id))}");
+        if (connection.Detection?.ProjectListScope == CapabilityDetector.ExplicitProjects && connection.Projects.Count <= 1)
+        {
+            throw new ConfigurationException(LastProjectKept);
+        }
+
+        store.Update(doc => ConnectionStore.Require(doc, connection.ShortName).Projects
+            .RemoveAll(p => string.Equals(p.Id, project.Id, StringComparison.OrdinalIgnoreCase)));
     }
 
     /// <summary>The report lines of the command line, also used by the Manager.</summary>

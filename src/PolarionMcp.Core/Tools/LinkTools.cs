@@ -215,7 +215,7 @@ public static class LinkTools
             $"change {WriteTools.Plural(planned.Count, "link")}",
             [.. planned.Select(l => ApprovalChange.Of(l.Id, $"{l.Verb} link {Shown(l, scope.ProjectId)}", null, null))]).ConfigureAwait(false);
 
-        var writer = new PolarionWriter(scope.Client);
+        var writer = new PolarionWriter(scope.Client, scope.Invocation.RightOutcome);
         var done = new List<RequestedLink>();
         string? stop = null;
         foreach (var l in planned)

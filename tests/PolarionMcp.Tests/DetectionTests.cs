@@ -339,4 +339,48 @@ public sealed class ExplicitProjectTests : IDisposable
         Assert.Contains("Project “NOPE” is not readable with this token", missing.Errors);
         Assert.Null(_h.Store.Find("POLARION")!.FindProject("NOPE"));
     }
+
+    [Fact] // Scenario: Remove in the Manager (same rule as the command line)
+    public async Task Remove_project_drops_it_with_its_settings()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _h.Polarion.Add("LAB", "LAB-1", "sysReq", "Lab");
+        await Service.AddAsync("POLARION", Harness.Url, Harness.Token, null, ct, ["XPR_FW", "LAB"]);
+
+        Service.RemoveProject("POLARION", "LAB");
+
+        Assert.Equal(["XPR_FW"], _h.Store.Find("POLARION")!.Projects.Select(p => p.Id));
+    }
+
+    [Fact] // Scenario: Last project kept
+    public async Task Last_project_of_a_restricted_token_is_kept()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await Service.AddAsync("POLARION", Harness.Url, Harness.Token, null, ct, ["XPR_FW"]);
+
+        var ex = Assert.Throws<ConfigurationException>(() => Service.RemoveProject("POLARION", "XPR_FW"));
+
+        Assert.Equal(ConnectionService.LastProjectKept, ex.Message);
+        Assert.NotNull(_h.Store.Find("POLARION")!.FindProject("XPR_FW"));
+    }
+
+    [Fact] // Scenario: Token replaced
+    public async Task New_token_resets_learned_rights()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await Service.AddAsync("POLARION", Harness.Url, Harness.Token, null, ct, ["XPR_FW"]);
+        _h.Store.Update(doc =>
+        {
+            var p = ConnectionStore.Require(doc, "POLARION").FindProject("XPR_FW")!;
+            p.Write = Right.No;
+            p.Links = Right.Yes;
+        });
+
+        var r = await Service.SetTokenAsync("POLARION", Harness.Token, null, ct);
+
+        Assert.True(r.Ok, string.Join(" | ", r.Errors));
+        var project = _h.Store.Find("POLARION")!.FindProject("XPR_FW")!;
+        Assert.Equal(Right.Unknown, project.Write);
+        Assert.Equal(Right.Unknown, project.Links);
+    }
 }

@@ -38,7 +38,8 @@ public sealed class WriteLinksTests : IDisposable
         var ask = Assert.Single(_h.Manager.Requests);
         Assert.Equal("Claude Code wants to change 1 link in XPR_FW", ask.Title);
         Assert.Equal("add link XPR-40 (verifies)", Assert.Single(ask.Changes!).Field);
-        var record = _h.Records().Single(x => x.Outcome == AuditOutcome.Ok);
+        Assert.Equal("Links: yes", _h.Records().Single(x => x.Tool == "rights").Result);
+        var record = _h.Records().Single(x => x.Outcome == AuditOutcome.Ok && x.Tool != "rights");
         Assert.Equal(json!["jobId"]!.GetValue<string>(), record.JobId);
         Assert.Equal(["XPR-13"], record.ItemIds);
         Assert.Equal(["linkedWorkItems"], record.FieldIds);
