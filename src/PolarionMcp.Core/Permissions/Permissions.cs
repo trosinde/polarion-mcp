@@ -152,7 +152,7 @@ public static class PermissionResolver
                 return new(PermissionMode.Blocked, $"No read access to {project.Id}");
             }
 
-            var learned = string.Equals(tool, Tools.LinkTools.SetLinksName, StringComparison.Ordinal) ? project.Links : project.Write;
+            var learned = string.Equals(tool, global::PolarionMcp.Core.Tools.LinkTools.SetLinksName, StringComparison.Ordinal) ? project.Links : project.Write;
             if (group.IsWrite() && (!project.WriteEnabled || learned == Right.No))
             {
                 return new(PermissionMode.Blocked, $"Blocked for {project.Id}");
