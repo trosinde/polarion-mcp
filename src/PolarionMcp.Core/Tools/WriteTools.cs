@@ -216,7 +216,7 @@ public static class WriteTools
             $"change {Plural(planned.Count, "requirement")}",
             [.. planned.SelectMany(p => p.Fields.Select(f => ApprovalChange.Of(p.Id, f.Field, f.OldText, f.NewText)))]).ConfigureAwait(false);
 
-        var writer = new PolarionWriter(scope.Client);
+        var writer = new PolarionWriter(scope.Client, scope.Invocation.RightOutcome);
         var done = new List<PlannedItem>();
         string? stop = null;
         foreach (var p in planned)

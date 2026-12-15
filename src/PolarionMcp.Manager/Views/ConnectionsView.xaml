@@ -2,7 +2,24 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:PolarionMcp.Manager.Core.ViewModels;assembly=PolarionMcp.Manager.Core">
-  <!-- Layout as in the AzDO MCP Manager: list | connection data | connection test. -->
+  <!-- Layout as in the AzDO MCP Manager: list | connection data with projects | access and connection test. -->
+  <UserControl.Resources>
+    <DataTemplate x:Key="AccessTileTemplate" DataType="{x:Type vm:AccessTile}">
+      <Button Command="{Binding Command}" CommandParameter="{Binding Filter}" IsHitTestVisible="{Binding Clickable}" Focusable="{Binding Clickable}"
+              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,7" Margin="0"
+              AutomationProperties.Name="{Binding Title}">
+        <StackPanel>
+          <DockPanel>
+            <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Padding="7,1" Tag="{Binding Level, Converter={StaticResource PillColor}}">
+              <TextBlock Style="{StaticResource PillText}" FontSize="11" Text="{Binding State}" />
+            </Border>
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </DockPanel>
+          <TextBlock Style="{StaticResource Subtle}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" Text="{Binding Summary}" />
+        </StackPanel>
+      </Button>
+    </DataTemplate>
+  </UserControl.Resources>
   <DockPanel Margin="0,0,0,16">
     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
@@ -17,15 +34,16 @@
     </DockPanel>
 
     <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Subtle}" FontSize="11.5" Margin="0,10,0,0"
-               Text="¹ Detected with harmless read calls at every start and every test. Tools the server cannot serve are not offered to the AI." />
+               TextWrapping="Wrap"
+               Text="¹ Green = works, no details needed. Yellow = not tested yet: write and links are learned from the first real change, never by test writes. Red = Polarion refused it (403); the AI does not get these tools there. Grey = switched off by you. Click a yellow or red tile to see only the affected projects and why. ² Detected with harmless read calls at every start and every test. Tools the server cannot serve are not offered to the AI." />
 
     <Grid>
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="210" />
+        <ColumnDefinition Width="200" />
         <ColumnDefinition Width="12" />
         <ColumnDefinition Width="*" MinWidth="300" />
         <ColumnDefinition Width="12" />
-        <ColumnDefinition Width="260" />
+        <ColumnDefinition Width="220" />
       </Grid.ColumnDefinitions>
 
       <!-- Connection list -->
@@ -64,6 +82,23 @@
                   <Border Style="{StaticResource Pill}" Margin="0,4,0,0" Tag="{Binding TokenLevel, Converter={StaticResource PillColor}}">
                     <TextBlock Style="{StaticResource PillText}" Text="{Binding TokenText, StringFormat=Token {0}}" />
                   </Border>
+                  <ItemsControl ItemsSource="{Binding ProjectList}" Margin="10,6,0,0" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <DockPanel Margin="0,1">
+                          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Border Style="{StaticResource Pill}" Padding="5,0" Tag="{Binding ReadLevel, Converter={StaticResource PillColor}}" ToolTip="{Binding ReadText, StringFormat=Read: {0}}">
+                              <TextBlock Style="{StaticResource PillText}" FontSize="11" Text="R" />
+                            </Border>
+                            <Border Style="{StaticResource Pill}" Padding="5,0" Margin="3,0,0,0" Tag="{Binding WriteLevel, Converter={StaticResource PillColor}}" ToolTip="{Binding WriteText, StringFormat=Write: {0}}">
+                              <TextBlock Style="{StaticResource PillText}" FontSize="11" Text="W" />
+                            </Border>
+                          </StackPanel>
+                          <TextBlock Text="{Binding Id}" FontFamily="{StaticResource MonoFont}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        </DockPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
                 </StackPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>
@@ -87,25 +122,23 @@
                      AutomationProperties.Name="Server URL" />
             <TextBlock Style="{StaticResource Subtle}" FontSize="12" Margin="0,5,0,0" Text="For example https://polarion.example.local/polarion" />
 
-            <TextBlock Style="{StaticResource Label}" Text="Project ID or project URL (only if the token may not list projects)" />
-            <DockPanel>
-              <Button DockPanel.Dock="Right" Content="Add project" Command="{Binding AddProjectCommand}" Margin="8,0,0,0"
-                      Visibility="{Binding IsNew, Converter={StaticResource Visible}, ConverterParameter=invert}" />
-              <TextBox Text="{Binding Project, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
-                       AutomationProperties.Name="Project ID or project URL" />
-            </DockPanel>
-            <TextBlock Style="{StaticResource Subtle}" FontSize="12" Margin="0,5,0,0"
+            <!-- Projects (spec connections, "Projects of a connection in the Manager") -->
+            <TextBlock Style="{StaticResource SectionTitle}" Margin="0,16,0,0" Text="{Binding ProjectsTitle}"
+                       Visibility="{Binding IsNew, Converter={StaticResource Visible}, ConverterParameter=invert}" />
+            <Border Margin="0,6,0,0" Padding="10,8" CornerRadius="4" Background="{DynamicResource YellowBgBrush}"
+                    Visibility="{Binding Restricted, Converter={StaticResource Visible}}">
+              <TextBlock Text="{x:Static vm:ConnectionsViewModel.RestrictedHint}" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}" />
+            </Border>
+            <TextBlock Style="{StaticResource Label}" Text="{x:Static vm:ConnectionsViewModel.ProjectLabel}" />
+            <TextBox Text="{Binding Project, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
+                     AutomationProperties.Name="Project ID or Polarion address" />
+            <Button x:Name="AddProjectButton" Style="{StaticResource Primary}" Content="Add project" Command="{Binding AddProjectCommand}"
+                    HorizontalAlignment="Left" Margin="0,8,0,0" AutomationProperties.Name="Add project"
+                    Visibility="{Binding IsNew, Converter={StaticResource Visible}, ConverterParameter=invert}" />
+            <TextBlock Style="{StaticResource Subtle}" FontSize="12" Margin="0,5,0,0" TextWrapping="Wrap"
                        Text="For example PROJ-X or https://polarion.example.local/polarion/#/project/PROJ-X/home. All projects of a server share one connection." />
 
-            <TextBlock Style="{StaticResource Label}" Text="{x:Static vm:ConnectionsViewModel.TokenLabel}" />
-            <PasswordBox x:Name="TokenBox" PasswordChanged="TokenChanged" AutomationProperties.Name="Personal access token" />
-            <TextBlock Style="{StaticResource Subtle}" FontSize="12" Margin="0,5,0,0"
-                       Text="Encrypted with Windows DPAPI for this user only. A saved token is never shown again, only replaced." />
-
-            <TextBlock Style="{StaticResource Label}" Text="Token valid until (optional, for the reminder)" />
-            <DatePicker SelectedDate="{Binding Expires}" HorizontalAlignment="Left" Width="180" AutomationProperties.Name="Token expires on" />
-
-            <Border Margin="0,14,0,0" Padding="10,8" CornerRadius="4" Visibility="{Binding Message, Converter={StaticResource Visible}}">
+            <Border Margin="0,10,0,0" Padding="10,8" CornerRadius="4" Visibility="{Binding Message, Converter={StaticResource Visible}}">
               <Border.Style>
                 <Style TargetType="Border">
                   <Setter Property="Background" Value="{DynamicResource InfoBgBrush}" />
@@ -116,23 +149,106 @@
                   </Style.Triggers>
                 </Style>
               </Border.Style>
-              <TextBlock Text="{Binding Message}" />
+              <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
             </Border>
+
+            <StackPanel Visibility="{Binding IsNew, Converter={StaticResource Visible}, ConverterParameter=invert}" Margin="0,10,0,0">
+              <Border Padding="10,6" CornerRadius="4" Background="{DynamicResource ContentBgBrush}" Margin="0,0,0,6"
+                      Visibility="{Binding Filtered, Converter={StaticResource Visible}}">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Content="Show all" Command="{Binding ShowAllCommand}" />
+                  <TextBlock Text="{Binding FilterText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </DockPanel>
+              </Border>
+              <Grid Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="84" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="44" />
+                  <ColumnDefinition Width="44" />
+                  <ColumnDefinition Width="44" />
+                  <ColumnDefinition Width="32" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Subtle}" FontSize="12" Text="ID" />
+                <TextBlock Grid.Column="1" Style="{StaticResource Subtle}" FontSize="12" Text="Name" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Subtle}" FontSize="12" Text="R" />
+                <TextBlock Grid.Column="3" Style="{StaticResource Subtle}" FontSize="12" Text="W" />
+                <TextBlock Grid.Column="4" Style="{StaticResource Subtle}" FontSize="12" Text="L" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding Projects}" AutomationProperties.Name="Projects" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="{DynamicResource RowBorderBrush}" BorderThickness="0,1,0,0" Padding="0,5">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="84" />
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="44" />
+                          <ColumnDefinition Width="44" />
+                          <ColumnDefinition Width="44" />
+                          <ColumnDefinition Width="32" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Id}" FontFamily="{StaticResource MonoFont}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Style="{StaticResource Subtle}" FontSize="12" Text="{Binding Reason}" TextWrapping="Wrap"
+                                     Visibility="{Binding HasReason, Converter={StaticResource Visible}}" />
+                        </StackPanel>
+                        <Border Grid.Column="2" Style="{StaticResource Pill}" Padding="6,1" Tag="{Binding ReadLevel, Converter={StaticResource PillColor}}">
+                          <TextBlock Style="{StaticResource PillText}" FontSize="11" Text="{Binding ReadText}" />
+                        </Border>
+                        <Border Grid.Column="3" Style="{StaticResource Pill}" Padding="6,1" Tag="{Binding WriteLevel, Converter={StaticResource PillColor}}">
+                          <TextBlock Style="{StaticResource PillText}" FontSize="11" Text="{Binding WriteText}" />
+                        </Border>
+                        <Border Grid.Column="4" Style="{StaticResource Pill}" Padding="6,1" Tag="{Binding LinksLevel, Converter={StaticResource PillColor}}">
+                          <TextBlock Style="{StaticResource PillText}" FontSize="11" Text="{Binding LinksText}" />
+                        </Border>
+                        <Button Grid.Column="5" Content="✕" Padding="0" Width="28" Height="28" Margin="0" ToolTip="Remove project"
+                                AutomationProperties.Name="{Binding Id, StringFormat=Remove project {0}}"
+                                Command="{Binding DataContext.RemoveProjectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding}" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <TextBlock Style="{StaticResource Label}" Text="{x:Static vm:ConnectionsViewModel.TokenLabel}" />
+            <PasswordBox x:Name="TokenBox" PasswordChanged="TokenChanged" AutomationProperties.Name="Personal access token" />
+            <TextBlock Style="{StaticResource Subtle}" FontSize="12" Margin="0,5,0,0"
+                       Text="Encrypted with Windows DPAPI for this user only. A saved token is never shown again, only replaced." />
+
+            <TextBlock Style="{StaticResource Label}" Text="Token valid until (optional, for the reminder)" />
+            <DatePicker SelectedDate="{Binding Expires}" HorizontalAlignment="Left" Width="180" AutomationProperties.Name="Token expires on" />
+
           </StackPanel>
         </ScrollViewer>
       </Border>
 
-      <!-- Connection test -->
+      <!-- What this token can do and connection test -->
       <Border Grid.Column="4" Style="{StaticResource Card}" Padding="14,12" Margin="0">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel Margin="0,0,8,0">
-            <TextBlock Style="{StaticResource SectionTitle}" Text="Connection test" />
+            <StackPanel Visibility="{Binding Selected, Converter={StaticResource Visible}}">
+              <TextBlock Style="{StaticResource SectionTitle}" Text="What this token can do¹" />
+              <ContentControl Content="{Binding ReadTile}" ContentTemplate="{StaticResource AccessTileTemplate}" Focusable="False" />
+              <ContentControl Content="{Binding WriteTile}" ContentTemplate="{StaticResource AccessTileTemplate}" Focusable="False" Margin="0,6,0,0" />
+              <ContentControl Content="{Binding LinksTile}" ContentTemplate="{StaticResource AccessTileTemplate}" Focusable="False" Margin="0,6,0,0" />
+              <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding HistoryMissing, Converter={StaticResource Visible}}">
+                <TextBlock Style="{StaticResource Subtle}" FontSize="12" Text="{x:Static vm:ConnectionsViewModel.HistoryHint}" TextWrapping="Wrap" />
+              </StackPanel>
+            </StackPanel>
+
+            <TextBlock Style="{StaticResource SectionTitle}" Margin="0,16,0,0" Text="Connection test" />
             <Button Content="Test connection" Command="{Binding TestCommand}" HorizontalAlignment="Stretch" Margin="0" />
             <TextBlock Style="{StaticResource Subtle}" FontSize="12" Margin="0,6,0,0" Text="New connections are tested when you save them."
                        Visibility="{Binding IsNew, Converter={StaticResource Visible}}" />
-
             <StackPanel Visibility="{Binding Selected, Converter={StaticResource Visible}}">
-              <TextBlock Style="{StaticResource Label}" Text="Detected¹" />
+              <Button Content="Discover projects" Command="{Binding DiscoverCommand}" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
+              <TextBlock Style="{StaticResource Subtle}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
+                         Text="{x:Static vm:ConnectionsViewModel.DiscoverRefused}" Visibility="{Binding Restricted, Converter={StaticResource Visible}}" />
+              <TextBlock Style="{StaticResource Label}" Text="Detected²" />
               <ItemsControl ItemsSource="{Binding Selected.Features}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
@@ -141,7 +257,7 @@
                         <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Tag="{Binding State, Converter={StaticResource PillColor}}">
                           <TextBlock Style="{StaticResource PillText}" Text="{Binding State}" />
                         </Border>
-                        <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0" TextWrapping="Wrap" />
                       </DockPanel>
                     </Border>
                   </DataTemplate>

@@ -112,6 +112,9 @@ public sealed class ToolInvocation
 
     public Audit.WriteJournal? Journal { get; init; }
 
+    /// <summary>Learns the project's write and link rights from each write (spec capability-detection).</summary>
+    public Action<string, Connections.RightKind, bool>? RightOutcome { get; init; }
+
     /// <summary>Response budget in characters (settings.json).</summary>
     public int ResponseBudget { get; init; } = Settings.ServerSettings.DefaultResponseBudget;
 

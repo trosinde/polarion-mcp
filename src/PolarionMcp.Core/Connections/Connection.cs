@@ -58,7 +58,14 @@ public sealed class ProjectSettings
 
     public Right Read { get; set; } = Right.Yes;
 
+    /// <summary>Field values, new and deleted requirements; learned from real writes (spec capability-detection).</summary>
     public Right Write { get; set; } = Right.Unknown;
+
+    /// <summary>Creating and deleting links; learned from real writes (spec capability-detection).</summary>
+    public Right Links { get; set; } = Right.Unknown;
+
+    /// <summary>When Write or Links last changed through a real write.</summary>
+    public DateTimeOffset? RightsLearnedAt { get; set; }
 
     /// <summary>Work item types of the project (ID and name); null until the type detection ran.</summary>
     public List<NamedValue>? WorkItemTypes { get; set; }
@@ -102,6 +109,13 @@ public enum Right
     Yes,
     No,
     Unknown,
+}
+
+/// <summary>What a write changes: requirements (fields, create, delete) or links.</summary>
+public enum RightKind
+{
+    Write,
+    Links,
 }
 
 public static class RightText

@@ -85,8 +85,11 @@ removes their links. Three things must agree first:
 2. **Permission** of the group Write requirements: Ask by default, so you approve every change
    ([chapter 7](07-approvals.md)).
 3. **Token**: Polarion itself decides whether your user may change the item. Without the right the
-   answer is "Token has no write access in PROJ-X". The detection cannot test this without writing,
-   so "write" stays "?" until the first change.
+   answer is "Token has no write access in PROJ-X". The detection never writes to test this, so
+   write and links start as "?" and are learned from your real changes: an accepted change sets
+   "yes", the answer 403 sets "no" and the AI no longer gets the write tools (or the link tool) for
+   that project. Other errors change nothing. A new token sets everything back to "?". The Manager
+   shows the result under "What this token can do" ([chapter 4](04-connections-and-tokens.md#with-the-tray-manager)).
 
 How a change runs:
 

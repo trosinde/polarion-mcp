@@ -102,6 +102,7 @@ public sealed partial class DocumentationTests
             ["--stdio"] = [],
             ["connection add"] = ["--url", "--expires", "--project"],
             ["connection add-project"] = [],
+            ["connection remove-project"] = [],
             ["connection set-token"] = ["--expires"],
             ["connection remove"] = [],
             ["connection list"] = [],

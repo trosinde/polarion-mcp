@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using PolarionMcp.Core.Audit;
+using PolarionMcp.Core.Connections;
 using PolarionMcp.Core.Ipc;
 using PolarionMcp.Core.Settings;
 using PolarionMcp.Core.Tools;
@@ -161,6 +162,43 @@ public sealed class WriteFieldsTests : IDisposable
         Assert.StartsWith("not attempted", json["skipped"]![0]!["reason"]!.GetValue<string>(), StringComparison.Ordinal);
         Assert.Single(_h.Polarion.Writes);
     }
+
+    [Fact] // Scenario: Write refused (spec capability-detection)
+    public async Task A_403_marks_write_no_and_removes_the_write_tools()
+    {
+        _h.Polarion.WriteForbidden.Add("XPR_FW");
+        await Update(("changes", new[] { Change("XPR-12", new { status = "done" }) }));
+
+        Assert.Equal(Right.No, Project().Write);
+        Assert.Equal(Right.Unknown, Project().Links);
+        var record = _h.Records().Single(x => x.Tool == "rights");
+        Assert.Equal("Write: no", record.Result);
+        Assert.Equal("XPR_FW", record.Project);
+        var again = await Update(("changes", new[] { Change("XPR-12", new { status = "done" }) }));
+        Assert.True(again.Result.IsError);
+        Assert.Contains("Blocked for XPR_FW", again.Result.Text, StringComparison.Ordinal);
+    }
+
+    [Fact] // Scenario: First accepted write
+    public async Task An_accepted_write_marks_write_yes()
+    {
+        await Update(("changes", new[] { Change("XPR-12", new { status = "done" }) }));
+
+        Assert.Equal(Right.Yes, Project().Write);
+        Assert.NotNull(Project().RightsLearnedAt);
+    }
+
+    [Fact] // Scenario: Other error
+    public async Task Another_error_leaves_write_unknown()
+    {
+        _h.Polarion.RefusePatch.Add("XPR-12");
+        await Update(("changes", new[] { Change("XPR-12", new { status = "done" }) }));
+
+        Assert.Equal(Right.Unknown, Project().Write);
+        Assert.DoesNotContain(_h.Records(), x => x.Tool == "rights");
+    }
+
+    private ProjectSettings Project() => _h.Store.Find("POLARION")!.FindProject("XPR_FW")!;
 
     [Fact] // Scenario: One item refused by Polarion
     public async Task A_refused_item_fails_alone()

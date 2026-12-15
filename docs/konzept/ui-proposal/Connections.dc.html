@@ -17,15 +17,25 @@ a{color:#005FB8}a:hover{color:#003E92}
 .card{background:#FFFFFF;border:1px solid #E5E5E5;border-radius:8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border-radius:4px;border:1px solid #D1D1D1;background:#FBFBFB;color:#1B1B1B;font:400 14px 'Segoe UI Variable','Segoe UI',sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
 .btnp{background:#005FB8;border-color:#005FB8;color:#FFFFFF}
+.btnd{background:#F5F5F5;border-color:#E0E0E0;color:#8A8A8A;cursor:not-allowed}
 .pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.sm{height:18px;padding:0 6px;font-size:11px}
 .g{background:#DFF6DD;color:#0E5C0E}.y{background:#FFF4CE;color:#6B4E00}.r{background:#FDE7E9;color:#A4262C}.n{background:#F0F0F0;color:#4D4D4D}
 .cap{width:46px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;color:#1B1B1B}
 .lbl{font-size:12.5px;color:#5C5C5C}
 .inp{height:32px;box-sizing:border-box;border:1px solid #D1D1D1;border-bottom-color:#8A8A8A;border-radius:4px;padding:0 10px;font:400 14px 'Segoe UI Variable','Segoe UI',sans-serif;background:#FFFFFF;color:#1B1B1B;width:100%}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px solid #F0F0F0}
+.mono{font-family:Consolas,'Cascadia Mono',monospace;font-size:12.5px}
+.prow{display:grid;grid-template-columns:72px minmax(0,1fr) 34px 34px 34px 28px;gap:6px;align-items:center;font-size:13px;padding:6px 0;border-bottom:1px solid #F0F0F0}
+.x{width:28px;height:28px;border:none;background:transparent;border-radius:4px;color:#5C5C5C;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.x:hover{background:#F0F0F0}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;padding:5px 0;border-bottom:1px solid #F0F0F0}
+.tile{box-sizing:border-box;width:100%;min-height:50px;border-radius:6px;padding:7px 10px;display:flex;flex-direction:column;gap:2px;text-align:left;font-family:inherit;border:1px solid #E5E5E5;background:#FFFFFF;color:#1B1B1B}
+.tbtn{cursor:pointer}
+.tbtn:hover{border-color:#8A8A8A}
+.link{border:none;background:none;padding:0;color:#005FB8;font:inherit;cursor:pointer;text-decoration:underline}
 </style>
 </helmet>
-<div style="width: 1120px; height: 740px; box-sizing: border-box; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; color: #1B1B1B; background: #F3F3F3; border: 1px solid #CFCFCF; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column">
+<div style="width: 1120px; height: 800px; box-sizing: border-box; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; color: #1B1B1B; background: #F3F3F3; border: 1px solid #CFCFCF; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column">
   <div style="height: 32px; display: flex; align-items: center; gap: 10px; padding-left: 14px; flex-shrink: 0">
     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5" fill="#005FB8"/><path d="M7 7L17 12M7 7v10M7 17L17 12" stroke="#FFFFFF" stroke-width="1.6" stroke-opacity=".7"/><rect x="4.5" y="4.5" width="5" height="5" rx="1" fill="#FFFFFF"/><rect x="4.5" y="14.5" width="5" height="5" rx="1" fill="#FFFFFF" fill-opacity=".8"/><circle cx="17" cy="12" r="3" fill="#FFFFFF"/></svg>
     <span style="font-size: 12px">Polarion MCP Manager</span>
@@ -49,65 +59,154 @@ a{color:#005FB8}a:hover{color:#003E92}
       <header style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
         <div style="display: flex; flex-direction: column; gap: 4px">
           <h1 style="margin: 0; font-size: 28px; font-weight: 600">Connections &amp; tokens</h1>
-          <span style="font-size: 13px; color: #5C5C5C">Only URL and token are entered. Version, features, projects, types, fields and link types are detected.</span>
+          <span style="font-size: 13px; color: #5C5C5C">One connection per Polarion server. Its projects are listed under it.</span>
         </div>
-        <button class="btn btnp" type="button">+ Connection</button>
+        <div style="display: flex; gap: 8px"><button class="btn" type="button" style="color: #A4262C">Remove</button><button class="btn btnp" type="button">Replace token</button></div>
       </header>
-      <div style="display: flex; gap: 14px; min-height: 0; align-items: flex-start">
-        <section class="card" aria-label="Connection list" style="width: 220px; flex-shrink: 0; padding: 8px; display: flex; flex-direction: column; gap: 4px">
-          <button type="button" style="text-align: left; border: none; border-radius: 6px; background: #EAF2FB; padding: 10px; display: flex; flex-direction: column; gap: 4px; font-family: inherit; cursor: pointer">
-            <span style="font-size: 14px; font-weight: 600; color: #1B1B1B">POLARION</span>
-            <span style="font-size: 12px; color: #5C5C5C">REST v1 · 12 projects</span>
-            <span class="pill g" style="align-self: flex-start">OK</span>
-          </button>
+
+      <div style="display: flex; gap: 12px; min-height: 0; align-items: flex-start">
+        <!-- Connection list with projects (as in the AzDO MCP Manager) -->
+        <section class="card" aria-label="Connections and projects" style="width: 200px; flex-shrink: 0; padding: 6px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box">
+          <div style="border-radius: 6px; background: #EAF2FB; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 13.5px; font-weight: 700">POLARION</span>
+            <span style="font-size: 12px; color: #5C5C5C">polarion.example.local</span>
+            <div style="display: flex; flex-direction: column; gap: 3px; margin: 6px 0 0 10px">
+              <sc-for list="{{ allProjects }}" as="p" hint-placeholder-count="4">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px">
+                  <span class="mono" style="font-size: 12px">{{ p.id }}</span>
+                  <span style="display: flex; gap: 3px"><span class="pill sm g">R</span><span class="{{ p.writeClass }}">W</span></span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <button class="btn" type="button" style="width: 100%">+ New connection</button>
         </section>
-        <section class="card" aria-label="Connection details" style="flex: 1 1 auto; min-width: 0; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px">
-          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px">
-            <label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Short name</span><input class="inp" value="POLARION"></label>
-            <label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Server URL</span><input class="inp" value="https://polarion.example.local/polarion"></label>
-            <div style="display: flex; flex-direction: column; gap: 5px">
-              <label class="lbl" for="tok">Personal access token (stored encrypted, cannot be shown again)</label>
-              <div style="display: flex; gap: 8px"><input id="tok" class="inp" type="password" value="xxxxxxxxxxxxxxxxxxxx" readonly><button class="btn" type="button">Replace</button></div>
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-              <label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Token expires</span><input class="inp" value="2027-02-07"></label>
-              <label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Remind me before</span><input class="inp" value="7 days"></label>
-            </div>
+
+        <!-- Connection data and projects -->
+        <section class="card" aria-label="Connection data" style="flex: 1 1 auto; min-width: 0; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px 12px">
+            <label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Short name</span><input class="inp" value="POLARION" disabled></label>
+            <label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Server URL</span><input class="inp mono" value="https://polarion.example.local/polarion" disabled></label>
           </div>
-          <div style="display: flex; gap: 14px">
-            <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
-              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Connection test</h2><button class="btn" type="button">Test again</button></div>
-              <div class="row"><span>Server</span><span class="pill g">reachable · 0.4 s</span></div>
-              <div class="row"><span>Polarion version</span><span>[read from instance]</span></div>
-              <div class="row"><span>Interface</span><span>REST API v1</span></div>
-              <div class="row"><span>Signed in as</span><span>[user name]</span></div>
-              <div class="row"><span>Page size (max.)</span><span>100 per call</span></div>
-              <div class="row" style="border-bottom: none"><span>Token</span><span class="pill g">expires in 61 days</span></div>
-            </div>
-            <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px">
-              <h2 style="margin: 0 0 8px; font-size: 15px; font-weight: 600">Features detected¹</h2>
-              <div class="row"><span>Read requirements in bulk</span><span class="pill g">yes</span></div>
-              <div class="row"><span>Filter «changed since»</span><span class="pill g">yes</span></div>
-              <div class="row"><span>Links &amp; link types</span><span class="pill g">yes</span></div>
-              <div class="row"><span>Field list &amp; allowed values</span><span class="pill g">yes</span></div>
-              <div class="row"><span>Change history</span><span class="pill n">not in REST API · postponed</span></div>
-              <div class="row"><span>Projects readable with token</span><span>12 · <a href="Projects.dc.html">show</a></span></div>
-              <div class="row" style="border-bottom: none"><span>Write right</span><span class="pill n">Phase 2</span></div>
-            </div>
+
+          <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px">
+            <h2 style="margin: 0; font-size: 14px; font-weight: 600">Projects ({{ count }})</h2>
+            <span style="font-size: 12px; color: #5C5C5C">R = read · W = write · L = links¹</span>
           </div>
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; border-top: 1px solid #F0F0F0">
-            <span style="font-size: 11.5px; color: #5C5C5C; line-height: 1.45">¹ Tested with harmless read calls at every start and every test. Tools and parameters the instance cannot serve are hidden from the AI; if this changes, the AI gets the new tool list automatically.</span>
-            <div style="display: flex; gap: 8px"><button class="btn" type="button">Remove</button><button class="btn btnp" type="button">Save</button></div>
+          <div style="background: #FFF4CE; color: #4A3600; border-radius: 6px; padding: 8px 10px; font-size: 12.5px; line-height: 1.45">This token may not list projects. Add each project by its ID or paste its Polarion address.</div>
+          <div style="display: flex; gap: 8px">
+            <label style="flex: 1 1 auto; min-width: 0"><span style="position: absolute; left: -9999px">Project ID or Polarion address</span><input class="inp mono" value="{{ inputText }}" placeholder="PROJ-X or …/polarion/#/project/PROJ-X/home" readonly></label>
+            <button class="btn btnp" type="button" onClick="{{ add }}">Add project</button>
           </div>
+          <sc-if value="{{ showMessage }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 12.5px"><span class="pill g">Added</span><span>PROJ-Z is readable. Write is learned from the first change.</span></div>
+          </sc-if>
+
+          <sc-if value="{{ filtered }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; background: #F3F3F3; border-radius: 6px; padding: 6px 10px">
+              <span>Only projects where <b>{{ filterName }}</b> does not work</span>
+              <button class="link" type="button" onClick="{{ clearFilter }}">Show all</button>
+            </div>
+          </sc-if>
+
+          <div style="display: flex; flex-direction: column">
+            <div class="prow" style="color: #5C5C5C; font-size: 12px"><span>ID</span><span>Name</span><span>R</span><span>W</span><span>L</span><span></span></div>
+            <sc-for list="{{ projects }}" as="p" hint-placeholder-count="4">
+              <div class="prow">
+                <span class="mono">{{ p.id }}</span>
+                <span style="display: flex; flex-direction: column; min-width: 0">
+                  <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ p.name }}</span>
+                  <sc-if value="{{ p.showWhy }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11.5px; color: #5C5C5C; line-height: 1.35">{{ p.why }}</span></sc-if>
+                </span>
+                <span class="pill sm g">yes</span>
+                <span class="{{ p.writeClass }}">{{ p.write }}</span>
+                <span class="{{ p.linksClass }}">{{ p.links }}</span>
+                <button class="x" type="button" aria-label="Remove project {{ p.id }}" onClick="{{ p.remove }}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2L2 10" stroke="currentColor" stroke-width="1.5"/></svg></button>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+
+        <!-- Access summary and connection test -->
+        <section class="card" aria-label="What this token can do" style="width: 220px; flex-shrink: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box">
+          <h2 style="margin: 0 0 2px; font-size: 15px; font-weight: 600">What this token can do</h2>
+          <div class="tile" style="border-color: #9FD89F">
+            <span style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 13px">Read</b><span class="pill sm g">Works</span></span>
+            <span style="font-size: 11.5px; color: #5C5C5C">All projects</span>
+          </div>
+          <button class="tile tbtn" type="button" onClick="{{ showWrite }}" style="{{ writeTileStyle }}">
+            <span style="display: flex; justify-content: space-between; align-items: center; width: 100%"><b style="font-size: 13px">Write</b><span class="pill sm y">Partly</span></span>
+            <span style="font-size: 11.5px; color: #5C5C5C">{{ writeSummary }} · show ›</span>
+          </button>
+          <button class="tile tbtn" type="button" onClick="{{ showLinks }}" style="{{ linksTileStyle }}">
+            <span style="display: flex; justify-content: space-between; align-items: center; width: 100%"><b style="font-size: 13px">Links</b><span class="pill sm r">Restricted</span></span>
+            <span style="font-size: 11.5px; color: #5C5C5C">{{ linksSummary }} · show ›</span>
+          </button>
+          <span style="font-size: 11.5px; color: #5C5C5C"><span class="pill sm n">History</span> not offered by Polarion</span>
+
+          <h3 style="margin: 8px 0 0; font-size: 13px; font-weight: 600">Connection test</h3>
+          <div class="trow"><span>Server</span><span class="pill sm g">reachable</span></div>
+          <div class="trow"><span>Token</span><span class="pill sm g">valid · 54 days</span></div>
+          <div class="trow" style="border-bottom: none"><span>List all projects</span><span class="pill sm r">not allowed</span></div>
+          <button class="btn" type="button">Test again</button>
+          <button class="btn btnd" type="button" disabled>Discover projects</button>
+          <span style="font-size: 11px; color: #5C5C5C; line-height: 1.4">Polarion refused the project list (403), so projects are added by hand.</span>
         </section>
       </div>
+
+      <span style="font-size: 11.5px; color: #5C5C5C; line-height: 1.5">¹ Green = works, no details needed. Yellow = not tested yet: write is learned from the first real change, never by test writes. Red = Polarion refused it; the AI does not get these tools there. Grey = switched off by you. A yellow or red tile shows only the projects that are affected and why.</span>
     </main>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":740}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":800}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  constructor(props) {
+    super(props);
+    this.state = { added: false, removed: [], filter: null };
+  }
+  renderVals() {
+    const base = [
+      { id: 'PROJ-X', name: 'Balance firmware', write: 'yes', links: 'yes', why: '' },
+      { id: 'PROJ-Y', name: 'Lab software suite', write: '?', links: 'no', whyWrite: 'Not tested yet – the first change shows it.', whyLinks: 'Link roles cannot be read with this token (403). Ask the Polarion admin.' },
+      { id: 'PROJ-Q', name: 'Mass comparator', write: 'no', links: 'yes', whyWrite: 'Polarion refused the last change (403, 12.12.). Ask the Polarion admin.' },
+      { id: 'LAB', name: 'Laboratory platform', write: 'off', links: 'yes', whyWrite: 'Write switch is off – switch it on under Projects & fields.' },
+    ];
+    const extra = { id: 'PROJ-Z', name: 'Moisture analyzer', write: '?', links: 'yes', whyWrite: 'Not tested yet – the first change shows it.' };
+    const cls = { yes: 'pill sm g', '?': 'pill sm y', no: 'pill sm r', off: 'pill sm n' };
+    const f = this.state.filter;
+    const all = (this.state.added ? base.concat([extra]) : base).filter((p) => this.state.removed.indexOf(p.id) < 0);
+    const decorate = (p) => ({
+      ...p,
+      writeClass: cls[p.write],
+      linksClass: cls[p.links],
+      showWhy: f !== null,
+      why: f === 'write' ? p.whyWrite : f === 'links' ? p.whyLinks : '',
+      remove: () => this.setState({ removed: this.state.removed.concat([p.id]) }),
+    });
+    const shown = all.filter((p) => f === null || p[f] !== 'yes').map(decorate);
+    const okWrite = all.filter((p) => p.write === 'yes').length;
+    const badLinks = all.filter((p) => p.links !== 'yes').length;
+    const tile = (on, border) => 'border-color: ' + (on ? '#1B1B1B' : border) + (on ? '; box-shadow: 0 0 0 1px #1B1B1B' : '');
+    const toggle = (k) => () => this.setState({ filter: f === k ? null : k });
+    return {
+      projects: shown,
+      allProjects: all.map(decorate),
+      count: all.length,
+      filtered: f !== null,
+      filterName: f === 'write' ? 'write' : 'links',
+      clearFilter: () => this.setState({ filter: null }),
+      showWrite: toggle('write'),
+      showLinks: toggle('links'),
+      writeSummary: okWrite + ' of ' + all.length + ' projects',
+      linksSummary: badLinks + ' project' + (badLinks === 1 ? '' : 's') + ' blocked',
+      writeTileStyle: tile(f === 'write', '#E8C75A'),
+      linksTileStyle: tile(f === 'links', '#F1A9AF'),
+      showMessage: this.state.added,
+      inputText: this.state.added ? '' : 'https://polarion.example.local/polarion/#/project/PROJ-Z/home',
+      add: () => this.setState({ added: true, removed: this.state.removed.filter((x) => x !== 'PROJ-Z') }),
+    };
+  }
 }
 </script>
 </body>

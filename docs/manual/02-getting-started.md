@@ -59,7 +59,7 @@ is already open; otherwise choose "+ New connection".
 1. **Short name:** keep `POLARION` or type your own; the AI uses it to pick the server.
 2. **Server URL:** paste the address of your Polarion. Any address from the browser works: the
    server, `…/polarion`, or a project page.
-3. **Project ID or project URL:** leave it empty. Fill it in only if your token may not list all
+3. **Project ID or Polarion address:** leave it empty. Fill it in only if your token may not list all
    projects (see below).
 4. **Personal access token:** paste the token from step 2.
 5. **Token valid until:** the expiry date, so the Manager reminds you before the token expires.
@@ -68,7 +68,7 @@ is already open; otherwise choose "+ New connection".
 Before it saves anything, the Manager tests the token and looks at what your server can do. The
 connection then appears in the list, and "Connection test" shows what was detected:
 
-![Page Connections & tokens: the connection POLARION with its server URL and token status, and the features detected on the server](images/manager-connections.png)
+![Page Connections & tokens: the connection POLARION with its projects and their read and write marks, the project table and the tiles What this token can do](images/manager-connections.png)
 
 What the test tells you:
 

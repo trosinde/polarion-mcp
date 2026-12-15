@@ -30,6 +30,18 @@ public sealed class ConnectionCommandTests : IDisposable
         Assert.DoesNotContain(Harness.Token, _out.ToString() + _err.ToString());
     }
 
+    [Fact] // Scenario: Remove a project (spec connections)
+    public async Task Remove_project_drops_one_project()
+    {
+        Assert.Equal(0, await Run(Harness.Token, "add", "POLARION", "--url", Harness.Url));
+        _out.GetStringBuilder().Clear();
+
+        Assert.Equal(0, await Run(null, "remove-project", "POLARION", "LAB"));
+
+        Assert.Contains("Project LAB removed from POLARION.", _out.ToString());
+        Assert.Equal(["XPR_FW"], _h.Store.Find("POLARION")!.Projects.Select(p => p.Id));
+    }
+
     [Fact] // Scenario: Token as argument rejected
     public async Task Token_argument_is_rejected()
     {

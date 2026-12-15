@@ -13,6 +13,10 @@ namespace PolarionMcp.Manager.Core.ViewModels;
 public sealed class ConnectionsViewModel : ObservableObject
 {
     public const string TokenLabel = "Personal access token (stored encrypted, cannot be shown again)";
+    public const string ProjectLabel = "Project ID or Polarion address";
+    public const string RestrictedHint = "This token may not list projects. Add each project by its ID or paste its Polarion address.";
+    public const string DiscoverRefused = "Polarion refused the project list (403), so projects are added by hand.";
+    public const string HistoryHint = "History – not offered by Polarion";
 
     private readonly ManagerContext _ctx;
     private ConnectionRow? _selected;
@@ -25,6 +29,12 @@ public sealed class ConnectionsViewModel : ObservableObject
     private string _message = "";
     private bool _failed;
     private IReadOnlyList<string> _report = [];
+    private AccessFilter _filter;
+    private bool _restricted;
+    private bool _historyMissing;
+    private AccessTile? _readTile;
+    private AccessTile? _writeTile;
+    private AccessTile? _linksTile;
 
     public ConnectionsViewModel(ManagerContext ctx)
     {
@@ -37,6 +47,11 @@ public sealed class ConnectionsViewModel : ObservableObject
         SaveCommand.Failed += (_, ex) => ShowError(ex);
         AddProjectCommand.Failed += (_, ex) => ShowError(ex);
         TestCommand.Failed += (_, ex) => ShowError(ex);
+        RemoveProjectCommand = new RelayCommand(RemoveProject, p => !IsNew && p is ProjectRow);
+        DiscoverCommand = new AsyncCommand(DiscoverAsync, () => !IsNew && Selected is not null && !Restricted);
+        DiscoverCommand.Failed += (_, ex) => ShowError(ex);
+        ShowAllCommand = new RelayCommand(() => Filter = AccessFilter.None);
+        FilterCommand = new RelayCommand(f => Filter = f is AccessFilter a && a != Filter ? a : AccessFilter.None);
     }
 
     /// <summary>Raised when the token field must be emptied (the view owns the PasswordBox).</summary>
@@ -59,8 +74,10 @@ public sealed class ConnectionsViewModel : ObservableObject
                 Project = "";
                 ClearToken();
                 Message = "";
+                _filter = AccessFilter.None;
             }
 
+            ShowProjects();
             Refresh();
         }
     }
@@ -158,7 +175,68 @@ public sealed class ConnectionsViewModel : ObservableObject
         private set => Set(ref _report, value);
     }
 
+    /// <summary>The projects of the selected connection, filtered by <see cref="Filter"/>.</summary>
+    public ObservableCollection<ProjectRow> Projects { get; } = [];
+
+    public string ProjectsTitle => $"Projects ({Selected?.ProjectList.Count ?? 0})";
+
+    /// <summary>The last test found that the token may not list projects.</summary>
+    public bool Restricted
+    {
+        get => _restricted;
+        private set => Set(ref _restricted, value);
+    }
+
+    public bool HistoryMissing
+    {
+        get => _historyMissing;
+        private set => Set(ref _historyMissing, value);
+    }
+
+    public AccessTile? ReadTile
+    {
+        get => _readTile;
+        private set => Set(ref _readTile, value);
+    }
+
+    public AccessTile? WriteTile
+    {
+        get => _writeTile;
+        private set => Set(ref _writeTile, value);
+    }
+
+    public AccessTile? LinksTile
+    {
+        get => _linksTile;
+        private set => Set(ref _linksTile, value);
+    }
+
+    public AccessFilter Filter
+    {
+        get => _filter;
+        set
+        {
+            if (Set(ref _filter, value))
+            {
+                ShowProjects();
+            }
+        }
+    }
+
+    public bool Filtered => Filter != AccessFilter.None;
+
+    public string FilterText => $"Only projects where {Filter switch { AccessFilter.Read => "read", AccessFilter.Links => "links", _ => "write" }} does not work";
+
     public RelayCommand NewCommand { get; }
+
+    public RelayCommand RemoveProjectCommand { get; }
+
+    public AsyncCommand DiscoverCommand { get; }
+
+    public RelayCommand ShowAllCommand { get; }
+
+    /// <summary>Parameter: the <see cref="AccessFilter"/> of the clicked tile; a second click shows all.</summary>
+    public RelayCommand FilterCommand { get; }
 
     public AsyncCommand SaveCommand { get; }
 
@@ -204,6 +282,8 @@ public sealed class ConnectionsViewModel : ObservableObject
         Expires = null;
         Report = [];
         Message = "";
+        _filter = AccessFilter.None;
+        ShowProjects();
         ClearToken();
     }
 
@@ -246,6 +326,68 @@ public sealed class ConnectionsViewModel : ObservableObject
         Load(name);
         _ctx.NotifyDataChanged();
         Show(result, $"Project {id} added to {name}.");
+    }
+
+    private void RemoveProject(object? parameter)
+    {
+        if (parameter is not ProjectRow p || Selected is not { } c)
+        {
+            return;
+        }
+
+        if (!_ctx.Shell.Confirm($"Remove {p.Id} from {c.ShortName}? Its settings are lost."))
+        {
+            return;
+        }
+
+        try
+        {
+            _ctx.Connections.RemoveProject(c.ShortName, p.Id);
+            Load(c.ShortName);
+            _ctx.NotifyDataChanged();
+            Failed = false;
+            Message = $"Project {p.Id} removed from {c.ShortName}.";
+        }
+        catch (ConfigurationException ex)
+        {
+            ShowError(ex);
+        }
+    }
+
+    private async Task DiscoverAsync()
+    {
+        Message = "Testing …";
+        Failed = false;
+        var current = Selected!;
+        var name = current.ShortName;
+        var before = current.ProjectList.Count;
+        var result = await _ctx.Connections.TestAsync(name, CancellationToken.None);
+        Load(name);
+        _ctx.NotifyDataChanged();
+        var found = (Selected?.ProjectList.Count ?? 0) - before;
+        Show(result, found > 0 ? $"{found} new project{(found == 1 ? "" : "s")} found." : "No new projects found.");
+    }
+
+    /// <summary>Fills the project table and the tiles of the selected connection.</summary>
+    private void ShowProjects()
+    {
+        Projects.Clear();
+        var all = Selected?.ProjectList ?? [];
+        var detection = Selected is { } s ? _ctx.Store.Find(s.ShortName)?.Detection : null;
+        Restricted = detection?.ProjectListScope == CapabilityDetector.ExplicitProjects;
+        HistoryMissing = detection is not null && !detection.Offers(Feature.History);
+        foreach (var p in all.Where(x => Filter == AccessFilter.None || (x.Visible && !x.Works(Filter))))
+        {
+            Projects.Add(Filter == AccessFilter.None ? p : p with { Reason = p.ReasonFor(Filter) });
+        }
+
+        ReadTile = Selected is null ? null : AccessTile.For("Read", AccessFilter.Read, all, Filter, FilterCommand);
+        WriteTile = Selected is null ? null : AccessTile.For("Write", AccessFilter.Write, all, Filter, FilterCommand);
+        LinksTile = Selected is null ? null : AccessTile.For("Links", AccessFilter.Links, all, Filter, FilterCommand);
+        OnPropertyChanged(nameof(ProjectsTitle));
+        OnPropertyChanged(nameof(Filtered));
+        OnPropertyChanged(nameof(FilterText));
+        DiscoverCommand?.Refresh();
     }
 
     private void Remove()
@@ -299,5 +441,7 @@ public sealed class ConnectionsViewModel : ObservableObject
         TestCommand?.Refresh();
         RemoveCommand?.Refresh();
         AddProjectCommand?.Refresh();
+        RemoveProjectCommand?.Refresh();
+        DiscoverCommand?.Refresh();
     }
 }

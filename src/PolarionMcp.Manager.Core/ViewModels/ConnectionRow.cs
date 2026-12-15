@@ -23,6 +23,9 @@ public sealed record ConnectionRow(
     bool Ok,
     IReadOnlyList<FeatureRow> Features)
 {
+    /// <summary>The projects of the connection with their rights (spec connections, "Projects of a connection in the Manager").</summary>
+    public IReadOnlyList<ProjectRow> ProjectList { get; init; } = [];
+
     public static ConnectionRow From(Connection c, DateOnly today)
     {
         var d = c.Detection;
@@ -32,6 +35,9 @@ public sealed record ConnectionRow(
         var ok = d is not null && d.Error is null && c.Unauthorized is null;
         var status = d is null ? "not tested" : d.Error ?? (c.Unauthorized is not null ? "401 Token expired or invalid" : "OK");
         return new(c.ShortName, c.Url, host, d?.Interface ?? "–", d?.Version ?? "unknown", expiry.Text, expiry.Level,
-            c.Projects.Count(p => p.IsOffered), status, ok, features);
+            c.Projects.Count(p => p.IsOffered), status, ok, features)
+        {
+            ProjectList = [.. c.Projects.Select(p => ProjectRow.From(c.ShortName, p))],
+        };
     }
 }

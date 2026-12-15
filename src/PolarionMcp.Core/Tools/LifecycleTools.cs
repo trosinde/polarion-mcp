@@ -157,7 +157,7 @@ public static class LifecycleTools
             $"create {WriteTools.Plural(planned.Count, "requirement")}",
             [.. planned.SelectMany(p => p.Fields.Select(f => ApprovalChange.Of($"new {p.Type} #{p.Number}", f.Field, null, f.Text)))]).ConfigureAwait(false);
 
-        var writer = new PolarionWriter(scope.Client);
+        var writer = new PolarionWriter(scope.Client, scope.Invocation.RightOutcome);
         var created = new List<(string Id, PlannedNew Plan)>();
         var failed = new List<object>();
         string? stop = null;
@@ -333,7 +333,7 @@ public static class LifecycleTools
             $"DELETE {WriteTools.Plural(planned.Count, "requirement")} for good – cannot be undone",
             [.. planned.Select(p => ApprovalChange.Of(p.Id, "delete requirement", p.Title, null))]).ConfigureAwait(false);
 
-        var writer = new PolarionWriter(scope.Client);
+        var writer = new PolarionWriter(scope.Client, scope.Invocation.RightOutcome);
         var deleted = new List<string>();
         string? stop = null;
         foreach (var (id, _) in planned)
