@@ -93,6 +93,7 @@ internal sealed class SimApi(SimulatorHost host)
         var method = ctx.Request.Method;
         var known = parts switch
         {
+            ["projects", _, "workitems"] => HttpMethods.IsPost(method) || HttpMethods.IsDelete(method),
             ["projects", _, "workitems", _] => HttpMethods.IsPatch(method),
             ["projects", _, "workitems", _, "linkedworkitems"] => HttpMethods.IsPost(method),
             ["projects", _, "workitems", _, "linkedworkitems", _, _, _] => HttpMethods.IsDelete(method),
@@ -113,6 +114,27 @@ internal sealed class SimApi(SimulatorHost host)
         try
         {
             var project = Project(parts[1]);
+            if (parts.Length == 3 && HttpMethods.IsPost(method))
+            {
+                await CreateAsync(ctx, project).ConfigureAwait(false);
+                return;
+            }
+
+            if (parts.Length == 3)
+            {
+                using var del = await System.Text.Json.JsonDocument.ParseAsync(ctx.Request.Body).ConfigureAwait(false);
+                var shortId = del.RootElement.GetProperty("data")[0].GetProperty("id").GetString()!.Split('/')[1];
+                var target = Item(project, shortId);
+                lock (project)
+                {
+                    project.Items.Remove(target);
+                    project.ById.Remove(target.Id);
+                }
+
+                ctx.Response.StatusCode = 204;
+                return;
+            }
+
             var item = Item(project, parts[3]);
             JsonNode? body = null;
             if (!HttpMethods.IsDelete(method))
@@ -172,6 +194,41 @@ internal sealed class SimApi(SimulatorHost host)
         {
             await WriteError(ctx, ex.Status, ex.Message).ConfigureAwait(false);
         }
+    }
+
+    private static async Task CreateAsync(HttpContext ctx, SimProject project)
+    {
+        JsonNode? body;
+        try
+        {
+            body = await JsonNode.ParseAsync(ctx.Request.Body, cancellationToken: ctx.RequestAborted).ConfigureAwait(false);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            throw new SimHttpException(400, "Body is not JSON");
+        }
+
+        var attributes = body?["data"]?[0]?["attributes"] as JsonObject ?? throw new SimHttpException(400, "data[0].attributes missing");
+        var type = attributes["type"]?.GetValue<string>() ?? throw new SimHttpException(400, "type missing");
+        if (!project.Types.Any(t => t.Id == type))
+        {
+            throw new SimHttpException(400, $"Unknown work item type {type}");
+        }
+
+        SimWorkItem item;
+        lock (project)
+        {
+            var next = project.Items.Select(i => int.TryParse(i.Id[(i.Id.LastIndexOf('-') + 1)..], out var n) ? n : 0).DefaultIfEmpty(0).Max() + 1;
+            item = new SimWorkItem(project.Id, $"{project.Prefix}-{next}", type) { Created = DateTimeOffset.UtcNow, Updated = DateTimeOffset.UtcNow };
+            attributes.Remove("type");
+            Patch(project, item, attributes);
+            project.Items.Add(item);
+            project.ById[item.Id] = item;
+        }
+
+        ctx.Response.StatusCode = 201;
+        ctx.Response.ContentType = "application/json";
+        await ctx.Response.WriteAsync($"{{\"data\":[{{\"type\":\"workitems\",\"id\":\"{project.Id}/{item.Id}\"}}]}}", ctx.RequestAborted).ConfigureAwait(false);
     }
 
     private static void Patch(SimProject project, SimWorkItem item, JsonObject attributes)

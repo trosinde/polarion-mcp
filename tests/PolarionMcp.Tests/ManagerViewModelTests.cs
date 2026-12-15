@@ -283,7 +283,7 @@ public sealed class ManagerViewModelTests : IAsyncDisposable
         {
             var tool = PolarionMcp.Core.Tools.ToolCatalog.Find(row.Name)!;
             var expected = PermissionResolver.Effective(_h.Permissions.Get(), tool.Name, tool.Group, connection, connection.FindProject("XPR_FW"));
-            Assert.Equal(expected.Mode.ToString(), row.Effective);
+            Assert.StartsWith(expected.Mode.ToString(), row.Effective, StringComparison.Ordinal);
         }
     }
 

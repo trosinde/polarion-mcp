@@ -28,6 +28,39 @@ public sealed class PolarionWriter(PolarionClient client)
         Ensure(r, project);
     }
 
+    /// <summary>POST of one work item (Siemens REST: "Create Work Items"); returns the new short ID.</summary>
+    public async Task<string> CreateWorkItemAsync(string project, JsonObject attributes, CancellationToken ct)
+    {
+        var body = new JsonObject
+        {
+            ["data"] = new JsonArray(new JsonObject { ["type"] = "workitems", ["attributes"] = attributes }),
+        };
+        var r = await client.SendWriteAsync(HttpMethod.Post, PolarionPaths.WorkItems(project), body.ToJsonString(Json.Compact), ct).ConfigureAwait(false);
+        Ensure(r, project);
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(r.Body);
+            var id = doc.RootElement.GetProperty("data")[0].GetProperty("id").GetString();
+            return id is { Length: > 0 } ? id[(id.LastIndexOf('/') + 1)..] : throw new FormatException();
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException or FormatException or ArgumentOutOfRangeException)
+        {
+            throw new PolarionException("Polarion created the work item but did not return its ID.", r.Status);
+        }
+    }
+
+    /// <summary>DELETE of a work item (Siemens REST: "Delete a Work Item").</summary>
+    public async Task DeleteWorkItemAsync(string project, string id, CancellationToken ct)
+    {
+        // The REST API only deletes through the collection ("Delete Work Items"); the single resource answers 405.
+        var body = new JsonObject
+        {
+            ["data"] = new JsonArray(new JsonObject { ["type"] = "workitems", ["id"] = $"{project}/{id}" }),
+        };
+        var r = await client.SendWriteAsync(HttpMethod.Delete, PolarionPaths.WorkItems(project), body.ToJsonString(), ct).ConfigureAwait(false);
+        Ensure(r, project);
+    }
+
     /// <summary>POST of one link from a work item (Siemens REST: "Create Linked Work Items").</summary>
     public async Task CreateLinkAsync(string project, string id, string role, string targetProject, string targetId, CancellationToken ct)
     {

@@ -52,7 +52,7 @@ public sealed class PermissionRow : ObservableObject
 
     public bool Editable { get; }
 
-    /// <summary>"always allowed" for System, "phase 2" for groups not available yet.</summary>
+    /// <summary>"always allowed" for System, "phase 2" for groups not available yet (history).</summary>
     public string Note { get; }
 
     public ObservableCollection<ModeOption> Options { get; } = [];
@@ -147,7 +147,7 @@ public sealed class PermissionRow : ObservableObject
 /// <summary>View 4 "Tools &amp; permissions" (spec manager-app, "Permissions in the Manager").</summary>
 public sealed class PermissionsViewModel : ObservableObject
 {
-    private static readonly ToolGroup[] LaterGroups = [ToolGroup.ReadHistory, ToolGroup.WriteRequirements];
+    private static readonly ToolGroup[] LaterGroups = [ToolGroup.ReadHistory];
 
     private readonly ManagerContext _ctx;
     private PermissionScope _scope = PermissionScope.Global;

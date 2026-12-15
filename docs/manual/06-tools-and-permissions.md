@@ -20,6 +20,8 @@ block a whole group at once.
 | `polarion_get_links` | Read requirements | linked work items per requirement with role, direction (out, in), ID, type and title |
 | `polarion_update_fields` | Write requirements | changes field values of requirements; preview with old and new values, then per requirement updated, skipped or failed |
 | `polarion_set_links` | Write requirements | adds or removes outgoing links of requirements; preview, then per link changed, skipped or failed |
+| `polarion_create_requirements` | Write requirements | creates requirements (type and fields, at least title); preview, then the new IDs |
+| `polarion_delete_requirements` | Write requirements | deletes requirements for good; preview, then per requirement deleted, skipped or failed |
 
 A tool or parameter is offered only where the detection found the feature, for example
 `polarion_list_documents` only where the instance lists documents. `polarion_list_fields` uses the
@@ -111,6 +113,18 @@ How a change runs:
   its project must be available to the AI.
 - An existing link is not added twice and a missing one is not removed: both are skipped.
 - More than one link: preview first, as for fields. At most `writeLimit` links per call.
+
+### Creating and deleting
+
+`polarion_create_requirements` takes per requirement its type and its fields (at least `title`; all
+fields Polarion marks as required must be given). The new requirements are standalone work items: they
+are not placed in a document. `polarion_delete_requirements` takes per requirement its ID and the
+`updated` value the AI read; a requirement changed since is skipped.
+
+- Both follow the same rules as field changes: write switch, approval, preview for more than one
+  requirement, at most `writeLimit` per call.
+- Undo of a create job deletes the new requirements again. **Deleting cannot be undone**: the approval
+  window says so.
 
 ### Undo
 
