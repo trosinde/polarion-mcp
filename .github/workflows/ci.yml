@@ -81,6 +81,17 @@ jobs:
           POLARIONMCP_WRITE_SCREENSHOTS: '1'
         run: dotnet run --project tests/PolarionMcp.ManagerTests -c Release --no-build -- -result-trx TestResults/PolarionMcp.ManagerTests.trx
 
+      - name: TEMP dump screenshots to log
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        shell: pwsh
+        run: |
+          Get-ChildItem docs/manual/images -Filter 'manager-*.png' | ForEach-Object {
+            Write-Output "SHOT-BEGIN $($_.Name)"
+            $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+            for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Output ("SHOT-DATA " + $b.Substring($i, [Math]::Min(4000, $b.Length - $i))) }
+            Write-Output "SHOT-END $($_.Name)"
+          }
+
       - name: Upload Manager screenshots
         if: (success() || failure()) && steps.build.outcome == 'success'
         uses: actions/upload-artifact@v7
