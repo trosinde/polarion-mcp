@@ -29,7 +29,11 @@ public partial class App : Application
     private MainWindow? _main;
     private ApprovalWindow? _approval;
     private DispatcherTimer? _ticker;
+    private DispatcherTimer? _updateTimer;
     private Updater? _updater;
+
+    /// <summary>How often the running Manager checks for updates after the check at start (spec packaging, "Update check").</summary>
+    internal static readonly TimeSpan UpdateCheckInterval = TimeSpan.FromHours(6);
 
     internal MainViewModel? ViewModel { get; private set; }
 
@@ -111,6 +115,12 @@ public partial class App : Application
         }
 
         _ = CheckForUpdatesAsync(interactive: false);
+        if (_updater.IsInstalled)
+        {
+            _updateTimer = new DispatcherTimer { Interval = UpdateCheckInterval };
+            _updateTimer.Tick += (_, _) => _ = CheckForUpdatesAsync(interactive: false);
+            _updateTimer.Start();
+        }
     }
 
     /// <summary>At start silently; from the tray menu with an answer either way (spec packaging, "Updates").</summary>
@@ -325,6 +335,7 @@ public partial class App : Application
     internal void ExitApp()
     {
         _ticker?.Stop();
+        _updateTimer?.Stop();
         _approval?.CloseForExit();
         _main?.CloseForExit();
         _menu?.Close();
