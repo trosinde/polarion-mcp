@@ -21,7 +21,7 @@
 - [x] 3.1 Copy the design artboard to `docs/konzept/ui-proposal/Connections.dc.html` and update the folder README – verified by reviewing the diff
 - [x] 3.2 `ConnectionsViewModel`: projects per connection, add/remove commands, result line texts, access tiles (state and counts) and filter with reasons as in the spec – verified by view model unit tests for each spec scenario
 - [x] 3.3 `ConnectionsView.xaml`: list with projects and R/W marks, "Projects (N)" section, field and "Add project" on its own row, table ID/Name/R/W/L/remove, column "What this token can do" with tiles, "History – not offered by Polarion", test block and footnote; light and dark theme brushes only – verified by `tests/PolarionMcp.ManagerTests` (Windows) including a test at the minimum window size 900×560 that "Add project" is fully visible
-- [x] 3.4 Manager screenshot test: example connection with four projects (Write yes, ?, no, switch off; one project Links no); CI artifact `manager-screenshots` produced – verified by the CI run
+- [x] 3.4 Manager screenshot test: example connection with mixed rights (PROJ-X write and links yes; PROJ-Y write "?", links no), so a yellow tile shows; CI artifact `manager-screenshots` produced – verified by the CI run
 - [ ] 3.5 Replace `docs/manual/images/manager-connections.png` (and any other `manager-*.png` that shows the Connections page) with the new PNGs from the CI artifact, update alt texts in `02-getting-started.md` and `04-connections-and-tokens.md` – verified by opening the built manual: no old Connections screenshot left
 
 ## 4. Release check
