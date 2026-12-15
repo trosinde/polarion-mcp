@@ -347,7 +347,7 @@ public static class WriteTools
         };
     }
 
-    private static async Task<JsonNode?> ToPolarionAsync(RequirementScope scope, FieldInfo info, string type, string id, JsonElement value,
+    internal static async Task<JsonNode?> ToPolarionAsync(RequirementScope scope, FieldInfo info, string type, string id, JsonElement value,
         Dictionary<(string, string), IReadOnlyList<NamedValue>?> options, CancellationToken ct)
     {
         string Where() => $"{id}, field “{info.Id}” ({info.DataType})";

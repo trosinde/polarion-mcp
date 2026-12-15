@@ -86,6 +86,11 @@ public sealed class UndoService(ConnectionStore store, IPolarionClientFactory cl
                 continue;
             }
 
+            if (item.Created)
+            {
+                lines.Add(new UndoLine(item.Id, "delete created requirement", null, null));
+            }
+
             foreach (var (field, old) in item.OldValues)
             {
                 lines.Add(new UndoLine(item.Id, field, WriteTools.DisplayText(WriteTools.RawAttribute(current, field)), WriteTools.DisplayText(old)));
@@ -110,6 +115,11 @@ public sealed class UndoService(ConnectionStore store, IPolarionClientFactory cl
         {
             try
             {
+                if (item.Created)
+                {
+                    await writer.DeleteWorkItemAsync(entry.Project, item.Id, ct).ConfigureAwait(false);
+                }
+
                 if (item.OldValues.Count > 0)
                 {
                     var attrs = new JsonObject();

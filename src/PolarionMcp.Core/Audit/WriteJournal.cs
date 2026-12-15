@@ -13,6 +13,9 @@ public sealed class JournalItem
 {
     public string Id { get; set; } = "";
 
+    /// <summary>The job created this work item – undo deletes it.</summary>
+    public bool Created { get; set; }
+
     /// <summary>"updated" of the work item right after the job; undo skips the item when it changed since.</summary>
     public string? UpdatedAfter { get; set; }
 

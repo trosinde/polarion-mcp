@@ -93,6 +93,28 @@ public sealed class WriteStdioTests
         Assert.DoesNotContain("SIMS-3", back.ToJsonString(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Requirement_is_created_and_deleted_over_stdio()
+    {
+        await using var s = await McpSession.StartAsync(token: SimTokens.Write);
+        EnableWriting(s, SimData.Small);
+        await Eventually(async () => (await s.ToolNamesAsync()).Contains("polarion_create_requirements"));
+
+        var requirements = new JsonArray(new JsonObject { ["type"] = "sysReq", ["fields"] = new JsonObject { ["title"] = "Created by the integration test" } });
+        var created = await s.CallOkAsync("polarion_create_requirements", Args.Of(("project", SimData.Small), ("requirements", requirements)));
+        var id = created["created"]![0]!["id"]!.GetValue<string>();
+
+        var read = await s.CallOkAsync("polarion_get_requirements", Args.Of(("project", SimData.Small), ("ids", Args.Array([id])), ("fields", Args.Array(["title", "updated"]))));
+        var item = read["requirements"]![0]!;
+        Assert.Equal("Created by the integration test", item["title"]!.GetValue<string>());
+
+        var items = new JsonArray(new JsonObject { ["id"] = id, ["updated"] = item["updated"]!.GetValue<string>() });
+        var deleted = await s.CallOkAsync("polarion_delete_requirements", Args.Of(("project", SimData.Small), ("items", items)));
+        Assert.Equal([id], deleted["deleted"]!.AsArray().Select(x => x!.GetValue<string>()));
+        var gone = await s.CallOkAsync("polarion_get_requirements", Args.Of(("project", SimData.Small), ("ids", Args.Array([id]))));
+        Assert.Contains("not found", gone.ToJsonString(), StringComparison.Ordinal);
+    }
+
     private static async Task Eventually(Func<Task<bool>> condition)
     {
         for (var i = 0; i < 50; i++)

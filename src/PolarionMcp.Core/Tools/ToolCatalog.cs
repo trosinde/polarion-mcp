@@ -53,6 +53,12 @@ public static class ToolCatalog
         new(LinkTools.SetLinksName, ToolGroup.WriteRequirements,
             "Adds or removes outgoing links of requirements. Each entry: requirement ID, link role (from polarion_list_fields), target ID (PROJ/ID for another project) and action add (default) or remove. An existing link is not added twice; removing a link that does not exist is skipped. Several links: call with dryRun true first (default for more than one), check the preview, then call again with the same links, dryRun false and the returned previewId. The answer lists changed, skipped and failed links and a job ID the user can undo.",
             SetLinksSchema, LinkTools.SetLinksAsync, RequiredFeature: Feature.Links, Describe: LinkTools.Describe, ChangesData: LinkTools.ChangesData),
+        new(LifecycleTools.CreateName, ToolGroup.WriteRequirements,
+            "Creates new requirements (standalone work items, not placed in a document). Each entry: requirement `type` and `fields` (at least title; field IDs from polarion_list_fields; enum fields take value IDs; rich text takes plain text). Several requirements: call with dryRun true first (default for more than one), check the preview, then call again with the same requirements, dryRun false and the returned previewId. The answer lists the new IDs and a job ID the user can undo (undo deletes them).",
+            CreateSchema, LifecycleTools.CreateAsync, Describe: LifecycleTools.DescribeCreate, ChangesData: LifecycleTools.CreateChangesData),
+        new(LifecycleTools.DeleteName, ToolGroup.WriteRequirements,
+            "Deletes requirements for good; this cannot be undone. Pass per requirement its `updated` value from polarion_get_requirements: a requirement changed since is skipped. Always call with dryRun true first (default for more than one), check the preview, then call again with the same items, dryRun false and the returned previewId. The user must approve.",
+            DeleteSchema, LifecycleTools.DeleteAsync, Describe: LifecycleTools.DescribeDelete, ChangesData: LifecycleTools.DeleteChangesData),
         new("polarion_get_history", ToolGroup.ReadHistory,
             "Returns the changes of requirements: time, author, field, old and new value.",
             ctx => Object(Project(ctx)), RequiredFeature: Feature.History),
@@ -184,6 +190,36 @@ public static class ToolCatalog
             ("changes", ObjectArray("Requirements to change, each with its new field values.", change), true),
             ("dryRun", Boolean("true: only show what would change (default for more than one requirement)."), false),
             ("previewId", String("previewId of the dryRun answer; needed to apply changes to more than one requirement."), false));
+    }
+
+    private static JsonObject CreateSchema(SchemaContext ctx)
+    {
+        var fields = new JsonObject
+        {
+            ["type"] = "object",
+            ["description"] = "Field ID → value (text, number, true/false, value ID of an enum field, yyyy-mm-dd). `title` is required.",
+            ["minProperties"] = 1,
+        };
+        var req = Object(
+            ("type", ctx.Types.Count is > 0 and <= MaxEnumValues ? String("Requirement type.", ctx.Types) : String("Requirement type."), true),
+            ("fields", fields, true));
+        return Object(
+            Project(ctx),
+            ("requirements", ObjectArray("Requirements to create.", req), true),
+            ("dryRun", Boolean("true: only show what would be created (default for more than one requirement)."), false),
+            ("previewId", String("previewId of the dryRun answer; needed to create more than one requirement."), false));
+    }
+
+    private static JsonObject DeleteSchema(SchemaContext ctx)
+    {
+        var item = Object(
+            ("id", String("Requirement ID, e.g. PROJ-12."), true),
+            ("updated", String("The `updated` value polarion_get_requirements returned for this requirement."), true));
+        return Object(
+            Project(ctx),
+            ("items", ObjectArray("Requirements to delete.", item), true),
+            ("dryRun", Boolean("true: only show what would be deleted (default for more than one requirement)."), false),
+            ("previewId", String("previewId of the dryRun answer; needed to delete more than one requirement."), false));
     }
 
     private static JsonObject SetLinksSchema(SchemaContext ctx)

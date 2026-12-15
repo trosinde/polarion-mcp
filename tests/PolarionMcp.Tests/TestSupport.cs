@@ -467,6 +467,35 @@ internal sealed class FakePolarion : HttpMessageHandler
             return new HttpResponseMessage(HttpStatusCode.NoContent);
         }
 
+        if (request.Method == HttpMethod.Post && parts is ["projects", var cp, "workitems"])
+        {
+            using var doc = JsonDocument.Parse(body ?? "{}");
+            var attrs = doc.RootElement.GetProperty("data")[0].GetProperty("attributes");
+            var newId = $"{cp.Split('_')[0]}-{100 + Items.Count}";
+            var created = new FakeWorkItem(cp, newId, attrs.GetProperty("type").GetString()!, "");
+            foreach (var a in attrs.EnumerateObject().Where(a => a.Name != "type"))
+            {
+                var value = a.Value.ValueKind == JsonValueKind.Object ? a.Value.GetProperty("value").GetString() : a.Value.ValueKind == JsonValueKind.String ? a.Value.GetString() : a.Value.GetRawText();
+                switch (a.Name)
+                {
+                    case "title": created.Title = value ?? ""; break;
+                    case "status": created.Status = value ?? ""; break;
+                    case "description": created.Description = value; break;
+                    default: created.Custom[a.Name] = value; break;
+                }
+            }
+
+            Items.Add(created);
+            return Json(HttpStatusCode.Created, $$"""{"data":[{"type":"workitems","id":"{{cp}}/{{newId}}"}]}""");
+        }
+
+        if (request.Method == HttpMethod.Delete && parts is ["projects", var xp, "workitems"])
+        {
+            using var del = JsonDocument.Parse(body ?? "{}");
+            var xid = del.RootElement.GetProperty("data")[0].GetProperty("id").GetString()!.Split('/')[1];
+            return Items.RemoveAll(i => i.Project == xp && i.Id == xid) == 0 ? NotFound() : new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
         if (request.Method == HttpMethod.Post && parts is ["projects", var lp, "workitems", var lid, "linkedworkitems"])
         {
             var item = Items.FirstOrDefault(i => i.Project == lp && i.Id == lid);

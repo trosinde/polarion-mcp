@@ -23,8 +23,10 @@ public sealed class ToolCatalogTests
         Assert.Equal(ToolGroup.ReadHistory, byName["polarion_get_history"]);
         Assert.Equal(ToolGroup.WriteRequirements, byName["polarion_update_fields"]);
         Assert.Equal(ToolGroup.WriteRequirements, byName["polarion_set_links"]);
+        Assert.Equal(ToolGroup.WriteRequirements, byName["polarion_create_requirements"]);
+        Assert.Equal(ToolGroup.WriteRequirements, byName["polarion_delete_requirements"]);
         Assert.All(ToolCatalog.All, t => Assert.StartsWith("polarion_", t.Name));
-        Assert.Equal(["polarion_set_links", "polarion_update_fields"], ToolCatalog.All.Where(t => t.IsWrite).Select(t => t.Name).Order());
+        Assert.Equal(["polarion_create_requirements", "polarion_delete_requirements", "polarion_set_links", "polarion_update_fields"], ToolCatalog.All.Where(t => t.IsWrite).Select(t => t.Name).Order());
     }
 
     [Fact]
