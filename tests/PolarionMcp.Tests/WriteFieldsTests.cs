@@ -54,7 +54,7 @@ public sealed class WriteFieldsTests : IDisposable
         Assert.Equal(["XPR-12"], json!["updated"].Strings());
         var jobId = json["jobId"]!.GetValue<string>();
 
-        var record = _h.Records().Single(x => x.Outcome == AuditOutcome.Ok);
+        var record = _h.Records().Single(x => x.Outcome == AuditOutcome.Ok && x.Tool != "rights");
         Assert.True(record.IsWrite);
         Assert.Equal(jobId, record.JobId);
         Assert.Equal(["XPR-12"], record.ItemIds);

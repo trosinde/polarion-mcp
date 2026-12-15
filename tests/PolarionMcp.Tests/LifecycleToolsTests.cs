@@ -37,7 +37,7 @@ public sealed class LifecycleToolsTests : IDisposable
         var id = json!["created"]![0]!["id"]!.GetValue<string>();
         Assert.Equal("Stop distance", _h.Polarion.Items.Single(i => i.Id == id).Title);
         Assert.Equal("Claude Code wants to create 1 requirement in XPR_FW", Assert.Single(_h.Manager.Requests).Title);
-        Assert.Equal([id], _h.Records().Single(x => x.Outcome == AuditOutcome.Ok).ItemIds);
+        Assert.Equal([id], _h.Records().Single(x => x.Outcome == AuditOutcome.Ok && x.Tool != "rights").ItemIds);
     }
 
     [Fact]
