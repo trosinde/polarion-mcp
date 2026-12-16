@@ -21,8 +21,10 @@ public partial class ApprovalWindow : Window
     private void Place()
     {
         var area = SystemParameters.WorkArea;
+        // Never taller than the work area; the content scrolls, the buttons stay visible.
+        MaxHeight = Math.Max(160, area.Height - 32);
         Left = area.Right - ActualWidth - 16;
-        Top = area.Bottom - ActualHeight - 16;
+        Top = Math.Max(area.Top, area.Bottom - ActualHeight - 16);
     }
 
     protected override void OnClosing(CancelEventArgs e)
